@@ -234,6 +234,23 @@ func TestModeOff(t *testing.T) {
 	}
 }
 
+// Plex lists each provider under the title its description gives, so the
+// three modes must be told apart by name.
+func TestProviderTitles(t *testing.T) {
+	dir := t.TempDir()
+	p := New(config.Config{}, nil, sources.NewAniDB(fetch.New(dir), dir, "kizunatest", "1"), nil, Sources{})
+	for path, want := range map[string]string{"anidb": "Kizuna (AniDB)", "tvdb": "Kizuna (TVDB)", "auto": "Kizuna (Auto)"} {
+		rec := plexRequest(context.Background(), p, "GET", "/"+path, "")
+		var got MediaProvider
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != 200 {
+			t.Fatalf("/%s: %d %s", path, rec.Code, rec.Body)
+		}
+		if got.MediaProvider.Title != want {
+			t.Errorf("/%s: title %q, want %q", path, got.MediaProvider.Title, want)
+		}
+	}
+}
+
 func TestEveryTenMinutes(t *testing.T) {
 	var e everyTenMinutes
 	if !e.due("a") || e.due("a") || !e.due("b") {
