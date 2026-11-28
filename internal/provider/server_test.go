@@ -235,7 +235,8 @@ func TestModeOff(t *testing.T) {
 }
 
 // Plex lists each provider under the title its description gives, so the
-// three modes must be told apart by name.
+// three modes must be told apart by name. The identifier is what Plex keys
+// the libraries on: a title may change, the identifier never.
 func TestProviderTitles(t *testing.T) {
 	dir := t.TempDir()
 	p := New(config.Config{}, nil, sources.NewAniDB(fetch.New(dir), dir, "kizunatest", "1"), nil, Sources{})
@@ -247,6 +248,9 @@ func TestProviderTitles(t *testing.T) {
 		}
 		if got.MediaProvider.Title != want {
 			t.Errorf("/%s: title %q, want %q", path, got.MediaProvider.Title, want)
+		}
+		if id := "tv.plex.agents.custom.kizuna." + path; got.MediaProvider.Identifier != id {
+			t.Errorf("/%s: identifier %q, want %q", path, got.MediaProvider.Identifier, id)
 		}
 	}
 }
