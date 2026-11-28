@@ -139,7 +139,7 @@ In Plex Web, open **Settings → Metadata Agents**.
    |---|---|---|
    | `http://<host>:32600/anidb` | Kizuna (AniDB) | every season its own show, episodes 1…n |
    | `http://<host>:32600/tvdb` | Kizuna (TVDB) | one show per series, with TVDB seasons |
-   | `http://<host>:32600/auto` | Kizuna | a library that mixes both |
+   | `http://<host>:32600/auto` | Kizuna (Auto) | a library that mixes both |
 
 2. **Add Agent** (name it e.g. *Kizuna Anime*) with these providers, in this order:
 

@@ -61,7 +61,7 @@ func withID(m Mode) Mode {
 var Modes = map[string]Mode{
 	"anidb": withID(Mode{Path: "anidb", Title: "Kizuna (AniDB)"}),
 	"tvdb":  withID(Mode{Path: "tvdb", Title: "Kizuna (TVDB)", TVDB: true}),
-	"auto":  withID(Mode{Path: "auto", Title: "Kizuna", Auto: true}),
+	"auto":  withID(Mode{Path: "auto", Title: "Kizuna (Auto)", Auto: true}),
 }
 
 // Provider holds all sources plus two small caches.
