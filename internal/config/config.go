@@ -31,7 +31,7 @@ type Config struct {
 	AniDBClientVer string // the version registered with that client
 
 	TVDBKey       string // TheTVDB v4 API key (optional, enables TVDB episodes and art)
-	TVDBPin       string // only for subscriber keys
+	TVDBPin       string // only for user-supported v4 keys
 	TVDBLegacyKey string // legacy TheTVDB key (v3 API): when TVDBKey is empty or rejected
 	TMDBKey       string // TheMovieDb v3 API key (optional)
 	MALClientID   string // MyAnimeList API v2 client ID (optional, public data only)

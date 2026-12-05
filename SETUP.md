@@ -43,9 +43,9 @@
 What each key setting does: [SETTINGS.md](SETTINGS.md#-accounts--keys).
 
 > [!IMPORTANT]
-> **TheTVDB's PIN:** only some v4 keys need one. A user-supported key works only together with your subscriber PIN
-> in `TVDB_PIN`; any other key needs no PIN, so leave `TVDB_PIN` unset. Without a PIN it needs, TheTVDB rejects the
-> key ([what the log says](GUIDE.md#-metadata-problems)).
+> **TheTVDB's PIN:** a user-supported v4 key works only together with your subscriber PIN in `TVDB_PIN`; without it
+> TheTVDB rejects the key ([what the log says](GUIDE.md#-metadata-problems)). Any other key needs no PIN: leave
+> `TVDB_PIN` unset.
 
 ## 🐳 2. Run Kizuna
 
