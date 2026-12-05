@@ -384,12 +384,12 @@ func (t *TVDB) loginDone(ctx context.Context, legacy bool, token string, err err
 	}
 	if !legacy && t.legacyKey != "" {
 		slog.Warn("TVDB rejected TVDB_API_KEY: falling back to TVDB_LEGACY_API_KEY (legacy v3 API) until the next restart; "+
-			"TVDB gives no clear logos, studio or show directors and writers this way. Check TVDB_API_KEY (and TVDB_PIN for subscriber keys)",
+			"TVDB gives no clear logos, studio or show directors and writers this way. Check TVDB_API_KEY (and TVDB_PIN for user-supported keys)",
 			"err", err)
 		t.legacy, t.token = true, ""
 		return true // log in with the legacy key now
 	}
-	hint := "check TVDB_API_KEY (and TVDB_PIN for subscriber keys)"
+	hint := "check TVDB_API_KEY (and TVDB_PIN for user-supported keys)"
 	if legacy {
 		hint = "check TVDB_LEGACY_API_KEY"
 	}

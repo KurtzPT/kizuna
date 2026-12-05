@@ -47,7 +47,7 @@ Where to get each key: [SETUP step 1](SETUP.md#-1-get-your-keys). A key left emp
 | `ANIDB_CLIENT` | – | Your registered AniDB client name. Needed for `/anidb` |
 | `ANIDB_CLIENTVER` | `1` | The client version you registered |
 | `TVDB_API_KEY` | – | TheTVDB v4 key. Needed for `/tvdb` |
-| `TVDB_PIN` | – | Your TheTVDB subscriber PIN, for a free key. A company key works without it |
+| `TVDB_PIN` | – | Your TheTVDB subscriber PIN. Needed only for a user-supported v4 key |
 | `TVDB_LEGACY_API_KEY` | – | An older TheTVDB key. Used when `TVDB_API_KEY` is empty or rejected |
 | `TMDB_API_KEY` | – | TheMovieDb v3 key |
 | `MAL_CLIENT_ID` | – | MyAnimeList Client ID |

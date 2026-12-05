@@ -34,7 +34,7 @@
 | Source | Setting | Where to get it | Needed for |
 |---|---|---|---|
 | **AniDB** | `ANIDB_CLIENT` | [anidb.net](https://anidb.net) → *Settings → Client → Add client*, protocol **HTTP** | `/anidb`; show details and episode titles in every mode |
-| **TheTVDB** | `TVDB_API_KEY` (v4) + `TVDB_PIN`, or a legacy `TVDB_LEGACY_API_KEY` | [thetvdb.com](https://thetvdb.com/api-information); the PIN is your subscriber PIN, on your TheTVDB account page | `/tvdb` |
+| **TheTVDB** | `TVDB_API_KEY` (v4), plus `TVDB_PIN` if your key needs one, or a legacy `TVDB_LEGACY_API_KEY` | [thetvdb.com](https://thetvdb.com/api-information); the PIN is your subscriber PIN, on your TheTVDB account page | `/tvdb` |
 | **TheMovieDb** | `TMDB_API_KEY` | [themoviedb.org](https://www.themoviedb.org/settings/api) | optional: more details and art |
 | **MyAnimeList** | `MAL_CLIENT_ID` | [myanimelist.net/apiconfig](https://myanimelist.net/apiconfig) | optional: more details |
 | **Anime News Network** | – | no key | – |
@@ -43,8 +43,9 @@
 What each key setting does: [SETTINGS.md](SETTINGS.md#-accounts--keys).
 
 > [!IMPORTANT]
-> **TheTVDB's PIN:** a free, user-supported v4 key only works together with your subscriber PIN in `TVDB_PIN`. A
-> company key needs no PIN. Without the PIN, TheTVDB rejects the key ([what the log says](GUIDE.md#-metadata-problems)).
+> **TheTVDB's PIN:** a user-supported v4 key works only together with your subscriber PIN in `TVDB_PIN`; without it
+> TheTVDB rejects the key ([what the log says](GUIDE.md#-metadata-problems)). Any other key needs no PIN: leave
+> `TVDB_PIN` unset.
 
 ## 🐳 2. Run Kizuna
 
