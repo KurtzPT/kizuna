@@ -96,7 +96,9 @@ const secondXML = `<anime id="200"><type>TV Series</type><enddate>2010-01-01</en
 <episode><epno type="1">1</epno><title xml:lang="en">Second Start</title></episode></episodes></anime>`
 
 // testSeries: AniDB 100 is TVDB 500 (TMDB 77) season 1 with two episodes;
-// season 2 has one, the specials one.
+// season 2 has one, the specials one. TheMovieDb scores the series 7.66 (7.7
+// sent) and each of its episodes, the first 8.04 (8.0); plexService's Plex
+// scores the series and every episode too.
 func testSeries(path string, q map[string][]string) (int, string) {
 	switch path {
 	case "api.anidb.net/httpapi":
@@ -117,13 +119,13 @@ func testSeries(path string, q map[string][]string) (int, string) {
 	case "api.themoviedb.org/3/find/500":
 		return 200, `{"tv_results":[{"id":77}]}`
 	case "api.themoviedb.org/3/tv/77":
-		return 200, `{"name":"TMDB Name","seasons":[{"season_number":1},{"season_number":2}]}`
+		return 200, `{"name":"TMDB Name","vote_average":7.66,"vote_count":120,"seasons":[{"season_number":1},{"season_number":2}]}`
 	case "api.themoviedb.org/3/tv/77/season/1":
-		return 200, `{"episodes":[{"episode_number":1,"name":"TMDB One","crew":[{"job":"Director","department":"Directing","name":"TMDB Director"}]},
-			{"episode_number":2,"name":"TMDB Two","crew":[{"job":"Screenplay","department":"Writing","name":"TMDB Writer"},
+		return 200, `{"episodes":[{"episode_number":1,"name":"TMDB One","vote_average":8.04,"vote_count":9,"crew":[{"job":"Director","department":"Directing","name":"TMDB Director"}]},
+			{"episode_number":2,"name":"TMDB Two","vote_average":6.25,"vote_count":3,"crew":[{"job":"Screenplay","department":"Writing","name":"TMDB Writer"},
 				{"job":"Director","department":"Directing","name":"TMDB Director 2"}]}]}`
 	case "api.themoviedb.org/3/tv/77/season/2":
-		return 200, `{"episodes":[{"episode_number":1,"name":"TMDB Three","crew":[{"job":"Director","department":"Directing","name":"TMDB Director 3"}]}]}`
+		return 200, `{"episodes":[{"episode_number":1,"name":"TMDB Three","vote_average":9,"vote_count":1,"crew":[{"job":"Director","department":"Directing","name":"TMDB Director 3"}]}]}`
 	case "api.themoviedb.org/3/tv/77/images":
 		return 200, `{"posters":[{"file_path":"/p.jpg"}]}`
 	}

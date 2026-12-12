@@ -128,6 +128,15 @@ func (l pairedList[S]) title(ep *Ep, src string, record bool) (sources.Episode, 
 	return e, ok
 }
 
+// read is of, and with titled title too: a list read for another value (a
+// score) gives no title.
+func (l pairedList[S]) read(ep *Ep, src string, titled, record bool) (sources.Episode, bool) {
+	if titled {
+		return l.title(ep, src, record)
+	}
+	return l.of(ep)
+}
+
 // tvdbEpisodeIndex, tmdbEpisodeIndex and plexEpisodeIndex return a series'
 // episodes, tagged with the site whose spots place them (Plex's by the
 // TheTVDB id). err is why the list failed or came back partial: the show is

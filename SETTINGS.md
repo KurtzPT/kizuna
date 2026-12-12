@@ -85,6 +85,7 @@ field allows. The first that has a value wins; `none` turns the field off ([more
 | `DATE_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | First aired or release date |
 | `RATING_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | Content rating. AniDB only marks 18+, as `X`; MAL uses US ratings |
 | `RATING_COUNTRY` | `US` | Rating country order, e.g. `DE` or `GB,US`. Non-US ratings are written the Plex way: `de/12` |
+| `SCORE_SOURCES` | `tmdb,imdb` | The audience score Plex shows on shows and episodes, out of 10 (not the content rating: that is `RATING_SOURCES`). Unlike the other lists here it is a set, not an order: every listed source that has a score sends it, so the default shows both. `tmdb` is TheMovieDb's. `imdb` is IMDb's as Plex has it: it needs `PLEX_TOKEN` and asks Plex about every show. `none` turns it off |
 | `POSTER_SOURCES` | `tvdb,tmdb,anidb,mal,plex,ann` | Posters |
 | `BACKGROUND_SOURCES` | `tvdb,tmdb,plex` | Backgrounds |
 | `LOGO_SOURCES` | `tvdb,tmdb,plex` | Clear logos |

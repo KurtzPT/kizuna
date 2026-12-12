@@ -101,11 +101,28 @@ func (t *TMDB) TVFromTVDB(ctx context.Context, tvdb int) (int, error) {
 	return r.TV[0].ID, err
 }
 
+// tmdbVotes is the audience score a TheMovieDb record (a show, a movie, an
+// episode) carries: the average of its votes, out of 10.
+type tmdbVotes struct {
+	Average float64 `json:"vote_average"`
+	Count   int     `json:"vote_count"`
+}
+
+// score is the average, or 0 (none) when nobody voted: TheMovieDb sends an
+// average of 0 for those, but whatever it sends without votes is no score.
+func (v tmdbVotes) score() float64 {
+	if v.Count <= 0 {
+		return 0
+	}
+	return v.Average
+}
+
 // tmdbShow is the part of a TMDB TV show we use.
 type tmdbShow struct {
 	Name     string       `json:"name"`
 	Overview string       `json:"overview"`
 	Seasons  []tmdbSeason `json:"seasons"`
+	tmdbVotes
 }
 
 // tmdbSeason is one season a TMDB TV show lists.
@@ -129,20 +146,22 @@ func (t *TMDB) tv(ctx context.Context, id int) (tmdbShow, error) {
 	return *s, nil
 }
 
-// Text returns the English title and overview of a TV show or a movie. A
-// movie's come from its Details request and file: one request for both. A
-// show's come from its season list (tv), which the season lookups read anyway.
-func (t *TMDB) Text(ctx context.Context, id int, movie bool) (name, overview string, err error) {
+// Text returns the English title and overview of a TV show or a movie, and
+// its audience score (0 = none). A movie's come from its Details request
+// and file: one request for all. A show's come from its season list (tv),
+// which the season lookups read anyway.
+func (t *TMDB) Text(ctx context.Context, id int, movie bool) (name, overview string, score float64, err error) {
 	if !movie {
 		s, err := t.tv(ctx, id)
-		return s.Name, s.Overview, err
+		return s.Name, s.Overview, s.score(), err
 	}
 	var m struct {
 		Title    string `json:"title"`
 		Overview string `json:"overview"`
+		tmdbVotes
 	}
 	err = t.get(ctx, t.details(id, true), &m)
-	return m.Title, m.Overview, err
+	return m.Title, m.Overview, m.score(), err
 }
 
 const detailsTTL = 7 * 24 * time.Hour
@@ -315,7 +334,8 @@ func (t *TMDB) EpisodesAndPosters(ctx context.Context, id int) ([]Episode, map[i
 				posters[season] = p
 			}
 			for _, e := range r.Episodes {
-				ep := Episode{Season: season, Number: e.Number, Title: e.Name, Summary: e.Overview, Aired: e.Air, Minutes: e.Runtime}
+				ep := Episode{Season: season, Number: e.Number, Title: e.Name, Summary: e.Overview, Aired: e.Air, Minutes: e.Runtime,
+					Score: e.score()}
 				if e.Still != "" {
 					ep.Thumb = tmdbImg + e.Still
 				}
@@ -370,7 +390,8 @@ type tmdbSeasonFile struct {
 		Air      string `json:"air_date"`
 		Still    string `json:"still_path"`
 		Runtime  int    `json:"runtime"`
-		Crew     []struct {
+		tmdbVotes
+		Crew []struct {
 			Job        string `json:"job"`
 			Department string `json:"department"`
 			Name       string `json:"name"`

@@ -32,10 +32,14 @@ func plexMatchPath(r *http.Request) string {
 	return fmt.Sprintf("/%d/%s", m.Type, m.GUID)
 }
 
+// plexEpisode: its IMDb score is 8.n, next to a Rotten Tomatoes one that
+// is no audience score of IMDb's.
 func plexEpisode(season, n int, title string) string {
 	return fmt.Sprintf(`{"index":%d,"parentIndex":%d,"title":%q,"summary":"Plex summary %d-%d","thumb":"https://plex/e%d-%d.jpg",
-		"originallyAvailableAt":"2001-01-0%d","duration":1500000,"Director":[{"tag":"Plex Director"}],"Writer":[{"tag":"Plex Writer"}]}`,
-		n, season, title, season, n, season, n, n)
+		"originallyAvailableAt":"2001-01-0%d","duration":1500000,"Director":[{"tag":"Plex Director"}],"Writer":[{"tag":"Plex Writer"}],
+		"Rating":[{"image":"rottentomatoes://image.rating.ripe","type":"critic","value":9.5},
+			{"image":"imdb://image.rating","type":"audience","value":8.%d}]}`,
+		n, season, title, season, n, season, n, n, n)
 }
 
 func plexList(items ...string) string {
@@ -50,14 +54,18 @@ func plexService(next func(string, map[string][]string) (int, string)) func(stri
 			return 200, plexList(`{"ratingKey":"p500"}`)
 		case "/library/metadata/matches/1/tmdb://900", "/library/metadata/matches/1/imdb://tt900":
 			return 200, plexList(`{"ratingKey":"p900"}`)
-		case "/library/metadata/p500":
+		case "/library/metadata/p500": // IMDb scores it 6.94 (6.9 sent), next to TheMovieDb's and a critics' one
 			return 200, plexList(`{"title":"Plex Name","summary":"From Plex.","studio":"Plex Studio","contentRating":"TV-14",
 				"originallyAvailableAt":"2009-04-01","Genre":[{"tag":"Plex Genre"}],"Director":[{"tag":"Plex Show Director"}],
-				"Role":[{"tag":"Plex Actor","role":"Hero","order":1}],
+				"Role":[{"tag":"Plex Actor","role":"Hero","order":1}],"rating":8.5,
+				"Rating":[{"image":"themoviedb://image.rating","type":"audience","value":7.1},
+					{"image":"rottentomatoes://image.rating.ripe","type":"critic","value":9.1},
+					{"image":"imdb://image.rating","type":"audience","value":6.94}],
 				"Image":[{"type":"coverPoster","url":"https://plex/poster.jpg"},{"type":"background","url":"https://plex/bg.jpg"},
 				{"type":"clearLogo","url":"https://plex/logo.png"},{"type":"banner","url":"https://plex/banner.jpg"}]}`)
-		case "/library/metadata/p900":
+		case "/library/metadata/p900": // a movie IMDb scores 7.2
 			return 200, plexList(`{"title":"Plex Movie","summary":"A Plex movie.","studio":"Movie Studio",
+				"Rating":[{"image":"imdb://image.rating","type":"audience","value":7.2}],
 				"Image":[{"type":"coverPoster","url":"https://plex/movie-poster.jpg"}]}`)
 		case "/library/metadata/p500/children":
 			return 200, plexList(`{"ratingKey":"p500s0","index":0,"title":"Specials"}`,

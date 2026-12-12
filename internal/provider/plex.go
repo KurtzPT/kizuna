@@ -59,6 +59,7 @@ type Item struct {
 	Role     []Role    `json:"Role,omitempty"`
 	Guid     []GuidTag `json:"Guid,omitempty"`
 	Image    []Image   `json:"Image,omitempty"`
+	Rating   []Rating  `json:"Rating,omitempty"` // audience scores (SCORE_SOURCES), not Score
 	Children *Children `json:"Children,omitempty"`
 }
 
@@ -72,6 +73,14 @@ type Role struct {
 	Role  string `json:"role,omitempty"` // character
 	Thumb string `json:"thumb,omitempty"`
 	Order int    `json:"order"`
+}
+
+// Rating is one score of an item: Image names whose it is (the badge Plex
+// shows), Value is out of 10.
+type Rating struct {
+	Image string  `json:"image"`
+	Type  string  `json:"type"` // audience
+	Value float64 `json:"value"`
 }
 
 type GuidTag struct {

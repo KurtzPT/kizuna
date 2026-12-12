@@ -97,6 +97,8 @@ type PlexShow struct {
 	Title, Summary string
 	Details        Details
 	Art            Art
+	// IMDb: IMDb's audience score as Plex lists it (0 = none), out of 10.
+	IMDb float64
 	// People: every person Plex lists for it, in Plex's order. Details.Cast
 	// is its first plexCast; CAST_PHOTOS_FROM_PLEX looks people up in all of
 	// it.
@@ -174,6 +176,9 @@ type plexItem struct {
 	Producer    []plexTag
 	Role        []plexRole
 	Image       []plexImage
+	// Ratings is the key "Rating", a list of scores. Not the field Rating,
+	// which is the content rating's ("contentRating").
+	Ratings []plexRating
 }
 
 func (it *plexItem) UnmarshalJSON(data []byte) error {
@@ -181,8 +186,32 @@ func (it *plexItem) UnmarshalJSON(data []byte) error {
 		"ratingKey": &it.RatingKey, "title": &it.Title, "summary": &it.Summary, "index": &it.Index,
 		"parentIndex": &it.ParentIndex, "thumb": &it.Thumb, "originallyAvailableAt": &it.Date, "duration": &it.Duration,
 		"studio": &it.Studio, "contentRating": &it.Rating, "Genre": &it.Genre, "Director": &it.Director,
-		"Writer": &it.Writer, "Producer": &it.Producer, "Role": &it.Role, "Image": &it.Image,
+		"Writer": &it.Writer, "Producer": &it.Producer, "Role": &it.Role, "Image": &it.Image, "Rating": &it.Ratings,
 	})
+}
+
+// plexRating is one score of a Plex item: image says whose it is
+// ("imdb://image.rating"), value is out of 10.
+type plexRating struct {
+	Image string
+	Value float64
+}
+
+func (r *plexRating) UnmarshalJSON(data []byte) error {
+	return exactKeys(data, map[string]any{"image": &r.Image, "value": &r.Value})
+}
+
+// plexIMDbImage is the image of IMDb's score among an item's ratings.
+const plexIMDbImage = "imdb://image.rating"
+
+// imdbScore is the value of the item's IMDb entry (0 = none).
+func (it plexItem) imdbScore() float64 {
+	for _, r := range it.Ratings {
+		if r.Image == plexIMDbImage {
+			return r.Value
+		}
+	}
+	return 0
 }
 
 type plexTag struct {
@@ -320,7 +349,7 @@ func (p *Plex) Show(ctx context.Context, r PlexRef) (PlexShow, error) {
 		return PlexShow{}, err
 	}
 	d, people := it.details()
-	return PlexShow{Title: it.Title, Summary: it.Summary, Details: d, Art: plexArt(it.Image), People: people}, nil
+	return PlexShow{Title: it.Title, Summary: it.Summary, Details: d, Art: plexArt(it.Image), IMDb: it.imdbScore(), People: people}, nil
 }
 
 // plexCast: how much of the cast is kept, as from TheMovieDb.
@@ -574,6 +603,6 @@ func (p *Plex) seasonEpisodes(ctx context.Context, id string, season int) ([]Epi
 
 func (it plexItem) episode(season int) Episode {
 	return Episode{Season: season, Number: it.Index, Title: it.Title, Summary: it.Summary, Aired: it.Date, Thumb: it.Thumb,
-		Minutes: max(0, (it.Duration+30_000)/60_000), Crew: Crew{Directors: tags(it.Director), Writers: tags(it.Writer),
+		Score: it.imdbScore(), Minutes: max(0, (it.Duration+30_000)/60_000), Crew: Crew{Directors: tags(it.Director), Writers: tags(it.Writer),
 			Producers: producers(tagNames(it.Producer)), Photos: it.crewPhotos()}}
 }

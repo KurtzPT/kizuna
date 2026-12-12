@@ -79,6 +79,10 @@ type Config struct {
 	// RatingCountries: TVDB/TMDB rating country order (ISO 3166-1 alpha-2, e.g. "DE,US").
 	RatingCountries []string
 	DateSources     []string // anidb, tvdb, tmdb, mal, plex, ann
+	// ScoreSources: the audience scores Plex shows (tmdb, imdb). A set, not
+	// an order: every listed source that has a score sends it. imdb is read
+	// from Plex's metadata service, so it needs PlexToken.
+	ScoreSources []string
 	// ArtAllSources offers posters/backgrounds/logos from every listed source
 	// (the first source's best image is the default). false = only the first
 	// source that has any.
@@ -166,7 +170,8 @@ func plexPhotos(name, token, instead string) bool {
 // Usable reports whether a source has what it needs to answer: AniDB a
 // client name, TheTVDB a v4 or legacy key, TheMovieDb a key, MyAnimeList a
 // client ID, Plex's metadata service a token. Anime News Network needs
-// nothing. Each source list uses the first usable source that has a value;
+// nothing. imdb (SCORE_SOURCES only) is IMDb's score as Plex has it: it needs
+// the token too. Each source list uses the first usable source that has a value;
 // the others are skipped.
 func (c Config) Usable(source string) bool {
 	switch source {
@@ -178,7 +183,7 @@ func (c Config) Usable(source string) bool {
 		return c.TMDBKey != ""
 	case "mal":
 		return c.MALClientID != ""
-	case "plex":
+	case "plex", "imdb":
 		return c.PlexToken != ""
 	}
 	return source == "ann"
@@ -258,7 +263,7 @@ func (c Config) LogModes() {
 
 // sourceKeys: the setting that makes each source usable (see Usable).
 var sourceKeys = map[string]string{"anidb": "ANIDB_CLIENT", "tvdb": "TVDB_API_KEY", "tmdb": "TMDB_API_KEY", "mal": "MAL_CLIENT_ID",
-	"plex": "PLEX_TOKEN"}
+	"plex": "PLEX_TOKEN", "imdb": "PLEX_TOKEN"}
 
 // sourceSetting is one source setting: its name, its default, which also
 // names every source it allows, and the Config field Load stores it in.
@@ -270,9 +275,10 @@ type sourceSetting struct {
 // sourceLists: every source setting, in the order of the settings table. A
 // new list is one row here, its Config field and its key in the ready line
 // (cmd/kizuna). plex is last in a default list, or right before
-// ann, which stays last. An array of pointers into c: Listed runs at every
-// show build and must not allocate.
-func (c *Config) sourceLists() [14]sourceSetting {
+// ann, which stays last; SCORE_SOURCES is the exception: a set, with imdb
+// (Plex's) last. An array of pointers into c: Listed runs at every show
+// build and must not allocate.
+func (c *Config) sourceLists() [15]sourceSetting {
 	return [...]sourceSetting{
 		{"TITLE_SOURCES", "anidb,tvdb,tmdb,plex,ann", &c.TitleSources},
 		{"SUMMARY_SOURCES", "anidb,tvdb,tmdb,mal,plex,ann", &c.SummarySources},
@@ -288,18 +294,20 @@ func (c *Config) sourceLists() [14]sourceSetting {
 		{"CREW_SOURCES", "anidb,tvdb,tmdb,plex,ann", &c.CrewSources},
 		{"RATING_SOURCES", "anidb,tvdb,tmdb,mal,plex,ann", &c.RatingSources},
 		{"DATE_SOURCES", "anidb,tvdb,tmdb,mal,plex,ann", &c.DateSources},
+		{"SCORE_SOURCES", "tmdb,imdb", &c.ScoreSources},
 	}
 }
 
 // Listed reports whether some source setting names source. A source no
-// setting names is not asked for anything, even with its key set.
+// setting names is not asked for anything, even with its key set. imdb in
+// SCORE_SOURCES names plex: the score is Plex's.
 func (c Config) Listed(source string) bool {
 	for _, f := range c.sourceLists() {
 		if slices.Contains(*f.list, source) {
 			return true
 		}
 	}
-	return false
+	return source == "plex" && slices.Contains(c.ScoreSources, "imdb")
 }
 
 // emptyFields: the source lists that name sources, none of them usable

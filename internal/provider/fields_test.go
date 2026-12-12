@@ -344,8 +344,8 @@ func TestUniqueCast(t *testing.T) {
 
 // Every source list of the settings (config.Config's *Sources) is read by
 // exactly one of: a row of showFields (fill, warm and siteFields all take
-// the show fields' lists from it), an art kind (artKind.order), or the
-// episodes' code. A list added to Config and to none of them fails here,
+// the show fields' lists from it), an art kind (artKind.order), the
+// episodes' code, or the scores' (scores.go). A list added to Config and to none of them fails here,
 // so a show field's list can't be read by one of fill, warm and siteFields
 // and missed by another.
 func TestShowFieldsCoverSourceLists(t *testing.T) {
@@ -381,6 +381,7 @@ func TestShowFieldsCoverSourceLists(t *testing.T) {
 	for _, name := range []string{"EpisodeFillSources", "EpisodeCrewSources"} { // episodes_anidb.go, episode_crew.go
 		read([]string{name}, "episodes")
 	}
+	read(ss.p.cfg.ScoreSources, "scores") // scores.go: a set, outside the field table
 	for _, name := range lists {
 		if by := readBy[name]; len(by) != 1 {
 			t.Errorf("%s is read by %q, want exactly one of showFields, artKinds or the episodes' lists", name, by)

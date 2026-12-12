@@ -7,6 +7,8 @@ ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
 == default / anidb-100, starts neither
@@ -33,10 +35,10 @@ title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed
 == default / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
 == default / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -46,6 +48,8 @@ early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
 == default, cast photos / anidb-100, starts both series
@@ -158,6 +162,8 @@ ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "" summary "" studio "" rating "" date "" failed []
 == none / anidb-100, starts neither
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -177,15 +183,19 @@ ahead api4.thetvdb.com/v4/series/500/extended?
 title "" summary "" studio "" rating "" date "" failed []
 == none / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "" summary "" studio "" rating "" date "" failed []
 == none / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 title "" summary "" studio "" rating "" date "" failed []
 == none, cast photos / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -194,6 +204,8 @@ ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "" summary "" studio "" rating "" date "" failed []
 == none, cast photos / anidb-100, starts neither
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -213,15 +225,19 @@ ahead api4.thetvdb.com/v4/series/500/extended?
 title "" summary "" studio "" rating "" date "" failed []
 == none, cast photos / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "" summary "" studio "" rating "" date "" failed []
 == none, cast photos / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 title "" summary "" studio "" rating "" date "" failed []
 == cast none, cast photos / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -232,6 +248,8 @@ ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
 == cast none, cast photos / anidb-100, starts neither
@@ -258,10 +276,10 @@ title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed
 == cast none, cast photos / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
 == cast none, cast photos / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -271,6 +289,8 @@ early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
 == anidb only / anidb-100, starts both series
@@ -280,6 +300,8 @@ ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "Kizuna Test" summary "From AniDB." studio "" rating "" date "2009-04-01" failed []
 == anidb only / anidb-100, starts neither
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -299,15 +321,19 @@ ahead api4.thetvdb.com/v4/series/500/extended?
 title "Kizuna Two" summary "" studio "" rating "" date "" failed []
 == anidb only / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "Kizuna Film" summary "" studio "" rating "" date "2022-08-06" failed []
 == anidb only / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 title "Kizuna Test" summary "From AniDB." studio "" rating "" date "2009-04-01" failed []
 == anidb only, cast photos / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -341,12 +367,14 @@ ahead metadata.provider.plex.tv/library/metadata/p500?
 title "Kizuna Two" summary "" studio "" rating "" date "" failed []
 == anidb only, cast photos / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
 ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Film" summary "" studio "" rating "" date "2022-08-06" failed []
 == anidb only, cast photos / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
@@ -361,6 +389,8 @@ ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "TVDB Name" summary "" studio "" rating "TV-14" date "2009-04-01" failed []
 == tvdb only / anidb-100, starts neither
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -380,16 +410,20 @@ ahead api4.thetvdb.com/v4/series/500/extended?
 title "" summary "" studio "" rating "" date "" failed []
 == tvdb only / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "" summary "" studio "" rating "" date "" failed []
 == tvdb only / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 title "TVDB Name" summary "" studio "" rating "TV-14" date "2009-04-01" failed []
 == tmdb only / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -399,6 +433,8 @@ ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "TMDB Name" summary "From TheMovieDb." studio "" rating "" date "" failed []
 == tmdb only / anidb-100, starts neither
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -420,9 +456,9 @@ title "TMDB Name" summary "From TheMovieDb." studio "" rating "" date "" failed 
 == tmdb only / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "" summary "" studio "" rating "" date "" failed []
 == tmdb only / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -431,6 +467,8 @@ early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 title "TMDB Name" summary "From TheMovieDb." studio "" rating "" date "" failed []
 == mal only / anidb-100, starts both series
 ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
@@ -440,6 +478,8 @@ ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed []
 == mal only / anidb-100, starts neither
 ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
@@ -462,14 +502,18 @@ title "" summary "" studio "" rating "" date "" failed []
 == mal only / anidb-300, a movie
 ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 title "" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed []
 == mal only / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed []
 == plex only / anidb-100, starts both series
@@ -504,17 +548,19 @@ ahead metadata.provider.plex.tv/library/metadata/p500/children?
 title "" summary "Plex season two." studio "" rating "" date "" failed []
 == plex only / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
 ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Plex Movie" summary "A Plex movie." studio "Movie Studio" rating "" date "" failed []
 == plex only / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
-ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ahead metadata.provider.plex.tv/library/metadata/p500?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 title "Plex Name" summary "From Plex." studio "Plex Studio" rating "TV-14" date "2009-04-01" failed []
 == ann only / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -524,6 +570,8 @@ ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "ANN Title" summary "From ANN." studio "ANN Studio" rating "Teens and Adults" date "2009-04-01" failed []
 == ann only / anidb-100, starts neither
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -545,16 +593,20 @@ ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
 title "" summary "" studio "" rating "" date "" failed []
 == ann only / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "ANN Title" summary "From ANN." studio "ANN Studio" rating "Teens and Adults" date "2009-04-01" failed []
 == ann only / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 title "ANN Title" summary "From ANN." studio "ANN Studio" rating "Teens and Adults" date "2009-04-01" failed []
 == plex first / anidb-100, starts both series
@@ -610,8 +662,8 @@ early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
-ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ahead metadata.provider.plex.tv/library/metadata/p500?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 title "Plex Name" summary "From Plex." studio "Plex Studio" rating "TV-14" date "2009-04-01" failed []
 == plex first, cast photos / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -680,6 +732,8 @@ ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
 == plex last / anidb-100, starts neither
@@ -706,10 +760,10 @@ title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed
 == plex last / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
 == plex last / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -719,6 +773,8 @@ early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
 == reversed / anidb-100, starts both series
@@ -731,6 +787,8 @@ ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead api4.thetvdb.com/v4/series/500/translations/eng?
 ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "ANN Title" summary "From ANN." studio "ANN Studio" rating "Teens and Adults" date "2009-04-01" failed []
 == reversed / anidb-100, starts neither
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -758,9 +816,9 @@ title "TMDB Name" summary "Plex season two." studio "" rating "" date "" failed 
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "ANN Title" summary "From ANN." studio "ANN Studio" rating "Teens and Adults" date "2009-04-01" failed []
 == reversed / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -770,6 +828,8 @@ early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 title "ANN Title" summary "From ANN." studio "ANN Studio" rating "Teens and Adults" date "2009-04-01" failed []
 == keyless first / anidb-100, starts both series
@@ -883,10 +943,10 @@ early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ahead metadata.provider.plex.tv/library/metadata/p500?
 title "TMDB Name" summary "From Plex." studio "Plex Studio" rating "PG-13" date "2009-04-01" failed []
 == mixed, no plex key / anidb-100, starts both series
 ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
@@ -944,6 +1004,8 @@ ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "TVDB Name" summary "" studio "" rating "" date "" failed []
 == title tvdb, rest none / anidb-100, starts neither
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -963,16 +1025,20 @@ ahead api4.thetvdb.com/v4/series/500/extended?
 title "" summary "" studio "" rating "" date "" failed []
 == title tvdb, rest none / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "" summary "" studio "" rating "" date "" failed []
 == title tvdb, rest none / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 title "TVDB Name" summary "" studio "" rating "" date "" failed []
 == summary tmdb, rest none / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -981,6 +1047,8 @@ ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 title "" summary "From TheMovieDb." studio "" rating "" date "" failed []
 == summary tmdb, rest none / anidb-100, starts neither
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -1001,9 +1069,9 @@ title "" summary "From TheMovieDb." studio "" rating "" date "" failed []
 == summary tmdb, rest none / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "" summary "" studio "" rating "" date "" failed []
 == summary tmdb, rest none / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -1011,6 +1079,8 @@ early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
 early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 title "" summary "From TheMovieDb." studio "" rating "" date "" failed []
 == tvdb fails / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -1021,10 +1091,10 @@ ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 later metadata.provider.plex.tv/library/metadata/p500/children?
-later metadata.provider.plex.tv/library/metadata/p500?
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed ["tvdb art" "tvdb details"]
 == tvdb fails / anidb-100, starts neither
 ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
@@ -1056,10 +1126,10 @@ title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed
 == tvdb fails / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
 == tvdb fails / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -1069,10 +1139,10 @@ early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 later metadata.provider.plex.tv/library/metadata/p500/children?
-later metadata.provider.plex.tv/library/metadata/p500?
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed ["tvdb art" "tvdb details"]
 == plex fails / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -1083,8 +1153,10 @@ ahead api4.thetvdb.com/v4/login?
 ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed ["plex"]
 == plex fails / anidb-100, starts neither
 ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -1109,10 +1181,10 @@ title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed
 == plex fails / anidb-300, a movie
 ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-later metadata.provider.plex.tv/library/metadata/p900?
 title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
 == plex fails / tvdb-500
 early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
@@ -1122,8 +1194,10 @@ early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed ["plex"]
 == plex fails, plex first / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -1178,8 +1252,8 @@ early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
-ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ahead metadata.provider.plex.tv/library/metadata/p500?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed ["plex"]
 == plex fails, cast photos / anidb-100, starts both series
@@ -1240,7 +1314,7 @@ early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 early metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed ["plex"]
-== rating of another country / anidb-100, starts both series
+== scores none / anidb-100, starts both series
 ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
@@ -1250,8 +1324,264 @@ ahead api4.thetvdb.com/v4/series/500/artworks?
 ahead api4.thetvdb.com/v4/series/500/extended?
 ahead api4.thetvdb.com/v4/series/500/translations/eng?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-later metadata.provider.plex.tv/library/metadata/p500?
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+== scores none / anidb-100, starts neither
+ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed []
+== scores none / anidb-200, starts TheMovieDb's only
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+later api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
+title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed []
+== scores none / anidb-300, a movie
+ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+later metadata.provider.plex.tv/library/metadata/p900?
+title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
+== scores none / tvdb-500
+early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+early api4.thetvdb.com/v4/login?
+early api4.thetvdb.com/v4/series/500/artworks?
+early api4.thetvdb.com/v4/series/500/extended?
+early api4.thetvdb.com/v4/series/500/translations/eng?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+== scores tmdb / anidb-100, starts both series
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead api4.thetvdb.com/v4/series/500/translations/eng?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+== scores tmdb / anidb-100, starts neither
+ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed []
+== scores tmdb / anidb-200, starts TheMovieDb's only
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+later api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
+title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed []
+== scores tmdb / anidb-300, a movie
+ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+later metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+later metadata.provider.plex.tv/library/metadata/p900?
+title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
+== scores tmdb / tvdb-500
+early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+early api4.thetvdb.com/v4/login?
+early api4.thetvdb.com/v4/series/500/artworks?
+early api4.thetvdb.com/v4/series/500/extended?
+early api4.thetvdb.com/v4/series/500/translations/eng?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+== scores imdb / anidb-100, starts both series
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+== scores imdb / anidb-100, starts neither
+ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed []
+== scores imdb / anidb-200, starts TheMovieDb's only
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+later api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
+title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed []
+== scores imdb / anidb-300, a movie
+ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
+== scores imdb / tvdb-500
+early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+early api4.thetvdb.com/v4/login?
+early api4.thetvdb.com/v4/series/500/artworks?
+early api4.thetvdb.com/v4/series/500/extended?
+early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+== scores imdb, no plex key / anidb-100, starts both series
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead api4.thetvdb.com/v4/series/500/translations/eng?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+== scores imdb, no plex key / anidb-100, starts neither
+ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed []
+== scores imdb, no plex key / anidb-200, starts TheMovieDb's only
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+later api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
+title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed []
+== scores imdb, no plex key / anidb-300, a movie
+ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
+== scores imdb, no plex key / tvdb-500
+early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+early api4.thetvdb.com/v4/login?
+early api4.thetvdb.com/v4/series/500/artworks?
+early api4.thetvdb.com/v4/series/500/extended?
+early api4.thetvdb.com/v4/series/500/translations/eng?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
+== scores imdb, plex fails / anidb-100, starts both series
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed ["plex"]
+== scores imdb, plex fails / anidb-100, starts neither
+ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "PG-13" date "2009-04-01" failed []
+== scores imdb, plex fails / anidb-200, starts TheMovieDb's only
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+later api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
+title "Kizuna Two" summary "From TheMovieDb." studio "" rating "" date "" failed []
+== scores imdb, plex fails / anidb-300, a movie
+ahead api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
+ahead metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
+ahead metadata.provider.plex.tv/library/metadata/p900?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+later cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
+title "Kizuna Film" summary "From MAL." studio "MAL Studio" rating "PG-13" date "2022-08-06" failed []
+== scores imdb, plex fails / tvdb-500
+early api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+early api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+early api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+early api4.thetvdb.com/v4/login?
+early api4.thetvdb.com/v4/series/500/artworks?
+early api4.thetvdb.com/v4/series/500/extended?
+early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed ["plex"]
+== rating of another country / anidb-100, starts both series
+ahead api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
+ahead api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
+ahead api.themoviedb.org/3/tv/77?api_key=key&language=en-US
+ahead api4.thetvdb.com/v4/login?
+ahead api4.thetvdb.com/v4/series/500/artworks?
+ahead api4.thetvdb.com/v4/series/500/extended?
+ahead api4.thetvdb.com/v4/series/500/translations/eng?
+ahead metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+ahead metadata.provider.plex.tv/library/metadata/p500?
+later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []
 == rating of another country / anidb-100, starts neither
 ahead api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
@@ -1290,7 +1620,7 @@ early api4.thetvdb.com/v4/login?
 early api4.thetvdb.com/v4/series/500/artworks?
 early api4.thetvdb.com/v4/series/500/extended?
 early api4.thetvdb.com/v4/series/500/translations/eng?
+early metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
+early metadata.provider.plex.tv/library/metadata/p500?
 later api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-later metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-later metadata.provider.plex.tv/library/metadata/p500?
 title "Kizuna Test" summary "From AniDB." studio "MAL Studio" rating "TV-14" date "2009-04-01" failed []

@@ -91,7 +91,11 @@ type showSources struct {
 	earlyWG group
 }
 
-type text struct{ title, summary string }
+// text: a source's title and summary, and for TheMovieDb its score too.
+type text struct {
+	title, summary string
+	score          float64
+}
 
 // firstEntry: whether a show is the first AniDB entry of its series on each
 // site (mapping.Lists.StartsShow).
@@ -111,11 +115,11 @@ func (p *Provider) newSources(ctx context.Context, aid int, entry mapping.Entry,
 	ss.tmdbDetails.from(missTMDBDetails, tmdb, p.tmdb.Enabled(), func() (sources.Details, error) { return p.tmdb.Details(ctx, tmdb, movie) })
 	ss.tvdbText.from(missTVDBText, tvdb, p.tvdb.Enabled(), func() (text, error) {
 		n, o, err := p.tvdb.Overview(ctx, tvdb)
-		return text{n, o}, err
+		return text{title: n, summary: o}, err
 	})
 	ss.tmdbText.from(missTMDBText, tmdb, p.tmdb.Enabled(), func() (text, error) {
-		n, o, err := p.tmdb.Text(ctx, tmdb, movie)
-		return text{n, o}, err
+		n, o, score, err := p.tmdb.Text(ctx, tmdb, movie)
+		return text{n, o, score}, err
 	})
 	ss.seasonSummaries(ctx, entry)
 	ss.tvdbArt.from(missTVDBArt, tvdb, p.tvdb.Enabled(), func() (sources.Art, error) { return p.tvdb.Art(ctx, tvdb) })
@@ -505,6 +509,13 @@ func (ss *showSources) fill(s *Show) {
 		}
 	}
 
+	// The scores are a set, not a pick: every listed source gives its own.
+	ss.fillScores(s)
+	if debug {
+		note("score", strings.Join(s.scores.sources(), ","))
+	}
+	ss.recordScores(s.scores)
+
 	art, by := ss.pickArt(ss.show, "", debug || ss.rec != nil)
 	s.Art = art
 	if ss.rec != nil {
@@ -588,6 +599,8 @@ func (ss *showSources) warm() {
 
 // siteFields adds TheTVDB's and TheMovieDb's values that some field lists
 // them for: title, summary (for a later entry, its season's) and details.
+// SCORE_SOURCES' too: TheMovieDb's series or movie record, and Plex's
+// show for IMDb's (every listed source is read: it is a set).
 // One that can't apply (not the entry that starts the series on the site,
 // no id, not set up) isn't asked for: fill wouldn't read it. With
 // CAST_PHOTOS_FROM_PLEX, Plex's show too, whatever the lists say: its cast
@@ -607,6 +620,12 @@ func (ss *showSources) siteFields(w *warmSet) {
 				_, l := f.of(ss, src, ahead)
 				w.add(l) // the details' fields share one: added once
 			}
+		}
+	}
+	for src := range scoreSourceCount {
+		if ss.p.scoreWanted(src) {
+			_, l := ss.score(src, ahead)
+			w.add(l)
 		}
 	}
 }

@@ -850,3 +850,45 @@ func (p plexPruneThenFail) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	return p.n.RoundTrip(r)
 }
+
+// IMDb's score is the item's Rating entry with image imdb://image.rating,
+// on a show or movie and on each episode; the entries of other images
+// (TheMovieDb's, Rotten Tomatoes') are none. The item also has the key
+// contentRating and the critics' rating, which differ from Rating only in
+// name or case: all of them decode.
+func TestPlexIMDbScore(t *testing.T) {
+	answers := frieren()
+	answers["GET /library/metadata/"+frierenShow] = `200 {"MediaContainer":{"Metadata":[{"title":"Frieren","contentRating":"TV-14","rating":9.5,
+		"Rating":[{"image":"rottentomatoes://image.rating.ripe","type":"critic","value":9.4},
+		{"image":"imdb://image.rating","type":"audience","value":9.3},{"image":"themoviedb://image.rating","type":"audience","value":8.7}]}]}}`
+	answers["GET /library/metadata/"+yourName] = `200 {"MediaContainer":{"Metadata":[{"title":"Your Name.","contentRating":"PG",
+		"Rating":[{"image":"themoviedb://image.rating","type":"audience","value":8.5},
+		{"image":"rottentomatoes://image.rating.upright","type":"audience","value":9.6}]}]}}`
+	answers["GET /library/metadata/"+frierenS1+"/children"] = `200 {"MediaContainer":{"totalSize":3,"Metadata":[
+		{"index":1,"title":"One","contentRating":"TV-14","Rating":[{"image":"imdb://image.rating","type":"audience","value":8.9}]},
+		{"index":2,"title":"Two","Rating":[{"image":"themoviedb://image.rating","type":"audience","value":7.7}]},
+		{"index":3,"title":"Three"}]}}`
+	p, _, _ := newPlexTest(t, answers)
+	ctx := context.Background()
+	s, err := p.Show(ctx, PlexSeries(424536))
+	if err != nil || s.IMDb != 9.3 || s.Details.Ratings["US"] != "TV-14" {
+		t.Errorf("show: IMDb score %v, content rating %v, %v; want 9.3 and TV-14", s.IMDb, s.Details.Ratings, err)
+	}
+	m, err := p.Show(ctx, PlexMovie(372058))
+	if err != nil || m.IMDb != 0 || m.Title != "Your Name." {
+		t.Errorf("movie with no IMDb entry: IMDb score %v, title %q, %v; want none", m.IMDb, m.Title, err)
+	}
+	eps, err := p.Episodes(ctx, PlexSeries(424536))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []float64
+	for _, e := range eps {
+		if e.Season == 1 {
+			got = append(got, e.Score)
+		}
+	}
+	if !slices.Equal(got, []float64{8.9, 0, 0}) {
+		t.Errorf("season 1 episodes' scores %v, want [8.9 0 0]", got)
+	}
+}

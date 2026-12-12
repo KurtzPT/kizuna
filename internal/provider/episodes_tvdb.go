@@ -135,9 +135,9 @@ func (b *tvdbBuild) startTMDB(ctx context.Context, p *Provider, tmdbShow func() 
 }
 
 // start starts what the build needs whatever AniDB answers, once TheTVDB's
-// list is in: Plex's list, when it is read for episode crew (plexCrewRead),
-// and TheTVDB's crew records for every episode, when tvdb is first in
-// EPISODE_CREW_SOURCES. Otherwise the records are asked at crew time, only
+// list is in: Plex's list, when it is read for episode crew (plexCrewRead)
+// or IMDb's scores, and TheTVDB's crew records for every episode, when tvdb
+// is first in EPISODE_CREW_SOURCES. Otherwise the records are asked at crew time, only
 // for the episodes the sources before tvdb left a gap in (tvdbCrew). s has
 // the list's episodes already (episodesFromList): their dates set how long
 // the records are kept (lastAired).
@@ -147,7 +147,7 @@ func (b *tvdbBuild) start(ctx context.Context, p *Provider, s *Show) {
 		b.plex.x.from(missPlexEpisodes, b.tvdbID, true, func() (episodeIndex[tvdbSite], error) {
 			return p.plexEpisodeIndex(ctx, b.tvdbID)
 		})
-		if b.plex.crew = p.plexCrewRead(b.tvdbID); b.plex.crew {
+		if b.plex.crew = p.plexCrewRead(b.tvdbID); b.plex.crew || p.scoreWanted(scoreIMDb) {
 			b.plex.x.start(&b.started)
 		}
 	}
@@ -238,8 +238,9 @@ func (p *Provider) tvdbPairing(b *tvdbBuild, record bool) (pr tvdbPairing, ready
 // tvdbEpisodeTitles adds every title EPISODE_TITLES may pick to a /tvdb show:
 // TheMovieDb's (TheTVDB's, from the episode list, is already set), paired
 // through AniDB (tvdbPairing), and AniDB's, through every AniDB entry of the
-// series. TheMovieDb's list is b.tmdbEps. Returns the pairing for the crew
-// (episodeCrew). Some AniDB entries still missing are recorded in b.miss.
+// series. TheMovieDb's list is b.tmdbEps; its episodes' scores
+// (SCORE_SOURCES) come from the same pairing. Returns the pairing for the
+// crew (episodeCrew). Some AniDB entries still missing are recorded in b.miss.
 func (p *Provider) tvdbEpisodeTitles(ctx context.Context, s *Show, b *tvdbBuild) tvdbPairing {
 	order := p.cfg.EpisodeTitles
 	tmdbOn := b.tmdbOn()
@@ -261,9 +262,13 @@ func (p *Provider) tvdbEpisodeTitles(ctx context.Context, s *Show, b *tvdbBuild)
 					"so their episodes got titles from other sources for now. The next build uses them.", Section: report.SectionEpisodes})
 		}
 	}
-	if tmdbOn && slices.Contains(order, "tmdb") {
+	if titled, scored := slices.Contains(order, "tmdb"), p.scoreWanted(scoreTMDB); tmdbOn && (titled || scored) {
 		tm := pairedList[tmdbSite]{b.tmdbEps.get(&b.miss), pr.otherAt}
-		s.eachEpisode(func(ep *Ep) { tm.title(ep, "tmdb", rec != nil) })
+		s.eachEpisode(func(ep *Ep) {
+			if e, ok := tm.read(ep, "tmdb", titled, rec != nil); ok && scored {
+				ep.scores.note(scoreTMDB, e.Score)
+			}
+		})
 	}
 	if slices.Contains(order, "anidb") {
 		s.eachEpisode(func(ep *Ep) {
@@ -281,16 +286,26 @@ func (p *Provider) tvdbEpisodeTitles(ctx context.Context, s *Show, b *tvdbBuild)
 
 // tvdbPlexTitles adds Plex's episode titles to a /tvdb show, when its list
 // can add something (plexListNeeded: in /tvdb only a title counts; the
-// episodes' other values come only from TheTVDB). It reuses the list start
-// read for crew. Plex's episodes are in TheTVDB's aired order: each lands at
-// its own TheTVDB spot (Ep.listed), not TheMovieDb's. They set no TheTVDB
-// episode (Ep.tvdbEp). The list failing or coming back partial is recorded
-// in b.miss.
+// episodes' other values come only from TheTVDB), and its IMDb scores when
+// SCORE_SOURCES lists imdb (the list is then read whole, and gives no title
+// the gap test didn't ask for). It reuses the list start read for crew.
+// Plex's episodes are in TheTVDB's aired order: each lands at its own
+// TheTVDB spot (Ep.listed), not TheMovieDb's. They set no TheTVDB episode
+// (Ep.tvdbEp). The list failing or coming back partial is recorded in
+// b.miss.
 func (p *Provider) tvdbPlexTitles(ctx context.Context, s *Show, b *tvdbBuild) {
-	if !b.plex.x.fetches() || !p.plexListNeeded(s, !b.partial, false, b.plex.on) {
+	if !b.plex.x.fetches() {
+		return
+	}
+	titled, scored := p.plexListNeeded(s, !b.partial, false, b.plex.on), p.scoreWanted(scoreIMDb)
+	if !titled && !scored {
 		return
 	}
 	b.plex.read(&b.miss)
 	record := report.RecorderFrom(ctx) != nil
-	s.eachEpisode(func(ep *Ep) { b.plex.list.title(ep, "plex", record) })
+	s.eachEpisode(func(ep *Ep) {
+		if e, ok := b.plex.list.read(ep, "plex", titled, record); ok && scored {
+			ep.scores.note(scoreIMDb, e.Score)
+		}
+	})
 }

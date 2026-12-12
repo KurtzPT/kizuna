@@ -166,7 +166,7 @@ func TestModes(t *testing.T) {
 // sourceSettings are the source lists emptyFields checks.
 var sourceSettings = []string{"TITLE_SOURCES", "SUMMARY_SOURCES", "POSTER_SOURCES", "BACKGROUND_SOURCES", "LOGO_SOURCES",
 	"EPISODE_FILL_SOURCES", "EPISODE_CREW_SOURCES", "EPISODE_TITLES", "GENRE_SOURCES", "CAST_SOURCES", "STUDIO_SOURCES", "CREW_SOURCES",
-	"RATING_SOURCES", "DATE_SOURCES"}
+	"RATING_SOURCES", "DATE_SOURCES", "SCORE_SOURCES"}
 
 // Lists keep their order; sources without a key are skipped, ANN always
 // counts. A list with nothing usable left is reported, apart by whether it
@@ -207,7 +207,7 @@ func TestLogModesDefaultListsNoWarning(t *testing.T) {
 		t.Errorf("warning for lists left at their default: %q", log)
 	}
 	want := `level=INFO msg="these fields stay empty: their default sources need a key" ` +
-		`settings="[BACKGROUND_SOURCES LOGO_SOURCES EPISODE_FILL_SOURCES EPISODE_CREW_SOURCES]" keys="[TVDB_API_KEY TMDB_API_KEY PLEX_TOKEN]"`
+		`settings="[BACKGROUND_SOURCES LOGO_SOURCES EPISODE_FILL_SOURCES EPISODE_CREW_SOURCES SCORE_SOURCES]" keys="[TVDB_API_KEY TMDB_API_KEY PLEX_TOKEN]"`
 	if strings.Count(log, "these fields stay empty") != 1 || !strings.Contains(log, want) {
 		t.Errorf("no %q (once) in %q", want, log)
 	}
@@ -217,7 +217,7 @@ func TestLogModesDefaultListsNoWarning(t *testing.T) {
 	if !strings.Contains(log, `level=WARN msg="no usable source in these lists`) || !strings.Contains(log, "settings=[LOGO_SOURCES]") {
 		t.Errorf("LOGO_SOURCES set without a TMDB key: no warning naming it in %q", log)
 	}
-	if !strings.Contains(log, `settings="[BACKGROUND_SOURCES EPISODE_FILL_SOURCES EPISODE_CREW_SOURCES]" keys="[TVDB_API_KEY TMDB_API_KEY PLEX_TOKEN]"`) {
+	if !strings.Contains(log, `settings="[BACKGROUND_SOURCES EPISODE_FILL_SOURCES EPISODE_CREW_SOURCES SCORE_SOURCES]" keys="[TVDB_API_KEY TMDB_API_KEY PLEX_TOKEN]"`) {
 		t.Errorf("the defaults' info line: %q", log)
 	}
 }
@@ -378,7 +378,7 @@ func TestSourceListsAllowTheirDefault(t *testing.T) {
 		if strings.Join(def, ",") != r.def {
 			t.Errorf("%s: unset gives %v, want the default %q", r.name, def, r.def)
 		}
-		for _, src := range []string{"anidb", "tvdb", "tmdb", "mal", "plex", "ann"} {
+		for _, src := range []string{"anidb", "tvdb", "tmdb", "mal", "plex", "ann", "imdb"} {
 			t.Setenv(r.name, src)
 			var got []string
 			log := warnings(t, func() {
@@ -428,12 +428,88 @@ func TestListed(t *testing.T) {
 	for _, name := range sourceSettings {
 		t.Setenv(name, "none")
 	}
-	for _, name := range sourceSettings { // tvdb: every list allows it
+	for _, name := range sourceSettings { // tvdb: every list but the scores' allows it
+		if name == "SCORE_SOURCES" {
+			continue
+		}
 		t.Setenv(name, "tvdb")
 		c := Load()
 		if !c.Listed("tvdb") || c.Listed("tmdb") {
 			t.Errorf("only %s=tvdb: tvdb listed %v, tmdb listed %v; want true, false", name, c.Listed("tvdb"), c.Listed("tmdb"))
 		}
 		t.Setenv(name, "none")
+	}
+}
+
+// SCORE_SOURCES is a set of tmdb and imdb, on by default: each listed source
+// is kept once, in the order written (which means nothing), "none" turns the
+// scores off, and a name that is no score source is dropped with a warning.
+func TestScoreSources(t *testing.T) {
+	for _, c := range []struct {
+		value, want string
+		warns       bool
+	}{
+		{"", "tmdb,imdb", false},
+		{"imdb,tmdb,imdb", "imdb,tmdb", false},
+		{"IMDB", "imdb", false},
+		{"none", "", false},
+		{"tmdb,tvdb", "tmdb", true},
+		{"anidb", "tmdb,imdb", true},
+	} {
+		t.Setenv("SCORE_SOURCES", c.value)
+		var got []string
+		log := warnings(t, func() { got = Load().ScoreSources })
+		if strings.Join(got, ",") != c.want {
+			t.Errorf("SCORE_SOURCES=%q: %v, want %q", c.value, got, c.want)
+		}
+		if warned := strings.Contains(log, "setting=SCORE_SOURCES"); warned != c.warns {
+			t.Errorf("SCORE_SOURCES=%q: warned %v, want %v (log %q)", c.value, warned, c.warns, log)
+		}
+	}
+}
+
+// imdb is IMDb's score as Plex has it: usable with PLEX_TOKEN, and listing it
+// lists plex, whatever the other lists say. tmdb is TheMovieDb's key's.
+func TestScoreSourcesImdbIsPlex(t *testing.T) {
+	unset(t, sourceSettings...)
+	unset(t, "PLEX_TOKEN", "TMDB_API_KEY")
+	for _, name := range sourceSettings {
+		t.Setenv(name, "none")
+	}
+	if c := Load(); c.Listed("plex") || c.Listed("imdb") {
+		t.Errorf("every list none: plex listed %v, imdb listed %v; want false, false", c.Listed("plex"), c.Listed("imdb"))
+	}
+	t.Setenv("SCORE_SOURCES", "imdb")
+	c := Load()
+	if !c.Listed("plex") || c.Usable("imdb") || c.Usable("plex") || len(c.UsableOf(c.ScoreSources)) != 0 {
+		t.Errorf("imdb listed, no token: plex listed %v, imdb usable %v, usable %v", c.Listed("plex"), c.Usable("imdb"), c.UsableOf(c.ScoreSources))
+	}
+	set, defaults, keys := c.emptyFields()
+	if !slices.Equal(set, []string{"SCORE_SOURCES"}) || len(defaults) != 0 || len(keys) != 0 {
+		t.Errorf("imdb alone, no token: set %v, defaults %v, keys %v; want [SCORE_SOURCES] and no more", set, defaults, keys)
+	}
+	unset(t, "SCORE_SOURCES")
+	t.Setenv("SCORE_SOURCES", "tmdb")
+	if c := Load(); c.Listed("plex") {
+		t.Error("tmdb alone: plex listed")
+	}
+	// Left at its default, the list names PLEX_TOKEN among the keys that would fill it.
+	t.Setenv("SCORE_SOURCES", "")
+	for _, name := range sourceSettings {
+		if name != "SCORE_SOURCES" {
+			t.Setenv(name, "none")
+		}
+	}
+	set, defaults, keys = Load().emptyFields()
+	if len(set) != 0 || !slices.Equal(defaults, []string{"SCORE_SOURCES"}) || !slices.Equal(keys, []string{"TMDB_API_KEY", "PLEX_TOKEN"}) {
+		t.Errorf("default scores, no keys: set %v, defaults %v, keys %v", set, defaults, keys)
+	}
+	t.Setenv("PLEX_TOKEN", "token")
+	c = Load()
+	if !c.Usable("imdb") || !slices.Equal(c.UsableOf(c.ScoreSources), []string{"imdb"}) {
+		t.Errorf("with PLEX_TOKEN: imdb usable %v, usable %v", c.Usable("imdb"), c.UsableOf(c.ScoreSources))
+	}
+	if set, defaults, _ := c.emptyFields(); len(set)+len(defaults) != 0 {
+		t.Errorf("with PLEX_TOKEN: empty fields set %v, defaults %v", set, defaults)
 	}
 }

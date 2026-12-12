@@ -43,6 +43,7 @@ func (p *Provider) showItem(mode Mode, s *Show, withChildren bool) Item {
 		it.Guid = append(it.Guid, GuidTag{g})
 	}
 	it.Image = s.images
+	it.Rating = s.ratings
 	if len(s.Art.Posters) > 0 {
 		it.Thumb = s.Art.Posters[0]
 	}
@@ -61,11 +62,13 @@ func (p *Provider) showItem(mode Mode, s *Show, withChildren bool) Item {
 }
 
 // setShared makes what the show's items share, once, when the build is
-// done: the show's and its seasons' image lists, and the names an episode
-// gives its season and show (else each of a page's episodes made them
-// again). Nothing changes them after: concurrent requests read them.
+// done: the show's and its seasons' image lists, the show's score entries,
+// and the names an episode gives its season and show (else each of a page's
+// episodes made them again). Nothing changes them after: concurrent
+// requests read them.
 func (s *Show) setShared() {
 	s.images = artImages(s.Art, s.Title)
+	s.ratings = s.scores.ratings()
 	if len(s.SeasonArt) > 0 {
 		s.seasonImages = make(map[int][]Image, len(s.SeasonArt))
 		for n, a := range s.SeasonArt {
@@ -206,6 +209,7 @@ func (p *Provider) episodeItem(mode Mode, s *Show, e *Ep) Item {
 		it.Thumb = e.Thumb
 		it.Image = []Image{{Type: "snapshot", URL: e.Thumb, Alt: title}}
 	}
+	it.Rating = e.scores.ratings()
 	return it
 }
 

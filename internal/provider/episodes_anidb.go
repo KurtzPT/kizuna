@@ -21,8 +21,8 @@ type episodeLists struct {
 	tmdb lazy[episodeIndex[tmdbSite]]
 	plex plexEpisodes
 	// plexEarly: Plex's list is read anyway, so it starts with the others:
-	// for episode crew (plexCrewRead), or as the main one for titles or fill
-	// values (TheTVDB's isn't fetched).
+	// for episode crew (plexCrewRead) or IMDb's scores, or as the main one
+	// for titles or fill values (TheTVDB's isn't fetched).
 	plexEarly bool
 	// miss: what fillEpisodes read that did not come. Its goroutine is the
 	// one writer.
@@ -43,7 +43,7 @@ func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry) *episo
 			return p.plexEpisodeIndex(ctx, entry.TVDB.ID)
 		})
 		l.plex.crew = p.plexCrewRead(entry.TVDB.ID)
-		l.plexEarly = l.plex.crew ||
+		l.plexEarly = l.plex.crew || p.scoreWanted(scoreIMDb) ||
 			!tvdbOn && (slices.Contains(p.cfg.EpisodeTitles, "plex") || slices.Contains(p.cfg.EpisodeFillSources, "plex"))
 	}
 	return l
@@ -62,12 +62,13 @@ func (p *Provider) tvdbEpisodesListed(entry mapping.Entry) bool {
 
 // tmdbEpisodesListed: TheMovieDb's episode list is fetched: TheMovieDb is
 // set up, and a setting asks the list for something: its titles
-// (EPISODE_TITLES), its crew (EPISODE_CREW_SOURCES), or in /tvdb (tvdbMode)
-// the season posters that come with it (POSTER_SOURCES, pairTMDB).
+// (EPISODE_TITLES), its crew (EPISODE_CREW_SOURCES), the episodes' scores
+// (SCORE_SOURCES), or in /tvdb (tvdbMode) the season posters that come with
+// it (POSTER_SOURCES, pairTMDB).
 func (p *Provider) tmdbEpisodesListed(tvdbMode bool) bool {
 	cfg := p.cfg
 	return p.tmdb.Enabled() && (slices.Contains(cfg.EpisodeTitles, "tmdb") || slices.Contains(cfg.EpisodeCrewSources, "tmdb") ||
-		tvdbMode && slices.Contains(cfg.PosterSources, "tmdb"))
+		p.scoreWanted(scoreTMDB) || tvdbMode && slices.Contains(cfg.PosterSources, "tmdb"))
 }
 
 // start fetches the lists ahead, in g: Plex's only when it is read anyway
@@ -99,10 +100,11 @@ func anidbTMDBList(tm episodeIndex[tmdbSite], es entrySpots) pairedList[tmdbSite
 
 // plexEpisodesListed: Plex's episode list may be read for a series (by its
 // TheTVDB id): Plex is set up, and listed in EPISODE_TITLES or (fill, in
-// /anidb) EPISODE_FILL_SOURCES, or read for episode crew (plexCrewRead).
+// /anidb) EPISODE_FILL_SOURCES, or SCORE_SOURCES lists imdb, or read for
+// episode crew (plexCrewRead).
 func (p *Provider) plexEpisodesListed(tvdb int, fill bool) bool {
 	return p.plexCrewRead(tvdb) || tvdb > 0 && p.plex.Enabled() && (slices.Contains(p.cfg.EpisodeTitles, "plex") ||
-		fill && slices.Contains(p.cfg.EpisodeFillSources, "plex"))
+		fill && slices.Contains(p.cfg.EpisodeFillSources, "plex") || p.scoreWanted(scoreIMDb))
 }
 
 // plexEpisodes is Plex's episode list in a show build, in both modes: read
@@ -140,7 +142,7 @@ func before(order []string, a, b string) bool {
 // for (onList) still has a gap after every source listed before plex: no
 // real title, or (fill) no summary, picture, date or runtime. Episode crew
 // reads the list without a gap test (plexCrewRead), and takes nothing but
-// crew from it.
+// crew from it; IMDb's scores read it so too, and take nothing but scores.
 func (p *Provider) plexListNeeded(s *Show, tvdbOK, fill bool, onList func(*Ep) bool) bool {
 	titles, fills := p.cfg.EpisodeTitles, p.cfg.EpisodeFillSources
 	if !fill {
@@ -237,9 +239,13 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 	tmList := anidbTMDBList(tm, es)
 	record := report.RecorderFrom(ctx) != nil // pairs are for the match report only
 	paired, pairedTMDB := 0, 0
+	tmdbScores := p.scoreWanted(scoreTMDB)
 	eachAniDBEpisode(s, func(ep *Ep) {
-		if _, ok := tmList.title(ep, "tmdb", record); ok {
+		if e, ok := tmList.title(ep, "tmdb", record); ok {
 			pairedTMDB++
+			if tmdbScores {
+				ep.scores.note(scoreTMDB, e.Score)
+			}
 		}
 		if e, ok := tvList.title(ep, "tvdb", record); ok {
 			paired++
@@ -250,7 +256,7 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 	// list is read, once, when its turn comes and it can add something.
 	lists.plex.at = tvList.at // Plex's list is placed by its spots: its order is TheTVDB's
 	tvdbOK := lists.tvdb.fetches() && !lists.miss.has(missTVDBEpisodes)
-	px := plexFill{l: &lists.plex, miss: &lists.miss, tvdbOK: tvdbOK, record: record}
+	px := plexFill{l: &lists.plex, miss: &lists.miss, tvdbOK: tvdbOK, record: record, scores: p.scoreWanted(scoreIMDb)}
 	fillFrom := func(l pairedList[tvdbSite], code srcCode) {
 		eachAniDBEpisode(s, func(ep *Ep) {
 			if e, ok := l.of(ep); ok {
@@ -290,25 +296,34 @@ type plexFill struct {
 	record bool    // pairs are for the match report only
 	asked  bool    // read decided
 	paired int     // episodes it gave a title
+	scores bool    // IMDb's scores are wanted: its episodes give theirs
 }
 
 // read reads the list the first time it is called, if it can add something
 // to what the sources before it filled (plexListNeeded), and gives its
-// titles. Later calls do nothing: the decision is made once. Read for crew
-// (episodeCrew), the list gives no titles and no fill values: those were
-// decided here before.
+// titles. With IMDb's scores wanted it is read whatever the gaps (they are
+// every episode's own) and gives the scores, but no title the gap test
+// didn't ask for. Later calls do nothing: the decision is made once. Read
+// for crew (episodeCrew), the list gives no titles and no fill values: those
+// were decided here before.
 func (px *plexFill) read(p *Provider, s *Show) {
 	if !px.l.x.fetches() || px.asked {
 		return
 	}
 	px.asked = true
-	if !p.plexListNeeded(s, px.tvdbOK, true, px.l.on) {
+	titled := p.plexListNeeded(s, px.tvdbOK, true, px.l.on)
+	if !titled && !px.scores {
 		return
 	}
 	px.l.read(px.miss)
 	eachAniDBEpisode(s, func(ep *Ep) {
-		if _, ok := px.l.list.title(ep, "plex", px.record); ok {
-			px.paired++
+		if e, ok := px.l.list.read(ep, "plex", titled, px.record); ok {
+			if titled {
+				px.paired++
+			}
+			if px.scores {
+				ep.scores.note(scoreIMDb, e.Score)
+			}
 		}
 	})
 }

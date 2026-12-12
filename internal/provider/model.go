@@ -41,6 +41,8 @@ type Show struct {
 	Roles         []sources.Person // actor + character
 	Guids         []string         // tvdb://1, tmdb://2, imdb://tt3
 	Art           sources.Art
+	// scores: the show's audience scores (SCORE_SOURCES, scores.go).
+	scores scores
 	// SeasonArt: each Plex season's art (art.go), by season number.
 	SeasonArt map[int]sources.Art
 	Episodes  map[int][]Ep // season -> episodes sorted by index
@@ -66,10 +68,12 @@ type Show struct {
 	build string // match report build that made it (report.Recorder.ID)
 
 	// images, seasonImages: the show's and each season's Plex image list;
-	// path, seasons: the show's and each season's names in an item. All made
-	// once by setShared when the build is done (items.go), and only read
-	// after: every request shares them.
+	// ratings: the show's score entries (made from scores); path, seasons:
+	// the show's and each season's names in an item. All made once by
+	// setShared when the build is done (items.go), and only read after:
+	// every request shares them.
 	images       []Image
+	ratings      []Rating
 	seasonImages map[int][]Image
 	path         string
 	seasons      map[int]seasonRef
@@ -96,6 +100,7 @@ type Ep struct {
 	Writers       []string
 	Producers     []string
 
+	scores   scores            // the episode's audience scores (SCORE_SOURCES), from its paired lists
 	titles   map[string]string // source -> its title for this episode
 	titleSrc string            // source of Title, for the match report
 	pairs    map[string]string // source -> the episode there ("S01E05", "15207 · 3"), for the match report
@@ -328,6 +333,7 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, erro
 		}
 		ep.Title, ep.Summary = s.Title, firstOf(s.Summary, ep.Summary)
 		ep.titleSrc = "show" // for the match report: the show's title, not the episode source picked above
+		ep.scores.takeFrom(s.scores)
 		if special && a == nil {
 			s.Summary = firstOf(s.Summary, ep.Summary) // what no source gave: TheTVDB's special's
 		}
