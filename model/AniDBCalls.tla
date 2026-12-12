@@ -5,7 +5,7 @@
 (* client's (c.mu in internal/sources/anidb_fairuse.go) and the fetch      *)
 (* client's (c.mu and the host queue in internal/fetch).                   *)
 (*                                                                         *)
-(* Checked against the code at ecc89a6: anidb_fairuse.go, AniDB.ask in     *)
+(* Checked against the code at 41aa1fa: anidb_fairuse.go, AniDB.ask in     *)
 (* anidb.go, download, run and before in fetch.go, ticket.wait and sent in *)
 (* throttle.go. A change there means walking the model against it again.   *)
 (*                                                                         *)
