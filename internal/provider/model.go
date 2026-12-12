@@ -68,12 +68,13 @@ type Show struct {
 	build string // match report build that made it (report.Recorder.ID)
 
 	// images, seasonImages: the show's and each season's Plex image list;
-	// ratings: the show's score entries (made from scores); path, seasons:
-	// the show's and each season's names in an item. All made once by
-	// setShared when the build is done (items.go), and only read after:
-	// every request shares them.
+	// ratings, audience: the show's score entries and the one that is its
+	// audienceRating (made from scores); path, seasons: the show's and each
+	// season's names in an item. All made once by setShared when the build
+	// is done (items.go), and only read after: every request shares them.
 	images       []Image
 	ratings      []Rating
+	audience     Rating
 	seasonImages map[int][]Image
 	path         string
 	seasons      map[int]seasonRef

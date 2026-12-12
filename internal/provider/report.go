@@ -666,6 +666,10 @@ func (ss *showSources) recordArt(name string, order []string, used []sourceCount
 }
 
 func (ss *showSources) record(name string, order, used []string, all bool, value func(src string) string) {
+	ss.rec.Field(fieldOf(name, order, used, all, value))
+}
+
+func fieldOf(name string, order, used []string, all bool, value func(src string) string) report.Field {
 	if order == nil {
 		order = []string{} // X_SOURCES=none: an empty list in the page's data, not null
 	}
@@ -677,7 +681,7 @@ func (ss *showSources) record(name string, order, used []string, all bool, value
 			break
 		}
 	}
-	ss.rec.Field(f)
+	return f
 }
 
 func joinShort(list []string, n int) string {

@@ -12,12 +12,19 @@ import (
 // setting is a set: every listed source that has a score sends it, and none
 // takes anything from another.
 
-// The score sources, in the order they are sent: the index of scores.
+// scoreSource is a score source's place in scores, which is the order the
+// scores are sent in.
+type scoreSource int
+
 const (
-	scoreTMDB = iota
+	scoreTMDB scoreSource = iota
 	scoreIMDb
 	scoreSourceCount
 )
+
+// noScore: a list whose scores aren't wanted (SCORE_SOURCES doesn't list
+// its source).
+const noScore scoreSource = -1
 
 // scoreNames are the sources' names in SCORE_SOURCES; scoreImages the image
 // Plex picks each one's badge by.
@@ -32,7 +39,7 @@ type scores [scoreSourceCount]float64
 
 // note keeps a source's score, rounded to one decimal. A value outside
 // 0 < v <= 10 is no score (a source's blank or broken number).
-func (sc *scores) note(src int, v float64) {
+func (sc *scores) note(src scoreSource, v float64) {
 	if v > 0 && v <= 10 {
 		sc[src] = math.Round(v*10) / 10
 	}
@@ -63,10 +70,25 @@ func (sc scores) ratings() []Rating {
 	out := make([]Rating, 0, n)
 	for i, v := range sc {
 		if v > 0 {
-			out = append(out, Rating{Image: scoreImages[i], Type: "audience", Value: v})
+			out = append(out, sc.rating(scoreSource(i)))
 		}
 	}
 	return out
+}
+
+func (sc scores) rating(src scoreSource) Rating {
+	return Rating{Image: scoreImages[src], Type: "audience", Value: sc[src]}
+}
+
+// audience is the one score Plex's lists and older clients show: IMDb's,
+// else TheMovieDb's (the zero Rating without a score).
+func (sc scores) audience() Rating {
+	for _, src := range [...]scoreSource{scoreIMDb, scoreTMDB} {
+		if sc[src] > 0 {
+			return sc.rating(src)
+		}
+	}
+	return Rating{}
 }
 
 // sources names the sources that gave a score, in sending order.
@@ -88,16 +110,24 @@ func (sc scores) text(src string) string {
 	return ""
 }
 
-// scoreWanted: SCORE_SOURCES lists source src.
-func (p *Provider) scoreWanted(src int) bool {
+func (p *Provider) scoreWanted(src scoreSource) bool {
 	return slices.Contains(p.cfg.ScoreSources, scoreNames[src])
+}
+
+// scoreFor is src when SCORE_SOURCES lists it, else noScore: what a list that
+// gives scores is told (pairedList.give).
+func (p *Provider) scoreFor(src scoreSource) scoreSource {
+	if p.scoreWanted(src) {
+		return src
+	}
+	return noScore
 }
 
 // score gives src's score for the show (0 = none) and the lazy value it is
 // read from (see title). TheMovieDb's series score describes the whole
 // series, so, like its title, it goes only on the entry that starts the
 // series there (a movie is its own entry); Plex's follows plexFirst.
-func (ss *showSources) score(src int, m *misses) (float64, warmer) {
+func (ss *showSources) score(src scoreSource, m *misses) (float64, warmer) {
 	switch src {
 	case scoreTMDB:
 		if ss.first.tmdb {
@@ -111,9 +141,8 @@ func (ss *showSources) score(src int, m *misses) (float64, warmer) {
 	return 0, nil
 }
 
-// fillScores sets the show's scores: each listed source's, outside the
-// field table's first-source-wins pick (fields.go). It reads each lazy value
-// the sources before it in warm fetched ahead, and records one that failed.
+// fillScores sets the show's scores. A source whose value failed is recorded
+// in ss.miss.
 func (ss *showSources) fillScores(s *Show) {
 	for src := range scoreSourceCount {
 		if ss.p.scoreWanted(src) {
@@ -129,5 +158,7 @@ func (ss *showSources) recordScores(sc scores) {
 	if ss.rec == nil {
 		return
 	}
-	ss.record("Score", ss.p.cfg.ScoreSources, sc.sources(), true, sc.text)
+	f := fieldOf("Score", ss.p.cfg.ScoreSources, sc.sources(), true, sc.text)
+	f.Set = true
+	ss.rec.Field(f)
 }

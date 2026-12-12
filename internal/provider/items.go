@@ -44,6 +44,7 @@ func (p *Provider) showItem(mode Mode, s *Show, withChildren bool) Item {
 	}
 	it.Image = s.images
 	it.Rating = s.ratings
+	it.AudienceRating, it.AudienceRatingImage = s.audience.Value, s.audience.Image
 	if len(s.Art.Posters) > 0 {
 		it.Thumb = s.Art.Posters[0]
 	}
@@ -68,7 +69,7 @@ func (p *Provider) showItem(mode Mode, s *Show, withChildren bool) Item {
 // requests read them.
 func (s *Show) setShared() {
 	s.images = artImages(s.Art, s.Title)
-	s.ratings = s.scores.ratings()
+	s.ratings, s.audience = s.scores.ratings(), s.scores.audience()
 	if len(s.SeasonArt) > 0 {
 		s.seasonImages = make(map[int][]Image, len(s.SeasonArt))
 		for n, a := range s.SeasonArt {
@@ -210,6 +211,8 @@ func (p *Provider) episodeItem(mode Mode, s *Show, e *Ep) Item {
 		it.Image = []Image{{Type: "snapshot", URL: e.Thumb, Alt: title}}
 	}
 	it.Rating = e.scores.ratings()
+	au := e.scores.audience()
+	it.AudienceRating, it.AudienceRatingImage = au.Value, au.Image
 	return it
 }
 

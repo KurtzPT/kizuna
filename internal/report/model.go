@@ -230,13 +230,15 @@ type MapRow struct {
 }
 
 // Field is one show field: the sources in the configured order, what each
-// one asked offered, and the one(s) used.
+// one asked offered, and the one(s) used. Set: the list is a set, whose order
+// means nothing (SCORE_SOURCES): every source in it that had a value gave it.
 type Field struct {
 	Name    string            `json:"name"`
 	Order   []string          `json:"order"`
 	Asked   []string          `json:"asked"`
 	Offered map[string]string `json:"offered"`
 	Used    []string          `json:"used"`
+	Set     bool              `json:"set,omitempty"`
 }
 
 // ArtGroup is the images of one kind that the show's or a season's item

@@ -26,6 +26,13 @@ import (
 // keeps one photo per person for the whole server, and a name sent without
 // one takes it away.
 
+// plexReadWhole: Plex's episode list is read whole, without a gap test, for
+// what only it has: episode crew (plexCrewRead) or IMDb's scores
+// (SCORE_SOURCES). Plex can be asked for the series (by its TheTVDB id).
+func (p *Provider) plexReadWhole(tvdb int) bool {
+	return p.plexCrewRead(tvdb) || tvdb > 0 && p.plex.Enabled() && p.scoreWanted(scoreIMDb)
+}
+
 // plexCrewRead: Plex's episode list is read for episode crew, without a gap
 // test: Plex can be asked for the series (by its TheTVDB id), and plex is in
 // EPISODE_CREW_SOURCES or CREW_PHOTOS_FROM_PLEX is on (with a crew list:

@@ -35,6 +35,11 @@ type Item struct {
 	Thumb                 string `json:"thumb,omitempty"`
 	Art                   string `json:"art,omitempty"`
 
+	// AudienceRating: IMDb's score, else TheMovieDb's (scores.audience), the
+	// one that lists and older clients show.
+	AudienceRating      float64 `json:"audienceRating,omitempty"`
+	AudienceRatingImage string  `json:"audienceRatingImage,omitempty"`
+
 	// Index is a pointer so season 0 (Specials) is still sent.
 	Index       *int `json:"index,omitempty"`
 	ParentIndex *int `json:"parentIndex,omitempty"`
@@ -79,7 +84,7 @@ type Role struct {
 // shows), Value is out of 10.
 type Rating struct {
 	Image string  `json:"image"`
-	Type  string  `json:"type"` // audience
+	Type  string  `json:"type"`
 	Value float64 `json:"value"`
 }
 

@@ -85,7 +85,7 @@ field allows. The first that has a value wins; `none` turns the field off ([more
 | `DATE_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | First aired or release date |
 | `RATING_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | Content rating. AniDB only marks 18+, as `X`; MAL uses US ratings |
 | `RATING_COUNTRY` | `US` | Rating country order, e.g. `DE` or `GB,US`. Non-US ratings are written the Plex way: `de/12` |
-| `SCORE_SOURCES` | `tmdb,imdb` | The audience score Plex shows on shows and episodes, out of 10 (not the content rating: that is `RATING_SOURCES`). Unlike the other lists here it is a set, not an order: every listed source that has a score sends it, so the default shows both. `tmdb` is TheMovieDb's. `imdb` is IMDb's as Plex has it: it needs `PLEX_TOKEN` and asks Plex about every show. `none` turns it off |
+| `SCORE_SOURCES` | `tmdb,imdb` | The audience score Plex shows on shows and episodes, out of 10 (not the content rating: that is `RATING_SOURCES`). Unlike the other lists here it is a set, not an order: every listed source that has a score sends it, so the default shows both on the details page. Lists and older Plex clients show one: IMDb's, else TheMovieDb's. `tmdb` is TheMovieDb's. `imdb` is IMDb's as Plex has it: it needs `PLEX_TOKEN` and asks Plex about every show. `none` turns it off |
 | `POSTER_SOURCES` | `tvdb,tmdb,anidb,mal,plex,ann` | Posters |
 | `BACKGROUND_SOURCES` | `tvdb,tmdb,plex` | Backgrounds |
 | `LOGO_SOURCES` | `tvdb,tmdb,plex` | Clear logos |
@@ -173,6 +173,7 @@ its key is skipped.
 | Episode thumbnails, `/anidb` | | ⭐ | | | ✅ | |
 | Episode directors, writers | | ⭐ | ✅ | | ✅ | |
 | Episode producers | | ⭐¹ | | | ✅ | |
+| Audience score, show and episodes: every listed source sends its own | | | ✅ | | ✅ (IMDb's) | |
 
 <sub>⭐ first by default &nbsp;·&nbsp; ✅ can be used &nbsp;·&nbsp; with a legacy TheTVDB key: ¹ none, ² US rating
 only, ³ backgrounds only, no logos; no season summaries or season backgrounds, and episodes get the series'
@@ -189,8 +190,8 @@ data only goes to the entry that starts the series; the other entries take the n
 
 | `/anidb` show | TheTVDB / TheMovieDb give its… |
 |---|---|
-| **First entry**: *Shingeki no Kyojin* | title, summary, genres, cast, crew, studio, rating, date |
-| **Later entry**: *Shingeki no Kyojin Season 2* | summary only: that of its season, when the [id mapping](README.md#-id-mapping) gives one |
+| **First entry**: *Shingeki no Kyojin* | title, summary, genres, cast, crew, studio, rating, date, audience score |
+| **Later entry**: *Shingeki no Kyojin Season 2* | summary only: that of its season, when the [id mapping](README.md#-id-mapping) gives one. No show score, but its episodes keep theirs |
 | **Movie or OVA** among the series' specials | nothing from TheTVDB; TheMovieDb's movie data when it has the movie |
 
 Which entry starts a series follows the mapping, per site: [the rule](MAPPING.md#-how-episodes-are-paired).

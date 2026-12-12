@@ -509,7 +509,6 @@ func (ss *showSources) fill(s *Show) {
 		}
 	}
 
-	// The scores are a set, not a pick: every listed source gives its own.
 	ss.fillScores(s)
 	if debug {
 		note("score", strings.Join(s.scores.sources(), ","))
@@ -599,8 +598,6 @@ func (ss *showSources) warm() {
 
 // siteFields adds TheTVDB's and TheMovieDb's values that some field lists
 // them for: title, summary (for a later entry, its season's) and details.
-// SCORE_SOURCES' too: TheMovieDb's series or movie record, and Plex's
-// show for IMDb's (every listed source is read: it is a set).
 // One that can't apply (not the entry that starts the series on the site,
 // no id, not set up) isn't asked for: fill wouldn't read it. With
 // CAST_PHOTOS_FROM_PLEX, Plex's show too, whatever the lists say: its cast

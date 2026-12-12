@@ -627,7 +627,7 @@ func TestPlexDetails(t *testing.T) {
 	for i := 60; i > 0; i-- {
 		roles = append(roles, plexRole{Tag: fmt.Sprintf("Actor %d", i), Order: i})
 	}
-	d, _ := plexItem{Role: roles, Rating: "de/16"}.details()
+	d, _ := plexItem{Role: roles, ContentRating: "de/16"}.details()
 	if len(d.Cast) != 50 || d.Cast[0].Name != "Actor 1" || d.Cast[49].Name != "Actor 50" {
 		t.Errorf("%d cast, first %+v", len(d.Cast), d.Cast[0])
 	}
@@ -890,5 +890,35 @@ func TestPlexIMDbScore(t *testing.T) {
 	}
 	if !slices.Equal(got, []float64{8.9, 0, 0}) {
 		t.Errorf("season 1 episodes' scores %v, want [8.9 0 0]", got)
+	}
+}
+
+// A score entry whose value isn't a number is no score: the item, and the
+// page it is on, still decode.
+func TestPlexScoreNotANumber(t *testing.T) {
+	answers := frieren()
+	answers["GET /library/metadata/"+frierenShow] = `200 {"MediaContainer":{"Metadata":[{"title":"Frieren","contentRating":"TV-14",
+		"Rating":[{"image":"imdb://image.rating","type":"audience","value":"7.0"}]}]}}`
+	answers["GET /library/metadata/"+frierenS1+"/children"] = `200 {"MediaContainer":{"totalSize":2,"Metadata":[
+		{"index":1,"title":"One","Rating":[{"image":"themoviedb://image.rating","value":null},{"image":"imdb://image.rating","value":8.9}]},
+		{"index":2,"title":"Two","Rating":[{"image":"imdb://image.rating","type":"audience","value":"8.1"}]}]}}`
+	p, _, _ := newPlexTest(t, answers)
+	ctx := context.Background()
+	s, err := p.Show(ctx, PlexSeries(424536))
+	if err != nil || s.Title != "Frieren" || s.IMDb != 0 || s.Details.Ratings["US"] != "TV-14" {
+		t.Errorf("show: title %q, IMDb score %v, content rating %v, %v; want Frieren, none and TV-14", s.Title, s.IMDb, s.Details.Ratings, err)
+	}
+	eps, err := p.Episodes(ctx, PlexSeries(424536))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, e := range eps {
+		if e.Season == 1 {
+			got = append(got, fmt.Sprint(e.Title, " ", e.Score))
+		}
+	}
+	if !slices.Equal(got, []string{"One 8.9", "Two 0"}) {
+		t.Errorf("season 1 episodes %v, want [One 8.9 Two 0]", got)
 	}
 }

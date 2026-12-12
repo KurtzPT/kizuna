@@ -115,26 +115,25 @@ func (l pairedList[S]) of(ep *Ep) (sources.Episode, bool) {
 	return sources.Episode{}, false
 }
 
-// title looks ep up on this list (of) and, when it's there, gives ep that
-// episode's title from src, and (record) where it is, for the match report.
-func (l pairedList[S]) title(ep *Ep, src string, record bool) (sources.Episode, bool) {
+// give looks ep up on this list (of) and, when it's there, takes from that
+// episode what the settings read the list for: its title from src (titled;
+// with record, also where it is, for the match report) and its score (sc,
+// noScore for none).
+func (l pairedList[S]) give(ep *Ep, src string, titled bool, sc scoreSource, record bool) (sources.Episode, bool) {
 	e, ok := l.of(ep)
-	if ok {
+	if !ok {
+		return e, false
+	}
+	if titled {
 		ep.setTitle(src, e.Title)
 		if record {
 			ep.setPair(src, spotName(e))
 		}
 	}
-	return e, ok
-}
-
-// read is of, and with titled title too: a list read for another value (a
-// score) gives no title.
-func (l pairedList[S]) read(ep *Ep, src string, titled, record bool) (sources.Episode, bool) {
-	if titled {
-		return l.title(ep, src, record)
+	if sc != noScore {
+		ep.scores.note(sc, e.Score)
 	}
-	return l.of(ep)
+	return e, true
 }
 
 // tvdbEpisodeIndex, tmdbEpisodeIndex and plexEpisodeIndex return a series'

@@ -108,8 +108,7 @@ type tmdbVotes struct {
 	Count   int     `json:"vote_count"`
 }
 
-// score is the average, or 0 (none) when nobody voted: TheMovieDb sends an
-// average of 0 for those, but whatever it sends without votes is no score.
+// score is the average. Whatever TheMovieDb sends without votes is no score.
 func (v tmdbVotes) score() float64 {
 	if v.Count <= 0 {
 		return 0

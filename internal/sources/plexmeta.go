@@ -160,33 +160,31 @@ func (m *plexMedia) UnmarshalJSON(data []byte) error {
 }
 
 type plexItem struct {
-	RatingKey   string
-	Title       string
-	Summary     string
-	Index       int
-	ParentIndex int
-	Thumb       string
-	Date        string // originallyAvailableAt
-	Duration    int    // milliseconds
-	Studio      string
-	Rating      string // contentRating
-	Genre       []plexTag
-	Director    []plexTag
-	Writer      []plexTag
-	Producer    []plexTag
-	Role        []plexRole
-	Image       []plexImage
-	// Ratings is the key "Rating", a list of scores. Not the field Rating,
-	// which is the content rating's ("contentRating").
-	Ratings []plexRating
+	RatingKey     string
+	Title         string
+	Summary       string
+	Index         int
+	ParentIndex   int
+	Thumb         string
+	Date          string // originallyAvailableAt
+	Duration      int    // milliseconds
+	Studio        string
+	ContentRating string
+	Genre         []plexTag
+	Director      []plexTag
+	Writer        []plexTag
+	Producer      []plexTag
+	Role          []plexRole
+	Image         []plexImage
+	Rating        []plexRating
 }
 
 func (it *plexItem) UnmarshalJSON(data []byte) error {
 	return exactKeys(data, map[string]any{
 		"ratingKey": &it.RatingKey, "title": &it.Title, "summary": &it.Summary, "index": &it.Index,
 		"parentIndex": &it.ParentIndex, "thumb": &it.Thumb, "originallyAvailableAt": &it.Date, "duration": &it.Duration,
-		"studio": &it.Studio, "contentRating": &it.Rating, "Genre": &it.Genre, "Director": &it.Director,
-		"Writer": &it.Writer, "Producer": &it.Producer, "Role": &it.Role, "Image": &it.Image, "Rating": &it.Ratings,
+		"studio": &it.Studio, "contentRating": &it.ContentRating, "Genre": &it.Genre, "Director": &it.Director,
+		"Writer": &it.Writer, "Producer": &it.Producer, "Role": &it.Role, "Image": &it.Image, "Rating": &it.Rating,
 	})
 }
 
@@ -197,16 +195,20 @@ type plexRating struct {
 	Value float64
 }
 
+// UnmarshalJSON takes an entry that doesn't decode (a value that isn't a
+// number) as no score: it mustn't fail the item.
 func (r *plexRating) UnmarshalJSON(data []byte) error {
-	return exactKeys(data, map[string]any{"image": &r.Image, "value": &r.Value})
+	if exactKeys(data, map[string]any{"image": &r.Image, "value": &r.Value}) != nil {
+		*r = plexRating{}
+	}
+	return nil
 }
 
-// plexIMDbImage is the image of IMDb's score among an item's ratings.
 const plexIMDbImage = "imdb://image.rating"
 
 // imdbScore is the value of the item's IMDb entry (0 = none).
 func (it plexItem) imdbScore() float64 {
-	for _, r := range it.Ratings {
+	for _, r := range it.Rating {
 		if r.Image == plexIMDbImage {
 			return r.Value
 		}
@@ -372,7 +374,7 @@ func (it plexItem) details() (d Details, people []Person) {
 	n := min(len(people), plexCast)
 	d.Cast = people[:n:n]
 	// "TV-14" is a US rating; another country's comes as "de/16".
-	rating := strings.TrimSpace(it.Rating)
+	rating := strings.TrimSpace(it.ContentRating)
 	if country, r, ok := strings.Cut(rating, "/"); ok {
 		d.addRating(strings.ToUpper(strings.TrimSpace(country)), strings.TrimSpace(r))
 	} else {
