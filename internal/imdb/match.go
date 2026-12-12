@@ -27,16 +27,17 @@ type Anchor struct {
 type How uint8
 
 const (
-	HowNone         How = iota // not set: Match gives every slot one
-	HowAnchorTVDB              // found
-	HowAnchorPlex              // found
-	HowBetween                 // found
-	HowSeasonNumber            // found
-	HowInOrder                 // found
-	NoGapCounts                // none: the gap between two anchors has different counts
-	NoSeasons                  // none: an open stretch whose seasons don't line up
-	NoSpecialID                // none: a special that no anchor names
-	NoRating                   // none: IMDb has the episode, without a rating
+	HowNone How = iota // not set: Match gives every slot one
+	HowAnchorTVDB
+	HowAnchorPlex
+	HowBetween
+	HowSeasonNumber
+	HowInOrder
+	HowShow     // not Match's: the episode is the show itself (a movie), and carries its score
+	NoGapCounts // none: the gap between two anchors has different counts
+	NoSeasons   // none: an open stretch whose seasons don't line up
+	NoSpecialID // none: a special that no anchor names
+	NoRating    // none: IMDb has the episode, without a rating
 )
 
 var howText = [...]string{
@@ -46,6 +47,7 @@ var howText = [...]string{
 	HowBetween:      "between anchors",
 	HowSeasonNumber: "by season and number",
 	HowInOrder:      "in order",
+	HowShow:         "the show's score",
 	NoGapCounts:     "gap counts differ",
 	NoSeasons:       "IMDb's seasons don't line up",
 	NoSpecialID:     "special without an IMDb id",
