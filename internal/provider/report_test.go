@@ -122,6 +122,27 @@ func TestAutoTagModeOffReport(t *testing.T) {
 	}
 }
 
+// Every show folder Plex can't read is [Unknown Show] to Plex. Each one's
+// unmatched page is its folder's: one folder matching keeps the other's.
+func TestUnknownShowUnmatchedPagePerFolder(t *testing.T) {
+	p := newTestProvider(t, &fakeNet{answer: testSeries})
+	store, dir, serve := reportsOn(t, p)
+	serve("POST", "/tvdb/library/metadata/matches", `{"type":2,"title":"[Unknown Show]","filename":"[Nothing Like This At All]/01.mkv"}`)
+	serve("POST", "/tvdb/library/metadata/matches", `{"type":2,"title":"[Unknown Show]","filename":"[Kizuna Test]/01.mkv"}`)
+	store.Flush()
+
+	var un report.UnmatchedDoc
+	readJSON(t, filepath.Join(dir, "data", report.UnmatchedKey("[Nothing Like This At All]")+".json"), &un)
+	if un.Match.Title != "[Unknown Show]" || un.Match.Query != "[Nothing Like This At All]" || un.Match.Root != "" {
+		t.Errorf("unmatched %+v: want Plex's title, searched by its folder's name", un.Match)
+	}
+	var doc report.ShowDoc
+	readJSON(t, filepath.Join(dir, "data", "anidb-100.json"), &doc)
+	if doc.LastMatch == nil || doc.LastMatch.Root != "tvdb-500" {
+		t.Errorf("last match %+v, want tvdb-500", doc.LastMatch)
+	}
+}
+
 // Two different id tags are a tag rule no-match too; a Fix Match that also
 // ran the title search is not.
 func TestRecordMatchTagRule(t *testing.T) {

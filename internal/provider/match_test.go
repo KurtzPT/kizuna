@@ -126,9 +126,16 @@ func TestManualMatchListsTitleResults(t *testing.T) {
 	}
 }
 
+// Plex sends [Unknown Show] when it drops a show folder's bracketed parts
+// and nothing is left. The title search then uses the nearest folder of the
+// file whose name is all bracketed parts; with none, nothing is searched.
 func TestMatchUnknownShowSearchesFolder(t *testing.T) {
 	titles := &anidb.Titles{}
-	titles.SetForTest(map[int][]anidb.Title{16000: {{Type: "main", Lang: "x-jat", Text: "Oshi no Ko"}}})
+	titles.SetForTest(map[int][]anidb.Title{
+		16000: {{Type: "main", Lang: "x-jat", Text: "Oshi no Ko"}},
+		17000: {{Type: "main", Lang: "x-jat", Text: "The King Kong Show"}}, // what a search for "unknown show" finds
+		18000: {{Type: "main", Lang: "x-jat", Text: "Anime"}},
+	})
 	l := &mapping.Lists{}
 	l.SetForTest(map[int]mapping.Entry{})
 	m := matcher{lists: l, titles: titles, minScore: 80}
@@ -137,31 +144,30 @@ func TestMatchUnknownShowSearchesFolder(t *testing.T) {
 		name  string
 		r     MatchRequest
 		query string
-		root  string
+		roots []string
 	}{
-		{"show", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko/Oshi no Ko - S01E01.mkv"}, "Oshi no Ko", "anidb-16000"},
-		{"absolute path", MatchRequest{Type: 2, Title: unknown, Filename: "/media/Anime/Oshi no Ko/01.mkv"}, "Oshi no Ko", "anidb-16000"},
-		{"season folder", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko/Season 01/01.mkv"}, "Oshi no Ko", "anidb-16000"},
-		{"specials folder", MatchRequest{Type: 2, Title: unknown, Filename: `Oshi no Ko\Specials\S00E01.mkv`}, "Oshi no Ko", "anidb-16000"},
-		{"season", MatchRequest{Type: 3, ParentTitle: unknown, Filename: "Oshi no Ko/S01/01.mkv"}, "Oshi no Ko", "anidb-16000"},
-		{"episode", MatchRequest{Type: 4, GrandparentTitle: unknown, Filename: "Oshi no Ko/01.mkv"}, "Oshi no Ko", "anidb-16000"},
-		{"id tag removed", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko [mal-7]/01.mkv"}, "Oshi no Ko ", "anidb-16000"},
-		{"all-bracket folder", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/[Oshi no Ko] - S01E01.mkv"}, "[Oshi no Ko]", "anidb-16000"},
-		{"no show folder", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko - 01.mkv"}, unknown, ""},
-		{"only a season folder", MatchRequest{Type: 2, Title: unknown, Filename: "Season 1/Oshi no Ko - 01.mkv"}, unknown, ""},
-		{"a real title is kept", MatchRequest{Type: 2, Title: "Other Show", Filename: "Oshi no Ko/01.mkv"}, "Other Show", ""},
+		{"show", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/[Oshi no Ko] - S01E01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"subfolder", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/BD/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"season folder", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/Season 1 (2023)/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"absolute path", MatchRequest{Type: 2, Title: unknown, Filename: "/media/Anime/[Oshi no Ko]/Season 1/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"windows path", MatchRequest{Type: 2, Title: unknown, Filename: `D:\Anime\[Oshi no Ko]\Specials\S00E01.mkv`}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"season", MatchRequest{Type: 3, ParentTitle: unknown, Filename: "[Oshi no Ko]/S01/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"episode", MatchRequest{Type: 4, GrandparentTitle: unknown, Filename: "[Oshi no Ko]/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"id tag removed", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko] [mal-7]/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"file at the library root", MatchRequest{Type: 2, Title: unknown, Filename: "/data/Anime/01.mkv"}, "", nil},
+		{"folder with a title", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko/01.mkv"}, "", nil},
+		{"no folder", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko - 01.mkv"}, "", nil},
+		{"no folder, Fix Match", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko - 01.mkv", Manual: 1}, "", nil},
+		{"a real title is kept", MatchRequest{Type: 2, Title: "The King Kong Show", Filename: "[Oshi no Ko]/01.mkv"}, "The King Kong Show", []string{"anidb-17000"}},
 	}
 	for _, c := range cases {
 		d := m.decide(Modes["anidb"], c.r, false, nil)
-		got := ""
-		if len(d.cands) > 0 {
-			got = d.cands[0].root
+		var roots []string
+		for _, cand := range d.cands {
+			roots = append(roots, cand.root)
 		}
-		if d.query != c.query || got != c.root {
-			t.Errorf("%s: query %q, matched %q; want %q, %q", c.name, d.query, got, c.query, c.root)
-		}
-		if d.title != c.r.showTitle() {
-			t.Errorf("%s: title %q, want Plex's %q", c.name, d.title, c.r.showTitle())
+		if q := strings.TrimSpace(d.query); q != c.query || !reflect.DeepEqual(roots, c.roots) {
+			t.Errorf("%s: query %q, matched %v; want %q, %v", c.name, q, roots, c.query, c.roots)
 		}
 	}
 }
