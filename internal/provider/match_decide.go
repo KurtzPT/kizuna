@@ -148,7 +148,13 @@ func (p *Provider) warn(w matchWarning) {
 // whose mode is off).
 func (m matcher) byID(mode Mode, r MatchRequest) decision {
 	d := decision{title: r.showTitle()}
-	d.query = tagRe.ReplaceAllString(d.title, "")
+	q := d.title
+	if q == unknownShow { // Plex found no title in the folder name: search the name itself
+		if f := showFolder(r.Filename); f != "" {
+			q = f
+		}
+	}
+	d.query = tagRe.ReplaceAllString(q, "")
 	debug := debugOn(context.Background())
 	switch tags := idTags(d.title, r.Filename); {
 	case len(tags) > 1: // which one the user meant is a guess: no tag, GUID or title search

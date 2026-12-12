@@ -150,8 +150,8 @@ func TestMatchUnknownShowSearchesFolder(t *testing.T) {
 		{"season", MatchRequest{Type: 3, ParentTitle: unknown, Filename: "Oshi no Ko/S01/01.mkv"}, "Oshi no Ko", "anidb-16000"},
 		{"episode", MatchRequest{Type: 4, GrandparentTitle: unknown, Filename: "Oshi no Ko/01.mkv"}, "Oshi no Ko", "anidb-16000"},
 		{"id tag removed", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko [mal-7]/01.mkv"}, "Oshi no Ko ", "anidb-16000"},
-		// the search finds an all-bracket name once it reads inside the brackets
-		{"all-bracket folder", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/[Oshi no Ko] - S01E01.mkv"}, "[Oshi no Ko]", ""},
+		// the folder as seen in Plex: the search reads inside its brackets
+		{"all-bracket folder", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/[Oshi no Ko] - S01E01.mkv"}, "[Oshi no Ko]", "anidb-16000"},
 		{"no show folder", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko - 01.mkv"}, unknown, ""},
 		{"only a season folder", MatchRequest{Type: 2, Title: unknown, Filename: "Season 1/Oshi no Ko - 01.mkv"}, unknown, ""},
 		{"a real title is kept", MatchRequest{Type: 2, Title: "Other Show", Filename: "Oshi no Ko/01.mkv"}, "Other Show", ""},
