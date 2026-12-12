@@ -129,8 +129,12 @@ var (
 // "shingeki no kyojin". A title written precomposed (NFC, as AniDB does)
 // and decomposed (NFD) comes out the same.
 func normalize(s string) string {
-	s = accents.Replace(strings.ToLower(compose(s, voiceLead, voice)))
-	s = reBrackets.ReplaceAllString(s, " ")
+	return squeeze(reBrackets.ReplaceAllString(fold(s), " "))
+}
+
+func fold(s string) string { return accents.Replace(strings.ToLower(compose(s, voiceLead, voice))) }
+
+func squeeze(s string) string {
 	var b strings.Builder
 	space := true
 	for _, r := range s {

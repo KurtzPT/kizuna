@@ -54,30 +54,35 @@ func newIndex(byAID map[int][]Title) index {
 	var all, words strings.Builder
 	var x index
 	ids := map[string]int{}
+	add := func(n string, aid int) {
+		k := int32(len(x.aids))
+		x.starts = append(x.starts, all.Len())
+		x.aids = append(x.aids, aid)
+		all.WriteString(n)
+		all.WriteByte(0)
+		for _, w := range strings.Split(n, " ") {
+			id, ok := ids[w]
+			if !ok {
+				id = len(x.posts)
+				ids[w] = id
+				x.wstart = append(x.wstart, words.Len())
+				words.WriteString(w)
+				words.WriteByte(0)
+				x.posts = append(x.posts, nil)
+			}
+			if p := x.posts[id]; len(p) == 0 || p[len(p)-1] != k {
+				x.posts[id] = append(p, k)
+			}
+		}
+	}
 	for _, aid := range slices.Sorted(maps.Keys(byAID)) {
 		for _, ti := range byAID[aid] {
 			n := normalize(ti.Text)
-			if n == "" {
-				continue
+			if n != "" {
+				add(n, aid)
 			}
-			k := int32(len(x.aids))
-			x.starts = append(x.starts, all.Len())
-			x.aids = append(x.aids, aid)
-			all.WriteString(n)
-			all.WriteByte(0)
-			for _, w := range strings.Split(n, " ") {
-				id, ok := ids[w]
-				if !ok {
-					id = len(x.posts)
-					ids[w] = id
-					x.wstart = append(x.wstart, words.Len())
-					words.WriteString(w)
-					words.WriteByte(0)
-					x.posts = append(x.posts, nil)
-				}
-				if p := x.posts[id]; len(p) == 0 || p[len(p)-1] != k {
-					x.posts[id] = append(p, k)
-				}
+			if kept := keptForm(ti.Text, n); kept != "" {
+				add(kept, aid)
 			}
 		}
 	}
@@ -87,7 +92,6 @@ func newIndex(byAID map[int][]Title) index {
 	return x
 }
 
-func (x index) len() int          { return len(x.aids) }
 func (x index) norm(k int) string { return x.all[x.starts[k] : x.starts[k+1]-1] }
 
 // containing returns the titles (ascending) that contain any of words
@@ -151,7 +155,11 @@ func (t *Titles) Load(ctx context.Context, f *fetch.Client) error {
 			return err
 		}
 	}
-	n := t.set(byAID, sum)
+	t.set(byAID, sum)
+	n := 0
+	for _, ts := range byAID {
+		n += len(ts)
+	}
 	slog.Info("AniDB title list loaded", "anime", len(byAID), "titles", n)
 	return nil
 }
@@ -196,13 +204,12 @@ func parseTitles(data []byte) (map[int][]Title, error) {
 func (t *Titles) SetForTest(byAID map[int][]Title) { t.set(byAID, [32]byte{}) }
 
 // set swaps in a new title list, its search index and the sum of the dump
-// it came from (zero: none). Returns how many titles the index holds.
-func (t *Titles) set(byAID map[int][]Title, sum [32]byte) int {
+// it came from (zero: none).
+func (t *Titles) set(byAID map[int][]Title, sum [32]byte) {
 	x := newIndex(byAID)
 	t.mu.Lock()
 	t.byAID, t.index, t.sum = byAID, x, sum
 	t.mu.Unlock()
-	return x.len()
 }
 
 func (t *Titles) Ready() bool {
@@ -219,15 +226,17 @@ func (t *Titles) Of(aid int) []Title {
 }
 
 // Search returns the best matches for a folder/show name, best first.
-// Scores: 100 exact, 98 equal after normalizing, otherwise edit similarity
-// (only for titles sharing at least one meaningful word, to stay fast).
+// Scores: 100 exact, 98 equal after normalizing (a title with a bracketed
+// part counts both without that part and with its words kept), otherwise
+// edit similarity (only for titles sharing at least one meaningful word, to
+// stay fast).
 //
 // year (0 = unknown; a "(2011)" in the query counts too) separates remakes
 // that share a name: AniDB writes the year into the remake's title
 // ("Hunter x Hunter (2011)"), so an entry whose title is the query plus that
 // year scores 100 and a plain exact match of another entry drops to 99.
 func (t *Titles) Search(query string, year, limit int) []Match {
-	q := normalize(query)
+	q := normalizeQuery(query)
 	if q == "" {
 		return nil
 	}
@@ -268,7 +277,11 @@ func (t *Titles) Search(query string, year, limit int) []Match {
 				continue
 			}
 			for _, ti := range t.byAID[aid] {
-				if strings.Contains(ti.Text, y) && normalize(strings.ReplaceAll(ti.Text, y, "")) == q {
+				if !strings.Contains(ti.Text, y) {
+					continue
+				}
+				without := strings.ReplaceAll(ti.Text, y, "")
+				if n := normalize(without); n == q || keptForm(without, n) == q {
 					withYear[aid] = true
 				}
 			}
@@ -311,7 +324,7 @@ func (t *Titles) Search(query string, year, limit int) []Match {
 // 97), but without the index or the year: for comparing a few known entries.
 // 0 when either side is empty.
 func Score(query string, titles []Title) int {
-	q := normalize(query)
+	q := normalizeQuery(query)
 	if q == "" {
 		return 0
 	}
@@ -319,19 +332,47 @@ func Score(query string, titles []Title) int {
 	qr := []rune(q)
 	best := 0
 	for _, ti := range titles {
-		norm := normalize(ti.Text)
-		switch {
-		case norm == "":
-		case strings.EqualFold(ti.Text, strings.TrimSpace(query)):
+		if strings.EqualFold(ti.Text, strings.TrimSpace(query)) {
 			return 100
-		case norm == q:
-			best = max(best, 98)
-		default:
-			best = max(best, sim.score(qr, norm))
+		}
+		norm := normalize(ti.Text)
+		for _, form := range [2]string{norm, keptForm(ti.Text, norm)} {
+			switch {
+			case form == "":
+			case form == q:
+				best = max(best, 98)
+			default:
+				best = max(best, sim.score(qr, form))
+			}
 		}
 	}
 	return best
 }
+
+// keptForm is the second form a title is indexed in, with the words of all
+// its brackets kept: Plex sends a folder's "(Part 2)" as "Part 2", and a
+// name wholly in brackets ("[Oshi No Ko]") would otherwise be empty. A
+// "(2011)" still goes, since Plex sends it as the year.
+func keptForm(text, norm string) string {
+	if !strings.ContainsAny(text, "([{") {
+		return ""
+	}
+	if kept := normalizeKept(text); kept != norm {
+		return kept
+	}
+	return ""
+}
+
+func normalizeQuery(query string) string {
+	if q := normalize(query); q != "" {
+		return q
+	}
+	return normalizeKept(query)
+}
+
+// normalizeKept keeps the words in brackets but not a "(2011)": the year rule
+// compares titles without it.
+func normalizeKept(s string) string { return squeeze(fold(queryYearRe.ReplaceAllString(s, " "))) }
 
 var queryYearRe = regexp.MustCompile(`\(((?:19|20)\d\d)\)`)
 
