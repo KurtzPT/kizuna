@@ -1,13 +1,16 @@
 # Auto-merges Dependabot version updates against dev (squash) once the
-# required checks pass, except a new major version of anything, an update it
-# can't classify, or an update of the CI tools (.github/tools), which wait for
-# a review. Security updates open against main and are never auto-merged: a
-# hotfix goes to main as a pull request and is merged back into dev.
+# required checks pass, except a new major version of anything or an update it
+# can't classify, which wait for a review. An update of the CI tools
+# (.github/tools) is merged too: the go and workflows checks run them and are
+# required, so a version that fails them isn't merged. Security updates open
+# against main and are never auto-merged: a hotfix goes to main as a pull
+# request and is merged back into dev.
 #
 # A merge done with GITHUB_TOKEN doesn't start the push workflows, so after the
 # merge this job starts ci and codeql on dev itself. ci publishes :dev with the
 # update once its checks pass when the update changes the image (a new
-# distroless digest, say), like after any other push; not for an Actions update.
+# distroless digest, say), like after any other push; not for an Actions or CI
+# tools update.
 # Needs: Settings -> General -> "Allow auto-merge".
 name: dependabot-automerge
 
@@ -60,17 +63,6 @@ jobs:
           # one "name|type|from|to" line per update; fails the job if it can't be read
           rows=$(jq -er '.[] | [.dependencyName, (.updateType // ""), (.prevVersion // ""), (.newVersion // "")] | join("|")' <<< "$DEPS")
           merge=true
-          # Actions and the runtime image only. The other ecosystems are the
-          # CI tools in .github/tools (gomod, pip): actionlint and zizmor
-          # run in the workflows check, which a merge doesn't wait for, so
-          # a new version that fails it would be merged.
-          case $ECOSYSTEM in
-            github_actions | docker) ;;
-            *)
-              echo "::notice::a $ECOSYSTEM update (the CI tools): review and merge it by hand once every check passed"
-              merge=false
-              ;;
-          esac
           while IFS='|' read -r name type from to; do
             case $type in
               version-update:semver-minor | version-update:semver-patch) ;;
@@ -161,8 +153,8 @@ jobs:
           # only add an identical sha-* image: with publish=false ci decides
           # like after a push (an update to docker.yml or the build-image
           # action changes the image; one that doesn't publishes only when
-          # :dev is missing an earlier change). Only docker and
-          # github_actions updates get here (the check above)
+          # :dev is missing an earlier change). A CI tools update (gomod,
+          # pip) doesn't change the image either.
           case $ECOSYSTEM in
             docker) publish=true ;;
             *) publish=false ;;
