@@ -149,7 +149,7 @@ func sourceOfKey(key string) string {
 // recordMatch turns a match request and its outcome into the report form.
 // how is d.how(), which the caller has already worded.
 func (p *Provider) recordMatch(mode Mode, r MatchRequest, d decision, how string) *report.Match {
-	m := &report.Match{Time: time.Now(), Mode: mode.Path, Type: matchType(r.Type), Title: d.title, Year: r.Year, File: r.Filename, GUID: r.GUID,
+	m := &report.Match{Time: time.Now(), Mode: mode.Path, Type: matchType(r.Type), Title: r.showTitle(), Year: r.Year, File: r.Filename, GUID: r.GUID,
 		Manual: r.Manual == 1, How: how, By: d.by, MinScore: p.cfg.MinScore, Candidates: d.found}
 	if d.named.AID > 0 {
 		named := d.named
@@ -158,7 +158,7 @@ func (p *Provider) recordMatch(mode Mode, r MatchRequest, d decision, how string
 	if len(d.cands) > 0 {
 		m.Root, m.Score = d.cands[0].root, d.cands[0].score
 	}
-	if q := strings.TrimSpace(d.query); q != d.title {
+	if q := strings.TrimSpace(d.query); q != m.Title {
 		m.Query = q
 	}
 	return m

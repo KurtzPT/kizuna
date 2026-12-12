@@ -61,12 +61,43 @@ func (r MatchRequest) showTitle() string {
 	return r.Title
 }
 
+// unknownShow is the show title Plex sends when its scanner drops the
+// bracketed parts of the show folder's name and nothing is left, as with a
+// folder named "[Oshi no Ko]".
+const unknownShow = "[Unknown Show]"
+
+var bracketsRe = regexp.MustCompile(`\[[^\]]*\]`)
+
+// searchTitle is the show's name for the title search: Plex's title, else
+// for [Unknown Show] the name of the folder Plex found nothing in ("" = no
+// such folder: nothing to search). A folder with words left can't be that
+// one, so it is the file's nearest folder without any.
+func (r MatchRequest) searchTitle() string {
+	if t := r.showTitle(); t != unknownShow {
+		return t
+	}
+	for dir := r.Filename; ; {
+		i := strings.LastIndexAny(dir, `/\`)
+		if i < 0 {
+			return ""
+		}
+		dir = dir[:i]
+		name := lastPart(dir)
+		if strings.TrimSpace(name) != "" && strings.TrimSpace(bracketsRe.ReplaceAllString(tagRe.ReplaceAllString(name, ""), "")) == "" {
+			return name
+		}
+	}
+}
+
+// lastPart is a path's last part: a file's or a folder's name.
+func lastPart(p string) string { return p[strings.LastIndexAny(p, `/\`)+1:] }
+
 // decision is what a match request came to: the candidates, and what the
 // id and the title search said, from which how words the reason. The facts
 // are kept in the report's own types, so the match report takes them as
 // they are.
 type decision struct {
-	title string         // the show title the request named
+	title string         // the show's name (searchTitle): its unmatched page and its warnings are keyed on it
 	query string         // title without its id tags: what the searches look for
 	cands []candidate    // ordered; empty = no match
 	by    report.MatchBy // what the id and the title search said; its ByName stays nil
@@ -147,14 +178,8 @@ func (p *Provider) warn(w matchWarning) {
 // the tag rule that says the show gets no match (two tags, or a strict tag
 // whose mode is off).
 func (m matcher) byID(mode Mode, r MatchRequest) decision {
-	d := decision{title: r.showTitle()}
-	q := d.title
-	if q == unknownShow {
-		if f := showFolder(r.Filename); f != "" {
-			q = f
-		}
-	}
-	d.query = tagRe.ReplaceAllString(q, "")
+	d := decision{title: r.searchTitle()}
+	d.query = tagRe.ReplaceAllString(d.title, "")
 	debug := debugOn(context.Background())
 	switch tags := idTags(d.title, r.Filename); {
 	case len(tags) > 1: // which one the user meant is a guess: no tag, GUID or title search

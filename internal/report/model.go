@@ -125,8 +125,9 @@ type Match struct {
 	Root       string      `json:"root,omitempty"` // the show picked; "" = no match
 	Score      int         `json:"score,omitempty"`
 	Candidates []Candidate `json:"candidates,omitempty"`
-	// Query is the title without its id tags, when it has any: what the
-	// title search looks for, and what a new tag goes after.
+	// Query is the name searched, when it isn't the title: the title
+	// without its id tags, or for Plex's [Unknown Show] the show folder's
+	// name. What the title search looks for, and what a new tag goes after.
 	Query string `json:"query,omitempty"`
 }
 

@@ -331,9 +331,10 @@ func (s *Store) AddRequest(rq Request) {
 }
 
 // Unmatched records a match request that found nothing and returns the key
-// of its page.
+// of its page. The page is the name searched, which differs from the title
+// for Plex's [Unknown Show]: each folder it can't read has its own page.
 func (s *Store) Unmatched(m Match) string {
-	key := UnmatchedKey(m.Title)
+	key := UnmatchedKey(cmp.Or(m.Query, m.Title))
 	if s == nil {
 		return key
 	}
@@ -344,7 +345,7 @@ func (s *Store) Unmatched(m Match) string {
 	return key
 }
 
-// Matched removes the page of a title that now matches.
+// Matched removes the page of a name searched (Unmatched) that now matches.
 func (s *Store) Matched(title string) {
 	if s == nil {
 		return

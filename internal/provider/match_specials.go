@@ -79,34 +79,8 @@ func (m matcher) nameScore(aid int, names []string) int {
 // fileName is a file path's last part, without its extension and id tags
 // ("" for none).
 func fileName(file string) string {
-	if i := strings.LastIndexAny(file, `/\`); i >= 0 {
-		file = file[i+1:]
-	}
+	file = lastPart(file)
 	return tagRe.ReplaceAllString(strings.TrimSuffix(file, path.Ext(file)), "")
-}
-
-// unknownShow is the show title Plex sends when its scanner finds none in
-// the show folder's name: a folder named "[Oshi no Ko]" loses its bracketed
-// part, which leaves nothing.
-const unknownShow = "[Unknown Show]"
-
-var seasonDirRe = regexp.MustCompile(`(?i)^(?:season\s*\d+|s\d+|specials)$`)
-
-func showFolder(file string) string {
-	dir, name := parentDir(file)
-	if seasonDirRe.MatchString(name) {
-		_, name = parentDir(dir)
-	}
-	return name
-}
-
-func parentDir(p string) (dir, name string) {
-	i := strings.LastIndexAny(p, `/\`)
-	if i < 0 {
-		return "", ""
-	}
-	dir = p[:i]
-	return dir, dir[strings.LastIndexAny(dir, `/\`)+1:]
 }
 
 var titleYearRe = regexp.MustCompile(`\((?:19|20)\d\d\)`)
