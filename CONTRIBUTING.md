@@ -93,8 +93,8 @@ gofmt -l .                       # must print nothing (fix with gofmt -w .)
 go vet ./...
 GOOS=windows go vet ./...        # Kizuna also builds for Windows and macOS
 GOOS=darwin go vet ./...
-go tool -modfile=.github/tools/go.mod staticcheck ./...   # the version CI runs
-go tool -modfile=.github/tools/go.mod govulncheck ./...
+go tool -modfile=tools/go.mod staticcheck ./...   # the version CI runs
+go tool -modfile=tools/go.mod govulncheck ./...
 go test -race -count=1 ./...
 # allocation budgets (skipped under -race):
 go test -count=1 -run '^TestReportsOffAllocs$' ./internal/provider
@@ -149,6 +149,7 @@ scripts/kizuna-migrate.sh       .plexmatch hints for existing libraries (not in 
 scripts/kizuna-migrate_test.sh  its behaviour tests: sources it, runs it on a fixture library
 scripts/ghcr-cleanup.sh         deletes old image builds from the registry (run by a workflow)
 scripts/dev-image.sh            whether a push to dev publishes :dev (run by ci and docker)
+tools/                          the versions of the tools CI runs (staticcheck, govulncheck, actionlint, zizmor)
 model/AniDBCalls.tla            TLA+ model of an AniDB call, from the fair use check to its outcome
 scripts/model.sh                checks it with TLC: today's code passes; past bugs (model/replay), dropped defences
                                 (model/defence) and open findings (model/findings) fail

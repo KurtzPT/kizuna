@@ -23,7 +23,7 @@
 #              as "docker / publish"
 # Pull requests get their "image" check (build only) from docker.yml itself.
 # The tools' versions (staticcheck, govulncheck, actionlint, zizmor) are in
-# .github/tools, where Dependabot updates them.
+# tools/, where Dependabot updates them.
 #
 # Go cache: the jobs go and workflows each have their own entry, the fuzz
 # targets one per package, and fuzz list reads go's (actions/cache, not
@@ -105,7 +105,7 @@ jobs:
             ~/.cache/go-build
             ~/.cache/staticcheck
             ~/go/pkg/mod
-          key: ci-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.mod', '.github/tools/go.sum') }}
+          key: ci-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.mod', 'tools/go.sum') }}
           # never true while the if above holds; it is what zizmor reads, and
           # still no restore should the if go
           lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
@@ -144,13 +144,13 @@ jobs:
           GOOS=windows GOARCH=amd64 go vet ./...
           GOOS=darwin GOARCH=arm64 go vet ./...
 
-      # The tools' versions are in .github/tools/go.mod. GOTOOLCHAIN=local:
+      # The tools' versions are in tools/go.mod. GOTOOLCHAIN=local:
       # should a tool ever need a newer Go than go.mod's, fail instead of
       # fetching one (govulncheck would then check that Go's stdlib)
       - name: staticcheck
         env:
           GOTOOLCHAIN: local
-        run: go tool -modfile=.github/tools/go.mod staticcheck ./...
+        run: go tool -modfile=tools/go.mod staticcheck ./...
 
       # known vulnerabilities in the code paths Kizuna actually calls, for the
       # newest patch release of the Go version in go.mod. The weekly vulncheck
@@ -158,7 +158,7 @@ jobs:
       - name: govulncheck
         env:
           GOTOOLCHAIN: local
-        run: go tool -modfile=.github/tools/go.mod govulncheck ./...
+        run: go tool -modfile=tools/go.mod govulncheck ./...
 
       # TestReportsOffAllocs skips itself under -race (the race detector
       # allocates on its own), so it runs here without it
@@ -203,7 +203,7 @@ jobs:
             ~/.cache/go-build
             ~/.cache/staticcheck
             ~/go/pkg/mod
-          key: ci-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.mod', '.github/tools/go.sum') }}
+          key: ci-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.mod', 'tools/go.sum') }}
           # never true while the if above holds; it is what zizmor reads, and
           # still no restore should the if go
           lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
@@ -430,24 +430,24 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: ci-workflows-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('.github/tools/go.sum') }}
+          key: ci-workflows-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('tools/go.sum') }}
           # never true while the if above holds; it is what zizmor reads, and
           # still no restore should the if go
           lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
 
       # syntax, expressions and (with the runner's shellcheck) every run:
-      # script. The version is in .github/tools/go.mod
+      # script. The version is in tools/go.mod
       - name: actionlint
         env:
           GOTOOLCHAIN: local
-        run: go tool -modfile=.github/tools/go.mod actionlint
+        run: go tool -modfile=tools/go.mod actionlint
 
-      # the version and its hashes are in .github/tools/requirements.txt
+      # the version and its hashes are in tools/requirements.txt
       - name: install zizmor
         run: |
           python3 -m venv "$RUNNER_TEMP/zizmor"
           "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --disable-pip-version-check \
-            --require-hashes --only-binary=:all: -r .github/tools/requirements.txt
+            --require-hashes --only-binary=:all: -r tools/requirements.txt
 
       # security: permissions, credential leaks, template injection, dangerous
       # triggers, and (online) pinned SHAs that don't belong to the action's repo

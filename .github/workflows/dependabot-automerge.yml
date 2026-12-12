@@ -1,7 +1,7 @@
 # Auto-merges Dependabot version updates against dev (squash) once the
 # required checks pass, except a new major version of anything or an update it
 # can't classify, which wait for a review. An update of the CI tools
-# (.github/tools) is merged too: the go and workflows checks run them and are
+# (tools/) is merged too: the go and workflows checks run them and are
 # required, so a version that fails them isn't merged. Security updates open
 # against main and are never auto-merged: a hotfix goes to main as a pull
 # request and is merged back into dev.
