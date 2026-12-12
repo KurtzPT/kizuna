@@ -152,7 +152,7 @@ scripts/ghcr-cleanup.sh         deletes old image builds from the registry (run 
 scripts/dev-image.sh            whether a push to dev publishes :dev (run by ci and docker)
 tools/                          the versions of the tools CI runs (staticcheck, govulncheck, actionlint, zizmor)
 model/AniDBCalls.tla            TLA+ model of an AniDB call, from the fair use check to its outcome
-model/covered.sum               the Go functions the model stands for, hashed: covered_test.go fails when one changes
+model/covered.sum               the Go code the model stands for, hashed: covered_test.go fails when any of it changes
 scripts/model.sh                checks it with TLC: today's code passes; past bugs (model/replay), dropped defences
                                 (model/defence) and open findings (model/findings) fail
 .dockerignore                   what goes into the image: an allowlist, also read by dev-image.sh

@@ -1,5 +1,3 @@
-// Package model holds the TLA+ model of AniDB's calls (AniDBCalls.tla) and
-// the test that ties it to the Go code it stands for.
 package model
 
 import (
@@ -19,31 +17,39 @@ import (
 	"testing"
 )
 
-var update = flag.Bool("update", false, "rewrite covered.sum's hashes from today's code, once each changed function was walked against the model")
+var update = flag.Bool("update", false, "rewrite covered.sum's hashes from today's code, once each change was walked against the model")
 
-// TestCovered: every function in covered.sum still has the code the model was
-// checked against. A change to one of them fails here, in the pull request
-// that makes it, so the model is walked against the change before it merges.
-// The hash leaves out comments and formatting.
 func TestCovered(t *testing.T) {
 	lines, err := readSum("covered.sum")
 	if err != nil {
 		t.Fatal(err)
 	}
+	pkgs := map[string]map[string]string{}
 	var changed []string
+	entries := 0
 	for i, l := range lines {
 		if l.pkg == "" {
 			continue
 		}
-		got, err := funcHash(filepath.Join("..", l.pkg), l.name)
-		if err != nil {
-			t.Errorf("%s %s: %v (renamed? rename it in covered.sum and the model's comments)", l.pkg, l.name, err)
-			continue
+		entries++
+		if pkgs[l.pkg] == nil {
+			if pkgs[l.pkg], err = declHashes(filepath.Join("..", l.pkg)); err != nil {
+				t.Fatal(err)
+			}
 		}
-		if got != l.hash {
+		got, ok := pkgs[l.pkg][l.name]
+		switch {
+		case !ok:
+			t.Errorf("%s %s: not found (renamed? rename it in covered.sum and the model's comments)", l.pkg, l.name)
+		case got == "":
+			t.Errorf("%s %s: declared more than once (build tags?), so it can't be hashed", l.pkg, l.name)
+		case got != l.hash:
 			changed = append(changed, l.pkg+" "+l.name)
 			lines[i].hash = got
 		}
+	}
+	if entries == 0 {
+		t.Fatal("covered.sum lists nothing")
 	}
 	if len(changed) == 0 || t.Failed() {
 		return
@@ -56,14 +62,13 @@ func TestCovered(t *testing.T) {
 		return
 	}
 	t.Errorf("code the AniDB model stands for changed: %s.\n"+
-		"Walk each change against model/AniDBCalls.tla and run bash scripts/model.sh\n"+
-		"(the anidb-fair-use steps), then: go test ./model -run TestCovered -update",
+		"Walk each change against model/AniDBCalls.tla and run bash scripts/model.sh,\n"+
+		"then: go test ./model -run TestCovered -update",
 		strings.Join(changed, ", "))
 }
 
-// sumLine is one line of covered.sum: a comment or blank line (pkg empty,
-// kept as text), or "<package dir> <func> <hash>", the func written as
-// Recv.Name for a method.
+// sumLine is one line of covered.sum: an entry, or (pkg empty) a comment or
+// blank line, kept as text so -update rewrites the file around it.
 type sumLine struct {
 	text, pkg, name, hash string
 }
@@ -85,7 +90,7 @@ func readSum(path string) ([]sumLine, error) {
 		case len(fields) == 3:
 			lines = append(lines, sumLine{pkg: fields[0], name: fields[1], hash: fields[2]})
 		default:
-			return nil, fmt.Errorf("%s: want <package dir> <func> <hash>, got %q", path, s)
+			return nil, fmt.Errorf("%s: want <package dir> <name> <hash>, got %q", path, s)
 		}
 	}
 	return lines, sc.Err()
@@ -103,43 +108,63 @@ func writeSum(path string, lines []sumLine) error {
 	return os.WriteFile(path, []byte(b.String()), 0o644)
 }
 
-// funcHash hashes the tokens of name (Recv.Name for a method) in the
-// package in dir, test files left out: a comment or a line break inside
-// it doesn't change the hash.
-func funcHash(dir, name string) (string, error) {
-	fset := token.NewFileSet()
+// declHashes hashes every top-level declaration of the package in dir, test
+// files left out: each func or method (Recv.Name), and each const, var and
+// type spec by its name. A name declared twice maps to "".
+func declHashes(dir string) (map[string]string, error) {
 	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
-		return "", err
+		return nil, err
 	}
+	hashes := map[string]string{}
+	add := func(name string, code []byte) {
+		if _, dup := hashes[name]; dup {
+			hashes[name] = ""
+			return
+		}
+		sum := sha256.Sum256(tokens(code))
+		hashes[name] = hex.EncodeToString(sum[:8])
+	}
+	fset := token.NewFileSet()
 	for _, path := range files {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
 		src, err := os.ReadFile(path)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
 		f, err := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
 		if err != nil {
-			return "", err
+			return nil, err
+		}
+		code := func(n ast.Node) []byte {
+			return src[fset.Position(n.Pos()).Offset:fset.Position(n.End()).Offset]
 		}
 		for _, d := range f.Decls {
-			fn, ok := d.(*ast.FuncDecl)
-			if !ok || declName(fn) != name {
-				continue
+			switch d := d.(type) {
+			case *ast.FuncDecl:
+				add(funcName(d), code(d))
+			case *ast.GenDecl:
+				for _, s := range d.Specs {
+					switch s := s.(type) {
+					case *ast.TypeSpec:
+						add(s.Name.Name, code(s))
+					case *ast.ValueSpec:
+						for _, n := range s.Names {
+							add(n.Name, code(s))
+						}
+					}
+				}
 			}
-			from, to := fset.Position(fn.Pos()).Offset, fset.Position(fn.End()).Offset
-			sum := sha256.Sum256(tokens(src[from:to]))
-			return hex.EncodeToString(sum[:8]), nil
 		}
 	}
-	return "", fmt.Errorf("not found in %s", dir)
+	return hashes, nil
 }
 
-// tokens is src's tokens, one per line, comments left out. A semicolon Go
-// puts at a line's end is written as one, so a line break matters only
-// where it ends a statement.
+// tokens is src's tokens, comments left out. go/scanner gives a semicolon
+// it inserted at a line's end the literal "\n" and a written one ";": both
+// are hashed as ";".
 func tokens(src []byte) []byte {
 	fset := token.NewFileSet()
 	var sc scanner.Scanner
@@ -157,16 +182,27 @@ func tokens(src []byte) []byte {
 	}
 }
 
-func declName(fn *ast.FuncDecl) string {
-	if fn.Recv == nil || len(fn.Recv.List) == 0 {
+// funcName is fn's name, Recv.Name for a method, generic receivers
+// (Memo[K, V]) included.
+func funcName(fn *ast.FuncDecl) string {
+	if fn.Recv == nil {
 		return fn.Name.Name
 	}
 	typ := fn.Recv.List[0].Type
-	if star, ok := typ.(*ast.StarExpr); ok {
-		typ = star.X
+	for {
+		switch t := typ.(type) {
+		case *ast.StarExpr:
+			typ = t.X
+		case *ast.ParenExpr:
+			typ = t.X
+		case *ast.IndexExpr:
+			typ = t.X
+		case *ast.IndexListExpr:
+			typ = t.X
+		case *ast.Ident:
+			return t.Name + "." + fn.Name.Name
+		default:
+			return "?." + fn.Name.Name
+		}
 	}
-	if id, ok := typ.(*ast.Ident); ok {
-		return id.Name + "." + fn.Name.Name
-	}
-	return fn.Name.Name
 }
