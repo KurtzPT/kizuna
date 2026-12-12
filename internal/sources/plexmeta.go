@@ -174,6 +174,7 @@ type plexItem struct {
 	Producer    []plexTag
 	Role        []plexRole
 	Image       []plexImage
+	Guid        []plexGuid
 }
 
 func (it *plexItem) UnmarshalJSON(data []byte) error {
@@ -182,7 +183,25 @@ func (it *plexItem) UnmarshalJSON(data []byte) error {
 		"parentIndex": &it.ParentIndex, "thumb": &it.Thumb, "originallyAvailableAt": &it.Date, "duration": &it.Duration,
 		"studio": &it.Studio, "contentRating": &it.Rating, "Genre": &it.Genre, "Director": &it.Director,
 		"Writer": &it.Writer, "Producer": &it.Producer, "Role": &it.Role, "Image": &it.Image,
+		"Guid": &it.Guid,
 	})
+}
+
+// plexGuid is one of an item's ids: "imdb://tt0953916", "tvdb://79796".
+type plexGuid struct{ ID string }
+
+func (g *plexGuid) UnmarshalJSON(data []byte) error {
+	return exactKeys(data, map[string]any{"id": &g.ID})
+}
+
+// imdb is the item's IMDb id ("tt…"), "" without one.
+func (it plexItem) imdb() string {
+	for _, g := range it.Guid {
+		if id, ok := strings.CutPrefix(g.ID, "imdb://"); ok && strings.HasPrefix(id, "tt") {
+			return id
+		}
+	}
+	return ""
 }
 
 type plexTag struct {
@@ -575,5 +594,5 @@ func (p *Plex) seasonEpisodes(ctx context.Context, id string, season int) ([]Epi
 func (it plexItem) episode(season int) Episode {
 	return Episode{Season: season, Number: it.Index, Title: it.Title, Summary: it.Summary, Aired: it.Date, Thumb: it.Thumb,
 		Minutes: max(0, (it.Duration+30_000)/60_000), Crew: Crew{Directors: tags(it.Director), Writers: tags(it.Writer),
-			Producers: producers(tagNames(it.Producer)), Photos: it.crewPhotos()}}
+			Producers: producers(tagNames(it.Producer)), Photos: it.crewPhotos(), IMDb: it.imdb()}}
 }

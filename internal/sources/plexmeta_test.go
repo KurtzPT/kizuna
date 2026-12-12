@@ -727,6 +727,25 @@ func TestPlexEpisodeCrewAndPhotos(t *testing.T) {
 	}
 }
 
+// An episode's IMDb id is its "imdb://tt…" Guid entry. The lower-case "guid"
+// key is Plex's own id string, a different field.
+func TestPlexEpisodeIMDbID(t *testing.T) {
+	for _, c := range []struct{ name, json, want string }{
+		{"imdb among others", `{"index":26,"guid":"plex://episode/x","Guid":[{"id":"tmdb://5"},{"id":"imdb://tt1357568"},{"id":"tvdb://9"}]}`, "tt1357568"},
+		{"none", `{"index":1,"Guid":[{"id":"tvdb://9"}]}`, ""},
+		{"no list", `{"index":1,"guid":"imdb://tt1"}`, ""},
+		{"not a title id", `{"index":1,"Guid":[{"id":"imdb://nm0000001"}]}`, ""},
+	} {
+		var it plexItem
+		if err := json.Unmarshal([]byte(c.json), &it); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := it.episode(1).IMDb; got != c.want {
+			t.Errorf("%s: IMDb %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 // An empty season list whose totalSize says there are seasons is a list cut
 // short, like an episode page: it isn't cached, so the next call asks Plex
 // again and gets the seasons once Plex sends them. Cached, it would answer

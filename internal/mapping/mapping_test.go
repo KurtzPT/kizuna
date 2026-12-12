@@ -3,6 +3,7 @@ package mapping
 import (
 	"bytes"
 	"log/slog"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -654,5 +655,23 @@ func TestPairInTwoMappings(t *testing.T) {
 	if strings.Count(log, "level=WARN") != 1 || !strings.Contains(log, "file=anime-list-custom.xml") || !strings.Contains(log, "episodes=2") ||
 		!strings.Contains(log, "anidb-7 S1E3: TVDB S0E1 and S2E7") || !strings.Contains(log, "anidb-7 S1E3: TMDB S0E1 and S0E7") {
 		t.Errorf("want one warning naming the file and both conflicts, got:\n%s", log)
+	}
+}
+
+// IMDbIDs lists each IMDb id of the merged mapping once, sorted: an id two
+// entries share (a series' seasons) is one wanted title.
+func TestIMDbIDs(t *testing.T) {
+	var l Lists
+	if got := l.IMDbIDs(); len(got) != 0 {
+		t.Errorf("before a load: %v", got)
+	}
+	l.SetForTest(map[int]Entry{
+		1: {IMDB: "tt0000002"},
+		2: {IMDB: "tt0000001"},
+		3: {IMDB: "tt0000002"},
+		4: {},
+	})
+	if got := l.IMDbIDs(); !slices.Equal(got, []string{"tt0000001", "tt0000002"}) {
+		t.Errorf("IMDbIDs = %v", got)
 	}
 }

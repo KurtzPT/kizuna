@@ -49,13 +49,27 @@ type episodeRecord struct {
 			PersonImg  string `json:"personImgURL"`
 			Sort       int    `json:"sort"`
 		} `json:"characters"`
+		RemoteIDs []struct {
+			ID         string `json:"id"`
+			SourceName string `json:"sourceName"`
+		} `json:"remoteIds"`
 	} `json:"data"`
+}
+
+// imdb is the record's IMDb id ("tt…"), "" without one.
+func (r episodeRecord) imdb() string {
+	for _, id := range r.Data.RemoteIDs {
+		if id.SourceName == "IMDB" && strings.HasPrefix(id.ID, "tt") {
+			return id.ID
+		}
+	}
+	return ""
 }
 
 func (r episodeRecord) crew() Crew {
 	people := r.Data.Characters
 	sort.SliceStable(people, func(i, j int) bool { return people[i].Sort < people[j].Sort })
-	var c Crew
+	c := Crew{IMDb: r.imdb()}
 	var prod []string
 	for _, p := range people {
 		if p.PersonName = strings.TrimSpace(p.PersonName); p.PersonName == "" {

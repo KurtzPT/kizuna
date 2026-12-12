@@ -40,6 +40,10 @@ type Episode struct {
 type Crew struct {
 	Directors, Writers, Producers []string
 	Photos                        []Person
+	// IMDb: the episode's IMDb id ("tt…") where the source gives one: a
+	// TheTVDB record's remoteIds, a Plex episode's Guid. An anchor for the
+	// IMDb scores. It rides here because the records are read as Crew.
+	IMDb string
 }
 
 // maxProducers: how many producers an episode keeps, in the source's order.
