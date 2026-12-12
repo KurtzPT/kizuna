@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -146,6 +147,29 @@ func TestPlaceholderEpisodes(t *testing.T) {
 	s.Placeholders = false
 	if s.Episode(1, 12) != nil {
 		t.Error("no placeholders on a complete show")
+	}
+}
+
+func TestEmptyChildrenIsList(t *testing.T) {
+	placeholders := &Show{Root: "anidb-1", Episodes: map[int][]Ep{1: nil}, Placeholders: true}
+	empty := &Show{Root: "anidb-2", Episodes: map[int][]Ep{}}
+	p, mode := &Provider{}, Modes["anidb"]
+	show := p.showItem(mode, empty, true)
+	for _, c := range []struct {
+		name string
+		it   *Item
+	}{
+		{"specials", p.seasonItem(mode, placeholders, 0, true)},
+		{"season 1", p.seasonItem(mode, placeholders, 1, true)},
+		{"show", &show},
+	} {
+		b, err := json.Marshal(c.it)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), `"Children":{"size":0,"Metadata":[]}`) {
+			t.Errorf("%s: got %s, want \"Metadata\":[] (Plex rejects null)", c.name, b)
+		}
 	}
 }
 
