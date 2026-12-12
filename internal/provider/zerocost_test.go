@@ -5,6 +5,9 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+
+	"kizuna/internal/imdb"
+	"kizuna/internal/mapping"
 )
 
 // With the match reports off, their hooks must cost nothing: a request
@@ -25,15 +28,20 @@ func TestReportsOffAllocs(t *testing.T) {
 		t.Skip("allocation counts are off under the race detector")
 	}
 	// The default scores are on: TheMovieDb's, from testSeries, for the show
-	// and each episode.
-	p := newTestProvider(t, &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
+	// and each episode, and IMDb's, from a small index of the fixture series
+	// (imdbTestIndex) with two anchors in TheTVDB's records: the matcher runs.
+	p := newTestProvider(t, &fakeNet{answer: withIMDbRecords(testAnchors, func(path string, q map[string][]string) (int, string) {
 		switch path {
 		case "api4.thetvdb.com/v4/series/500/extended", "api4.thetvdb.com/v4/series/500/artworks",
 			"api4.thetvdb.com/v4/series/500/translations/eng": // the series text, fetched ahead with the defaults
 			return 200, `{"data":{}}` // cached, unlike a 404: no download, no throttle wait
 		}
 		return testSeries(path, q)
-	}})
+	})})
+	p.lists.SetForTest(map[int]mapping.Entry{100: {AID: 100, TVDB: mapping.Placement{ID: 500, Season: 1, Mapped: true},
+		TMDB: mapping.Placement{ID: 77}, IMDB: imdbSeries}})
+	p.imdb = imdb.New(nil, false)
+	p.imdb.SetForTest(imdbTestIndex())
 	serve := func(method, path, body string) {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.RemoteAddr, req.Host = "127.0.0.1:1234", "kizuna:32600"

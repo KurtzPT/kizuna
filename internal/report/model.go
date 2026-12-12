@@ -289,8 +289,12 @@ type Episode struct {
 	// Src: the source of summary, date, thumb, minutes, directors, writers
 	// and producers (anidb, tvdb, tmdb, plex, or show: a movie's episode has
 	// the show's summary), for those the episode has.
-	Src   map[string]string `json:"src,omitempty"`
-	Issue string            `json:"issue,omitempty"`
+	Src map[string]string `json:"src,omitempty"`
+	// IMDb: its IMDb score and how it was found ("7.5: anchor (TheTVDB)"), or
+	// why there is none ("none: gap counts differ"); empty when IMDb wasn't
+	// asked.
+	IMDb  string `json:"imdb,omitempty"`
+	Issue string `json:"issue,omitempty"`
 }
 
 // Check is something in a build worth a look.

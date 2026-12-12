@@ -125,17 +125,36 @@ func (p *Provider) scoreFor(src scoreSource) scoreSource {
 }
 
 // score gives src's score for the show (0 = none) and the lazy value it is
-// read from (see title). TheMovieDb's series score describes the whole
-// series, so, like its title, it goes only on the entry that starts the
-// series there (a movie is its own entry).
+// read from (see title; nil when there is nothing to fetch). TheMovieDb's
+// series score describes the whole series, so, like its title, it goes only
+// on the entry that starts the series there (a movie is its own entry).
 func (ss *showSources) score(src scoreSource, m *misses) (float64, warmer) {
 	switch src {
 	case scoreTMDB:
 		if ss.first.tmdb {
 			return ss.tmdbText.value(m).score, &ss.tmdbText
 		}
+	case scoreIMDb:
+		return ss.p.imdbIndex().Score(ss.imdbID()), nil // from IMDb's files: nothing to fetch or to fail
 	}
 	return 0, nil
+}
+
+// imdbID is the IMDb title whose score the show gets: its mapping entry's
+// (/tvdb: the series' first entry's), "" for none. An IMDb score describes
+// one title, like TheMovieDb's: a later /anidb entry with the id of the
+// series' first entry gets none, and one with an id of its own (IMDb lists
+// that season as a title) gets that title's. A movie, or an entry that is
+// on no TheTVDB series, is its own title.
+func (ss *showSources) imdbID() string {
+	e := ss.p.lists.ByAID(ss.aid)
+	if e.IMDB == "" || ss.movie || e.TVDB.ID == 0 || ss.first.tvdb {
+		return e.IMDB
+	}
+	if ss.p.lists.ByAID(ss.p.lists.FirstAID(e.TVDB.ID)).IMDB == e.IMDB {
+		return ""
+	}
+	return e.IMDB
 }
 
 // fillScores sets the show's scores. A source whose value failed is recorded

@@ -14,6 +14,7 @@ import (
 
 	"kizuna/internal/anidb"
 	"kizuna/internal/fetch"
+	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/sources"
 )
@@ -102,6 +103,7 @@ type Ep struct {
 	Producers     []string
 
 	scores   scores            // the episode's audience scores (SCORE_SOURCES), from its paired lists
+	imdbHow  imdb.How          // how its IMDb score was found, or why there is none (imdbMatch), for the match report
 	titles   map[string]string // source -> its title for this episode
 	titleSrc string            // source of Title, for the match report
 	pairs    map[string]string // source -> the episode there ("S01E05", "15207 · 3"), for the match report
@@ -335,6 +337,9 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, erro
 		ep.Title, ep.Summary = s.Title, firstOf(s.Summary, ep.Summary)
 		ep.titleSrc = "show" // for the match report: the show's title, not the episode source picked above
 		ep.scores.takeFrom(s.scores)
+		if s.scores[scoreIMDb] > 0 {
+			ep.imdbHow = imdb.HowNone // the movie's score, not the paired special's
+		}
 		if special && a == nil {
 			s.Summary = firstOf(s.Summary, ep.Summary) // what no source gave: TheTVDB's special's
 		}
@@ -482,6 +487,7 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, misses, er
 	entry := p.lists.ByAID(aid)
 	tmdbShow := p.tmdbShowOf(ctx, tvdbID, entry)
 	b := newTVDBBuild(tvdbID, aid)
+	b.imdbEps = p.imdbEpisodes(entry.IMDB)
 	b.startTMDB(ctx, p, tmdbShow) // while TheTVDB's episode list downloads
 	defer b.started.Wait()        // a failed build too: nothing it started outlives it
 
@@ -691,6 +697,7 @@ func (p *Provider) enrichTVDB(ctx context.Context, s *Show, b *tvdbBuild, ss *sh
 		pairs = tmdbSeasonPairs(s, b.tmdbEps.get(&b.miss), pr)
 		p.pickEpisodeTitles(s)
 		p.episodeCrew(ctx, s, pairedList[tmdbSite]{b.tmdbEps.get(&b.miss), pr.otherAt}, &b.plex, &b.crew, &b.photos, &b.miss)
+		p.tvdbIMDbScores(s, b) // after Plex's list and the records: its anchors
 	})
 	ss.fill(s) // the seasons' TheTVDB art is fetched with the show's
 	wg.Wait()

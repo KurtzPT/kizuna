@@ -139,6 +139,10 @@ const count = (text, re) => (text.match(re) || []).length;
   // An episode's producers, with their source; the episodes' crew photo count.
   const producers = page.run(`episodeDetail({s: 1, e: 1, title: "T", producers: ["PRODUCER-ONE", "<b>x"], src: {producers: "plex"}})`);
   check(/Producers.*PRODUCER-ONE, &lt;b&gt;x/s.test(producers) && producers.includes('data-s="plex"'), "show, opened: an episode's producers and their source");
+  // An episode's IMDb score and how it was found, escaped; none without it.
+  const imdbRow = page.run(`episodeDetail({s: 1, e: 1, title: "T", imdb: "7.5: anchor (TheTVDB) <b>x"})`);
+  check(/IMDb score.*7\.5: anchor \(TheTVDB\) &lt;b&gt;x/s.test(imdbRow), "show, opened: an episode's IMDb score and how it was found");
+  check(!page.run(`episodeDetail({s: 1, e: 1, title: "T"})`).includes("IMDb score"), "show, opened: no IMDb row without one");
   const counted = page.run(`renderEpisodes({episodes: [{s: 1, e: 1}], crewPhotos: "crew photos: 1 of 2 (plex 1)"}, true)`);
   check(counted.includes("Crew photos: 1 of 2 (plex 1)"), "show: the episodes' crew photo count");
   check(!page.run(`renderEpisodes({episodes: [{s: 1, e: 1}]}, true)`).includes("rew photos"), "show: a crew photo count without crew");

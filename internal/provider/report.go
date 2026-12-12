@@ -495,7 +495,7 @@ func boolInt(b bool) int {
 // came from. The title stays ep's: the item says "Episode N" for an episode
 // without one, the report says it has none.
 func sentEpisode(it Item, ep *Ep, issue string) report.Episode {
-	e := report.Episode{Season: ep.Season, Index: ep.Index, Title: ep.Title, From: ep.titleSrc, Titles: ep.titles, Pairs: ep.pairs,
+	e := report.Episode{Season: ep.Season, Index: ep.Index, Title: ep.Title, From: ep.titleSrc, Titles: ep.titles, Pairs: ep.pairs, IMDb: ep.imdbText(),
 		Summary: it.Summary, Date: it.OriginallyAvailableAt, Thumb: it.Thumb, Minutes: it.Duration / 60000, Issue: issue}
 	for _, d := range it.Director {
 		e.Directors = append(e.Directors, d.Tag)

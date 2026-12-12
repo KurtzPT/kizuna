@@ -862,6 +862,7 @@ function episodeDetail(e) {
   if ((e.directors || []).length) rows.push(["Directors", src("directors"), esc(e.directors.join(", "))]);
   if ((e.writers || []).length) rows.push(["Writers", src("writers"), esc(e.writers.join(", "))]);
   if ((e.producers || []).length) rows.push(["Producers", src("producers"), esc(e.producers.join(", "))]);
+  if (e.imdb) rows.push(["IMDb score", false, esc(e.imdb)]);
   if (e.thumb) rows.push(["Thumbnail", src("thumb"), link(e.thumb), "mono"]);
   if ((e.guids || []).length) rows.push(["GUIDs", false, esc(e.guids.join("\n")), "mono"]);
   titles.forEach(([s, t], n) => rows.push([n ? "" : "Titles offered", s, esc(t) + (s === e.from ? '<span class="sentword">sent</span>' : "")]));
