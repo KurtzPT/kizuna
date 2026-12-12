@@ -79,9 +79,7 @@ func (m matcher) nameScore(aid int, names []string) int {
 // fileName is a file path's last part, without its extension and id tags
 // ("" for none).
 func fileName(file string) string {
-	if i := strings.LastIndexAny(file, `/\`); i >= 0 {
-		file = file[i+1:]
-	}
+	file = lastPart(file)
 	return tagRe.ReplaceAllString(strings.TrimSuffix(file, path.Ext(file)), "")
 }
 

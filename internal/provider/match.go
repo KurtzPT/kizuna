@@ -64,8 +64,8 @@ type candidate struct {
 func (p *Provider) Match(ctx context.Context, mode Mode, r MatchRequest) (items []Item, err error) {
 	list := r.fixMatchList()
 	d := p.decide(mode, r, p.reports != nil && !list) // a Fix Match list is in no report
-	title, cands, how := d.title, d.cands, d.how()
-	attrs := []any{"mode", mode.Path, "type", matchType(r.Type), "title", title, "year", r.Year, "file", r.Filename, "guid", r.GUID, "manual", r.Manual == 1}
+	cands, how := d.cands, d.how()
+	attrs := []any{"mode", mode.Path, "type", matchType(r.Type), "title", r.showTitle(), "year", r.Year, "file", r.Filename, "guid", r.GUID, "manual", r.Manual == 1}
 	var m *report.Match
 	if p.reports != nil && !list {
 		m = p.recordMatch(mode, r, d, how)
@@ -157,7 +157,7 @@ func (p *Provider) Match(ctx context.Context, mode Mode, r MatchRequest) (items 
 	// Only after the Fix Match list (it skips MIN_SCORE, so it finds
 	// candidates for titles that still don't match) and once there is an
 	// item: until then the title still has no match in Plex.
-	p.reports.Matched(title)
+	p.reports.Matched(d.title)
 	return []Item{*it}, nil
 }
 

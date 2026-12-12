@@ -24,6 +24,7 @@ then the title search. The finer points:
 | Two different id tags, or in `/auto` a tag for a mode that is off | no match and a warning. The GUID and the title aren't tried |
 | A `[tmdb-…]` tag or `tmdb://` GUID | read as a TheMovieDb **TV show** id. It's a movie id only when no entry has that number as a TV show; when both exist, the title search decides, else the TV show wins |
 | `/anidb`, an id that covers several entries (a TVDB series with one entry per season) | the series' first entry, by that site's own order. Movies and specials only when nothing else matches |
+| A show folder Plex finds no title in, so Plex shows *[Unknown Show]* (a folder named `[Oshi no Ko]`: Plex drops the bracketed part) | the title search uses that folder's name, also for files in a season or other folder inside it. A file that isn't in such a folder gets no title match |
 | *Fix Match* on a show with no match because of its tags | still lists the results for the title you type (not for a season or an episode) |
 
 > [!WARNING]
