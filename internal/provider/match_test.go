@@ -125,3 +125,48 @@ func TestManualMatchListsTitleResults(t *testing.T) {
 		}
 	}
 }
+
+// A show folder Plex can't turn into a title reaches Kizuna as the title
+// "[Unknown Show]": the title search looks for the show folder's name
+// instead, for a show, a season and an episode. The folder above a season
+// folder is the show's. With no show folder, nothing is found, as before.
+func TestMatchUnknownShowSearchesFolder(t *testing.T) {
+	titles := &anidb.Titles{}
+	titles.SetForTest(map[int][]anidb.Title{16000: {{Type: "main", Lang: "x-jat", Text: "Oshi no Ko"}}})
+	l := &mapping.Lists{}
+	l.SetForTest(map[int]mapping.Entry{})
+	m := matcher{lists: l, titles: titles, minScore: 80}
+	const unknown = "[Unknown Show]"
+	cases := []struct {
+		name  string
+		r     MatchRequest
+		query string
+		want  string // the root matched ("" = none)
+	}{
+		{"show", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko/Oshi no Ko - S01E01.mkv"}, "Oshi no Ko", "anidb-16000"},
+		{"absolute path", MatchRequest{Type: 2, Title: unknown, Filename: "/media/Anime/Oshi no Ko/01.mkv"}, "Oshi no Ko", "anidb-16000"},
+		{"season folder", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko/Season 01/01.mkv"}, "Oshi no Ko", "anidb-16000"},
+		{"specials folder", MatchRequest{Type: 2, Title: unknown, Filename: `Oshi no Ko\Specials\S00E01.mkv`}, "Oshi no Ko", "anidb-16000"},
+		{"season", MatchRequest{Type: 3, ParentTitle: unknown, Filename: "Oshi no Ko/S01/01.mkv"}, "Oshi no Ko", "anidb-16000"},
+		{"episode", MatchRequest{Type: 4, GrandparentTitle: unknown, Filename: "Oshi no Ko/01.mkv"}, "Oshi no Ko", "anidb-16000"},
+		{"id tag removed", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko [mal-7]/01.mkv"}, "Oshi no Ko ", "anidb-16000"},
+		// the search finds an all-bracket name once it reads inside the brackets
+		{"all-bracket folder", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/[Oshi no Ko] - S01E01.mkv"}, "[Oshi no Ko]", ""},
+		{"no show folder", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko - 01.mkv"}, unknown, ""},
+		{"only a season folder", MatchRequest{Type: 2, Title: unknown, Filename: "Season 1/Oshi no Ko - 01.mkv"}, unknown, ""},
+		{"a real title is kept", MatchRequest{Type: 2, Title: "Other Show", Filename: "Oshi no Ko/01.mkv"}, "Other Show", ""},
+	}
+	for _, c := range cases {
+		d := m.decide(Modes["anidb"], c.r, false, nil)
+		got := ""
+		if len(d.cands) > 0 {
+			got = d.cands[0].root
+		}
+		if d.query != c.query || got != c.want {
+			t.Errorf("%s: query %q, matched %q; want %q, %q", c.name, d.query, got, c.query, c.want)
+		}
+		if d.title != c.r.showTitle() {
+			t.Errorf("%s: title %q, want Plex's %q", c.name, d.title, c.r.showTitle())
+		}
+	}
+}
