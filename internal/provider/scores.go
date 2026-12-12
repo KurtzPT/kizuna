@@ -80,8 +80,9 @@ func (sc scores) rating(src scoreSource) Rating {
 	return Rating{Image: scoreImages[src], Type: "audience", Value: sc[src]}
 }
 
-// audience is the one score Plex's lists and older clients show: IMDb's,
-// else TheMovieDb's (the zero Rating without a score).
+// audience is the item's audienceRating: IMDb's, else TheMovieDb's (the
+// zero Rating without a score). Plex Media Server 1.43.6 doesn't store it
+// from a custom provider; it is sent for a Plex that does.
 func (sc scores) audience() Rating {
 	for _, src := range [...]scoreSource{scoreIMDb, scoreTMDB} {
 		if sc[src] > 0 {
