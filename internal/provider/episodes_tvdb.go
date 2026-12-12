@@ -137,8 +137,9 @@ func (b *tvdbBuild) startTMDB(ctx context.Context, p *Provider, tmdbShow func() 
 // start starts what the build needs whatever AniDB answers, once TheTVDB's
 // list is in: Plex's list, when it is read for episode crew (plexCrewRead)
 // or IMDb's scores, and TheTVDB's crew records for every episode, when tvdb
-// is first in EPISODE_CREW_SOURCES. Otherwise the records are asked at crew time, only
-// for the episodes the sources before tvdb left a gap in (tvdbCrew). s has
+// is first in EPISODE_CREW_SOURCES. Otherwise the records are asked at crew
+// time, only for the episodes the sources before tvdb left a gap in
+// (tvdbCrew). s has
 // the list's episodes already (episodesFromList): their dates set how long
 // the records are kept (lastAired).
 func (b *tvdbBuild) start(ctx context.Context, p *Provider, s *Show) {

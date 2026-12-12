@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -77,7 +78,7 @@ func TestScoresServed(t *testing.T) {
 		if mode == "tvdb" {
 			want["S02E03"], want["S00E01"] = "themoviedb 9, imdb 8.1", "imdb 8.1"
 		}
-		if !mapsEqual(episodes, want) {
+		if !maps.Equal(episodes, want) {
 			t.Errorf("%s: episodes carry %v, want %v", mode, episodes, want)
 		}
 		for n, got := range seasons {
@@ -86,17 +87,6 @@ func TestScoresServed(t *testing.T) {
 			}
 		}
 	}
-}
-
-func mapsEqual(a, b map[string]string) bool {
-	return len(a) == len(b) && func() bool {
-		for k, v := range a {
-			if w, ok := b[k]; !ok || w != v {
-				return false
-			}
-		}
-		return true
-	}()
 }
 
 // The entries are in the JSON as Plex's provider spec has them: image, type
