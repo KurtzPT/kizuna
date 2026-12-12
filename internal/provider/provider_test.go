@@ -150,23 +150,25 @@ func TestPlaceholderEpisodes(t *testing.T) {
 	}
 }
 
-// A season or show with no children sends them as an empty list: Plex fails
-// the whole answer on "Metadata": null ("array expected"), and the files of a
-// placeholder season stayed unmatched.
 func TestEmptyChildrenIsList(t *testing.T) {
-	s := &Show{Root: "anidb-1", Episodes: map[int][]Ep{1: nil}, Placeholders: true}
-	p := &Provider{}
-	items := map[string]*Item{"specials": p.seasonItem(Modes["anidb"], s, 0, true), "season 1": p.seasonItem(Modes["anidb"], s, 1, true)}
-	s.Episodes = map[int][]Ep{}
-	show := p.showItem(Modes["anidb"], s, true)
-	items["show"] = &show
-	for name, it := range items {
-		b, err := json.Marshal(it)
+	placeholders := &Show{Root: "anidb-1", Episodes: map[int][]Ep{1: nil}, Placeholders: true}
+	empty := &Show{Root: "anidb-2", Episodes: map[int][]Ep{}}
+	p, mode := &Provider{}, Modes["anidb"]
+	show := p.showItem(mode, empty, true)
+	for _, c := range []struct {
+		name string
+		it   *Item
+	}{
+		{"specials", p.seasonItem(mode, placeholders, 0, true)},
+		{"season 1", p.seasonItem(mode, placeholders, 1, true)},
+		{"show", &show},
+	} {
+		b, err := json.Marshal(c.it)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if !strings.Contains(string(b), `"Children":{"size":0,"Metadata":[]}`) {
-			t.Errorf("%s: got %s, want its Children as an empty list", name, b)
+			t.Errorf("%s: got %s, want \"Metadata\":[] (Plex rejects null)", c.name, b)
 		}
 	}
 }
