@@ -90,11 +90,8 @@ func fileName(file string) string {
 // part, which leaves nothing.
 const unknownShow = "[Unknown Show]"
 
-// seasonDirRe: a season folder's name, which isn't the show's.
 var seasonDirRe = regexp.MustCompile(`(?i)^(?:season\s*\d+|s\d+|specials)$`)
 
-// showFolder is the show folder's name in a file path: the file's folder, or
-// the one above it when that is a season folder ("" for none).
 func showFolder(file string) string {
 	dir, name := parentDir(file)
 	if seasonDirRe.MatchString(name) {
@@ -103,7 +100,6 @@ func showFolder(file string) string {
 	return name
 }
 
-// parentDir is the path of p's folder and that folder's name ("" for none).
 func parentDir(p string) (dir, name string) {
 	i := strings.LastIndexAny(p, `/\`)
 	if i < 0 {

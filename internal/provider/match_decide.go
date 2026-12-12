@@ -149,7 +149,7 @@ func (p *Provider) warn(w matchWarning) {
 func (m matcher) byID(mode Mode, r MatchRequest) decision {
 	d := decision{title: r.showTitle()}
 	q := d.title
-	if q == unknownShow { // Plex found no title in the folder name: search the name itself
+	if q == unknownShow {
 		if f := showFolder(r.Filename); f != "" {
 			q = f
 		}

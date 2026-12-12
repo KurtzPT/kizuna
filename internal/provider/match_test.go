@@ -126,10 +126,6 @@ func TestManualMatchListsTitleResults(t *testing.T) {
 	}
 }
 
-// A show folder Plex can't turn into a title reaches Kizuna as the title
-// "[Unknown Show]": the title search looks for the show folder's name
-// instead, for a show, a season and an episode. The folder above a season
-// folder is the show's. With no show folder, nothing is found, as before.
 func TestMatchUnknownShowSearchesFolder(t *testing.T) {
 	titles := &anidb.Titles{}
 	titles.SetForTest(map[int][]anidb.Title{16000: {{Type: "main", Lang: "x-jat", Text: "Oshi no Ko"}}})
@@ -141,7 +137,7 @@ func TestMatchUnknownShowSearchesFolder(t *testing.T) {
 		name  string
 		r     MatchRequest
 		query string
-		want  string // the root matched ("" = none)
+		root  string
 	}{
 		{"show", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko/Oshi no Ko - S01E01.mkv"}, "Oshi no Ko", "anidb-16000"},
 		{"absolute path", MatchRequest{Type: 2, Title: unknown, Filename: "/media/Anime/Oshi no Ko/01.mkv"}, "Oshi no Ko", "anidb-16000"},
@@ -150,7 +146,6 @@ func TestMatchUnknownShowSearchesFolder(t *testing.T) {
 		{"season", MatchRequest{Type: 3, ParentTitle: unknown, Filename: "Oshi no Ko/S01/01.mkv"}, "Oshi no Ko", "anidb-16000"},
 		{"episode", MatchRequest{Type: 4, GrandparentTitle: unknown, Filename: "Oshi no Ko/01.mkv"}, "Oshi no Ko", "anidb-16000"},
 		{"id tag removed", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko [mal-7]/01.mkv"}, "Oshi no Ko ", "anidb-16000"},
-		// the folder as seen in Plex: the search reads inside its brackets
 		{"all-bracket folder", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/[Oshi no Ko] - S01E01.mkv"}, "[Oshi no Ko]", "anidb-16000"},
 		{"no show folder", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko - 01.mkv"}, unknown, ""},
 		{"only a season folder", MatchRequest{Type: 2, Title: unknown, Filename: "Season 1/Oshi no Ko - 01.mkv"}, unknown, ""},
@@ -162,8 +157,8 @@ func TestMatchUnknownShowSearchesFolder(t *testing.T) {
 		if len(d.cands) > 0 {
 			got = d.cands[0].root
 		}
-		if d.query != c.query || got != c.want {
-			t.Errorf("%s: query %q, matched %q; want %q, %q", c.name, d.query, got, c.query, c.want)
+		if d.query != c.query || got != c.root {
+			t.Errorf("%s: query %q, matched %q; want %q, %q", c.name, d.query, got, c.query, c.root)
 		}
 		if d.title != c.r.showTitle() {
 			t.Errorf("%s: title %q, want Plex's %q", c.name, d.title, c.r.showTitle())
