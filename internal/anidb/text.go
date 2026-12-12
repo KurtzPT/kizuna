@@ -132,11 +132,8 @@ func normalize(s string) string {
 	return squeeze(reBrackets.ReplaceAllString(fold(s), " "))
 }
 
-// fold lowercases s and folds its accents.
 func fold(s string) string { return accents.Replace(strings.ToLower(compose(s, voiceLead, voice))) }
 
-// squeeze keeps the letters and digits of a folded string, with one space
-// for each run of anything else.
 func squeeze(s string) string {
 	var b strings.Builder
 	space := true

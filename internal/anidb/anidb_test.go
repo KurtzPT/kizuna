@@ -120,7 +120,7 @@ func TestScore(t *testing.T) {
 			t.Errorf("%q: %d, want %d", name, got, want)
 		}
 	}
-	if s := Score("[Group] (1080p) [abc123]", titles); s >= 50 { // wholly in brackets: their text is compared
+	if s := Score("[Group] (1080p) [abc123]", titles); s >= 50 {
 		t.Errorf("a name of tags only: %d, want a weak score", s)
 	}
 	if s := Score("One Piece", titles); s >= 80 {
@@ -142,10 +142,6 @@ func TestSearchLastTitleNormalized(t *testing.T) {
 	}
 }
 
-// Plex keeps the words of a round-bracket part and drops the brackets: the
-// folder "Boruto Naruto Next Generations (Part 2)" arrives as "... Part 2".
-// The title that holds those words wins; the plain name still finds the
-// first series.
 func TestSearchBracketWordsKept(t *testing.T) {
 	boruto := map[int][]Title{
 		12661: {{"main", "x-jat", "Boruto: Naruto Next Generations"}, {"official", "en", "Boruto: Naruto Next Generations"}},
@@ -168,7 +164,6 @@ func TestSearchBracketWordsKept(t *testing.T) {
 	}
 }
 
-// A name wholly in brackets is searched by the text inside them.
 func TestSearchAllBrackets(t *testing.T) {
 	oshi := []Title{{"main", "x-jat", `"Oshi no Ko"`}, {"official", "en", "Oshi no Ko"}, {"official", "ja", "[推しの子]"}, {"syn", "en", "[Oshi No Ko]"}}
 	var ts Titles
@@ -183,8 +178,6 @@ func TestSearchAllBrackets(t *testing.T) {
 	}
 }
 
-// A name wholly in brackets keeps the year rule: "(2024)" picks the season
-// AniDB titles with that year.
 func TestSearchAllBracketsYear(t *testing.T) {
 	var ts Titles
 	ts.SetForTest(map[int][]Title{

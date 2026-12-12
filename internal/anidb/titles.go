@@ -343,34 +343,29 @@ func Score(query string, titles []Title) int {
 	return best
 }
 
-// keptForm is the second form a title with a bracketed part is searched
-// by: its bracketed words kept, as Plex sends the folder "Boruto Naruto Next
-// Generations (Part 2)" as "... Part 2" ("[Oshi No Ko]" has nothing outside
-// its brackets at all). A "(2011)" still goes, since Plex sends it as the
-// year. "" when that is norm again.
+// keptForm: Plex keeps a round-bracket part's words and drops the brackets,
+// so the folder "Boruto Naruto Next Generations (Part 2)" arrives as
+// "... Part 2". A "(2011)" still goes, since Plex sends it as the year.
 func keptForm(text, norm string) string {
 	if !strings.ContainsAny(text, "([{") {
 		return ""
 	}
-	if kept := normalizeYearless(text); kept != norm {
+	if kept := normalizeKept(text); kept != norm {
 		return kept
 	}
 	return ""
 }
 
-// normalizeQuery is normalize, except that a name wholly in brackets
-// ("[Oshi No Ko]") keeps their text instead of coming out empty.
 func normalizeQuery(query string) string {
 	if q := normalize(query); q != "" {
 		return q
 	}
-	return normalizeYearless(query)
+	return normalizeKept(query)
 }
 
-// normalizeYearless is normalize that keeps the text inside brackets but not
-// a "(2011)", which the year rule compares without: "Boruto: Naruto Next
-// Generations (Part 2)" -> "boruto naruto next generations part 2".
-func normalizeYearless(s string) string { return squeeze(fold(queryYearRe.ReplaceAllString(s, " "))) }
+// normalizeKept keeps the words in brackets but not a "(2011)": the year rule
+// compares titles without it.
+func normalizeKept(s string) string { return squeeze(fold(queryYearRe.ReplaceAllString(s, " "))) }
 
 var queryYearRe = regexp.MustCompile(`\(((?:19|20)\d\d)\)`)
 
