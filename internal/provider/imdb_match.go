@@ -38,7 +38,7 @@ func slotOf(e sources.Episode) imdb.Slot { return imdb.Slot{Season: e.Season, Nu
 // TheTVDB's records of eps, then Plex's episodes (plex, at their TheTVDB
 // spots) for the slots the records don't name. Records still on their way,
 // or failed, are recorded in m: the show is built again soon, as for crew.
-func newIMDbMatch(eps []sources.Episode, series []imdb.Episode, records *lazy[crewRecords], plex []sources.Episode, m *misses, today time.Time) imdbMatch {
+func newIMDbMatch(eps []sources.Episode, series []imdb.Episode, records *lazy[episodeRecords], plex []sources.Episode, m *misses, today time.Time) imdbMatch {
 	var buf [len(time.DateOnly)]byte
 	day := today.AppendFormat(buf[:0], time.DateOnly)
 	var last imdb.Slot // the last regular episode aired; zero: none
@@ -63,7 +63,7 @@ func newIMDbMatch(eps []sources.Episode, series []imdb.Episode, records *lazy[cr
 	}
 	var anchors []imdb.Anchor
 	for _, e := range eps {
-		if id := r.crew[e.ID].IMDb; e.ID > 0 && id != "" {
+		if id := r.byID[e.ID].IMDb; e.ID > 0 && id != "" {
 			anchors = append(anchors, imdb.Anchor{Slot: slotOf(e), ID: id, From: imdb.AnchorTVDB})
 		}
 	}

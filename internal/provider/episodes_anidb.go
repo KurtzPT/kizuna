@@ -39,7 +39,7 @@ type episodeLists struct {
 	// their IMDb ids (the anchors of imdbMatch); set by fillEpisodes when
 	// IMDb's episodes are matched, else without f (tvdbCrew asks for the
 	// crew's gaps alone).
-	records lazy[crewRecords]
+	records lazy[episodeRecords]
 	// miss: what fillEpisodes read that did not come. Its goroutine is the
 	// one writer.
 	miss misses
@@ -306,10 +306,10 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 				ids = append(ids, ep.tvdbEp)
 			}
 		})
-		lists.records.from(missCrewRecords, 1, len(ids) > 0, func() (crewRecords, error) {
+		lists.records.from(missCrewRecords, 1, len(ids) > 0, func() (episodeRecords, error) {
 			// Runs on this goroutine, when crew or the scores read it first: s is ours.
-			crew, pending := p.tvdb.EpisodeCrew(ctx, ids, lastAired(s))
-			return crewRecords{crew, pending}, nil
+			records, pending := p.tvdb.EpisodeRecords(ctx, ids, lastAired(s))
+			return episodeRecords{records, pending}, nil
 		})
 	}
 	p.episodeCrew(ctx, s, tmList, &lists.plex, &lists.records, photos, &lists.miss)

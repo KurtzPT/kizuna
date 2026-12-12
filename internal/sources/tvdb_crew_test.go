@@ -14,11 +14,11 @@ func TestEpisodeRecordIMDbID(t *testing.T) {
 		{"no remoteIds", `{"data":{}}`, ""},
 		{"not a title id", `{"data":{"remoteIds":[{"id":"nm1","sourceName":"IMDB"}]}}`, ""},
 	} {
-		var r episodeRecord
+		var r episodeAnswer
 		if err := json.Unmarshal([]byte(c.json), &r); err != nil {
 			t.Fatalf("%s: %v", c.name, err)
 		}
-		if got := r.crew().IMDb; got != c.want {
+		if got := r.imdb(); got != c.want {
 			t.Errorf("%s: IMDb %q, want %q", c.name, got, c.want)
 		}
 	}

@@ -40,8 +40,9 @@ func crewLife(lastAired, now time.Time) time.Duration {
 	return crewDoneTTL
 }
 
-// episodeRecord is the part of a v4 extended episode record kept here.
-type episodeRecord struct {
+// episodeAnswer is the part of TheTVDB's answer for one v4 extended episode
+// record that is kept here.
+type episodeAnswer struct {
 	Data struct {
 		Characters []struct {
 			PersonName string `json:"personName"`
@@ -57,7 +58,7 @@ type episodeRecord struct {
 }
 
 // imdb is the record's IMDb id ("tt…"), "" without one.
-func (r episodeRecord) imdb() string {
+func (r episodeAnswer) imdb() string {
 	for _, id := range r.Data.RemoteIDs {
 		if id.SourceName == "IMDB" && strings.HasPrefix(id.ID, "tt") {
 			return id.ID
@@ -66,10 +67,10 @@ func (r episodeRecord) imdb() string {
 	return ""
 }
 
-func (r episodeRecord) crew() Crew {
+func (r episodeAnswer) crew() Crew {
 	people := r.Data.Characters
 	sort.SliceStable(people, func(i, j int) bool { return people[i].Sort < people[j].Sort })
-	c := Crew{IMDb: r.imdb()}
+	var c Crew
 	var prod []string
 	for _, p := range people {
 		if p.PersonName = strings.TrimSpace(p.PersonName); p.PersonName == "" {
@@ -102,9 +103,19 @@ func crewType(t string) bool {
 	return false
 }
 
-// EpisodeCrew returns the directors, writers, producers and crew photos of
-// TheTVDB v4 episodes, by episode id. v4 has them only in one record per
-// episode: cached records are
+// EpisodeRecord is what one TheTVDB v4 episode record gives besides the
+// episode list's fields: the episode's crew, and its IMDb id ("tt…", "" without
+// one), an anchor for the IMDb scores.
+type EpisodeRecord struct {
+	Crew Crew
+	IMDb string
+}
+
+func (r episodeAnswer) record() EpisodeRecord { return EpisodeRecord{Crew: r.crew(), IMDb: r.imdb()} }
+
+// EpisodeRecords returns the crew (directors, writers, producers and crew
+// photos) and the IMDb id of TheTVDB v4 episodes, by episode id. v4 has them
+// only in one record per episode: cached records are
 // used (stale ones refreshed in the background), missing ones are fetched for
 // up to crewBudget and the rest in the background (queueCrew). lastAired:
 // the air date of the series' latest episode (zero: unknown), which sets how
@@ -115,7 +126,7 @@ func crewType(t string) bool {
 // a failed login): the next build asks for those again. A record TheTVDB
 // itself answered with an error (crewAnswer) isn't pending.
 // With the legacy key it returns nothing: v3 episode lists carry the crew.
-func (t *TVDB) EpisodeCrew(ctx context.Context, ids []int, lastAired time.Time) (crew map[int]Crew, pending bool) {
+func (t *TVDB) EpisodeRecords(ctx context.Context, ids []int, lastAired time.Time) (records map[int]EpisodeRecord, pending bool) {
 	if len(ids) == 0 || !t.Enabled() {
 		return nil, false
 	}
@@ -125,7 +136,7 @@ func (t *TVDB) EpisodeCrew(ctx context.Context, ids []int, lastAired time.Time) 
 		// cached ones, without crew. pending: the rebuild takes v3's lists.
 		return nil, wasV4
 	}
-	crew = map[int]Crew{}
+	records = map[int]EpisodeRecord{}
 	life := crewLife(lastAired, time.Now())
 	var missing, stale []int
 	seen := map[int]bool{}
@@ -135,9 +146,9 @@ func (t *TVDB) EpisodeCrew(ctx context.Context, ids []int, lastAired time.Time) 
 		}
 		seen[id] = true
 		if data, age, ok := t.f.CachedCtx(ctx, cacheFolder(false)+crewKey(id)); ok {
-			var r episodeRecord
+			var r episodeAnswer
 			if json.Unmarshal(data, &r) == nil {
-				crew[id] = r.crew()
+				records[id] = r.record()
 				if age >= life {
 					stale = append(stale, id)
 				}
@@ -165,7 +176,7 @@ func (t *TVDB) EpisodeCrew(ctx context.Context, ids []int, lastAired time.Time) 
 	for range crewWorkers {
 		wg.Go(func() { //lint:allow goroutine: each record recovers on its own, in crewJob, for raise below
 			for id := range jobs {
-				t.crewJob(bctx, id, life, crew, &res)
+				t.crewJob(bctx, id, life, records, &res)
 			}
 		})
 	}
@@ -180,24 +191,24 @@ func (t *TVDB) EpisodeCrew(ctx context.Context, ids []int, lastAired time.Time) 
 		slog.Debug("tvdb: episode records left for the background", "count", len(res.left), "of", len(missing))
 	}
 	t.queueCrew(append(res.left, stale...), life)
-	return crew, pending || res.failed
+	return records, pending || res.failed
 }
 
-// crewRun is what EpisodeCrew's workers report, in one variable: each one
+// crewRun is what EpisodeRecords's workers report, in one variable: each one
 // they share is an allocation of the build. mu guards the rest, and the
-// crew map the workers fill.
+// records map the workers fill.
 type crewRun struct {
 	mu     sync.Mutex
 	left   []int  // not fetched within the budget: the background queue takes them
 	failed bool   // a request failed without an answer from TheTVDB
-	panics caught // a record's panic, raised again by EpisodeCrew once the workers are done
+	panics caught // a record's panic, raised again by EpisodeRecords once the workers are done
 }
 
-// crewJob fetches one record (kept for life) for EpisodeCrew's workers and
-// notes how it went in crew and res. A panic ends only this record: the
+// crewJob fetches one record (kept for life) for EpisodeRecords's workers and
+// notes how it went in records and res. A panic ends only this record: the
 // worker goes on taking records, so the sender is never left waiting for
 // one, and mu is never left held for the others.
-func (t *TVDB) crewJob(ctx context.Context, id int, life time.Duration, crew map[int]Crew, res *crewRun) {
+func (t *TVDB) crewJob(ctx context.Context, id int, life time.Duration, records map[int]EpisodeRecord, res *crewRun) {
 	defer res.panics.keep()
 	if ctx.Err() != nil { // don't start downloads nobody waits for: the background queue takes them
 		res.mu.Lock()
@@ -210,7 +221,7 @@ func (t *TVDB) crewJob(ctx context.Context, id int, life time.Duration, crew map
 	defer res.mu.Unlock()
 	switch {
 	case err == nil:
-		crew[id] = c
+		records[id] = c
 	case ctx.Err() != nil:
 		res.left = append(res.left, id)
 	case crewAnswer(err):
@@ -226,14 +237,14 @@ func (t *TVDB) crewJob(ctx context.Context, id int, life time.Duration, crew map
 }
 
 // fetchCrew gets an episode record, kept for life (crewLife: the same as
-// EpisodeCrew's stale test, so a record queued as stale is downloaded).
+// EpisodeRecords's stale test, so a record queued as stale is downloaded).
 // background: a fetch nobody waits for. It gives way to the requests builds
 // wait for, and its failure must show (a stale copy would hide it, and the
 // record would be asked again at every build).
-func (t *TVDB) fetchCrew(ctx context.Context, id int, life time.Duration, background bool) (Crew, error) {
-	var r episodeRecord
+func (t *TVDB) fetchCrew(ctx context.Context, id int, life time.Duration, background bool) (EpisodeRecord, error) {
+	var r episodeAnswer
 	err := t.getAs(ctx, false, getOpts{noStale: background, background: background}, fmt.Sprintf("/episodes/%d/extended", id), crewKey(id), life, &r)
-	return r.crew(), err
+	return r.record(), err
 }
 
 // crewAnswer: TheTVDB answered the request for the record itself with an

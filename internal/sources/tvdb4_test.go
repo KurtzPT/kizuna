@@ -128,15 +128,15 @@ func TestTVDBV4DocumentedAnswers(t *testing.T) {
 		}
 	}
 
-	crew, pending := tv.EpisodeCrew(ctx, []int{3001, 3002, 3003}, time.Time{})
+	crew, pending := tv.EpisodeRecords(ctx, []int{3001, 3002, 3003}, time.Time{})
 	if pending {
 		t.Error("pending: everything answered within the budget")
 	}
-	if c := crew[3001]; strings.Join(c.Directors, ",") != "Kamegaki Hajime,Second Director" || strings.Join(c.Writers, ",") != "Oogure Ito" {
+	if c := crew[3001].Crew; strings.Join(c.Directors, ",") != "Kamegaki Hajime,Second Director" || strings.Join(c.Writers, ",") != "Oogure Ito" {
 		t.Errorf("3001: directors %q writers %q (by sort, no actors or guest stars, no repeats)", c.Directors, c.Writers)
 	}
-	if c, ok := crew[3002]; !ok || len(c.Directors)+len(c.Writers) != 0 {
-		t.Errorf("3002 (no characters): %+v %v", c, ok)
+	if r, ok := crew[3002]; !ok || len(r.Crew.Directors)+len(r.Crew.Writers) != 0 {
+		t.Errorf("3002 (no characters): %+v %v", r, ok)
 	}
 	if _, ok := crew[3003]; ok {
 		t.Error("3003 has no record: want no crew")
@@ -524,8 +524,8 @@ func TestTVDBV4CrewProducersAndPhotos(t *testing.T) {
 		v4 + "/series/267440/extended": series,
 	}, "v4key", "", "")
 	ctx := context.Background()
-	crew, _ := tv.EpisodeCrew(ctx, []int{3001}, time.Time{})
-	c := crew[3001]
+	crew, _ := tv.EpisodeRecords(ctx, []int{3001}, time.Time{})
+	c := crew[3001].Crew
 	if got := strings.Join(c.Producers, ","); got != "Prod First,Exec One,Prod Two,Prod Three,Prod Four" {
 		t.Errorf("producers %q", got)
 	}

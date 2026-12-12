@@ -85,7 +85,7 @@ type tvdbBuild struct {
 	// matched (imdbEps): the records name the episodes' IMDb ids. No f
 	// otherwise: they are asked at crew time, for the episodes with a gap
 	// (tvdbCrew).
-	crew lazy[crewRecords]
+	crew lazy[episodeRecords]
 	// imdbEps: the episodes IMDb has for the series' IMDb id, to match
 	// TheTVDB's with (tvdbIMDbScores); none without an index, an id or
 	// episodes, and then IMDb gives the episodes nothing.
@@ -119,11 +119,11 @@ func (b *tvdbBuild) tmdbOn() bool {
 	return b.tmdbID > 0 && b.tmdbListed
 }
 
-// crewRecords is TheTVDB.EpisodeCrew's answer: the records by TheTVDB
+// episodeRecords is TheTVDB.EpisodeRecords' answer: the records by TheTVDB
 // episode, and pending: some are still on their way, or their request
 // failed.
-type crewRecords struct {
-	crew    map[int]sources.Crew
+type episodeRecords struct {
+	byID    map[int]sources.EpisodeRecord
 	pending bool
 }
 
@@ -170,9 +170,9 @@ func (b *tvdbBuild) start(ctx context.Context, p *Provider, s *Show) {
 		}
 	}
 	last := lastAired(s) // here: the goroutine mustn't read s while the build writes it
-	b.crew.from(missCrewRecords, 1, true, func() (crewRecords, error) {
-		crew, pending := p.tvdb.EpisodeCrew(ctx, ids, last)
-		return crewRecords{crew, pending}, nil
+	b.crew.from(missCrewRecords, 1, true, func() (episodeRecords, error) {
+		records, pending := p.tvdb.EpisodeRecords(ctx, ids, last)
+		return episodeRecords{records, pending}, nil
 	})
 	b.crew.start(&b.started)
 }

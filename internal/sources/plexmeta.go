@@ -594,5 +594,5 @@ func (p *Plex) seasonEpisodes(ctx context.Context, id string, season int) ([]Epi
 func (it plexItem) episode(season int) Episode {
 	return Episode{Season: season, Number: it.Index, Title: it.Title, Summary: it.Summary, Aired: it.Date, Thumb: it.Thumb,
 		Minutes: max(0, (it.Duration+30_000)/60_000), Crew: Crew{Directors: tags(it.Director), Writers: tags(it.Writer),
-			Producers: producers(tagNames(it.Producer)), Photos: it.crewPhotos(), IMDb: it.imdb()}}
+			Producers: producers(tagNames(it.Producer)), Photos: it.crewPhotos()}, IMDb: it.imdb()}
 }

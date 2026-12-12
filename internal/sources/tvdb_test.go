@@ -67,7 +67,7 @@ func TestTVDBEpisodeCrewLoginBlip(t *testing.T) {
 		v4 + "/episodes/1/extended": `{"data":{"characters":[{"personName":"D","peopleType":"Director"}]}}`,
 	}, "v4key", "", "")
 	ctx := context.Background()
-	if crew, pending := tv.EpisodeCrew(ctx, []int{1, 3}, time.Time{}); len(crew) != 0 || !pending {
+	if crew, pending := tv.EpisodeRecords(ctx, []int{1, 3}, time.Time{}); len(crew) != 0 || !pending {
 		t.Fatalf("login down: crew %v pending %v, want none, pending", crew, pending)
 	}
 	if c := n.count(v4+"/login") + n.count(v4+"/episodes/1/extended") + n.count(v4+"/episodes/3/extended"); c != 1 {
@@ -80,8 +80,8 @@ func TestTVDBEpisodeCrewLoginBlip(t *testing.T) {
 	tv.loginRetry = time.Time{} // the login pause is over
 	tv.mu.Unlock()
 
-	crew, pending := tv.EpisodeCrew(ctx, []int{1, 3}, time.Time{})
-	if pending || strings.Join(crew[1].Directors, ",") != "D" {
+	crew, pending := tv.EpisodeRecords(ctx, []int{1, 3}, time.Time{})
+	if pending || strings.Join(crew[1].Crew.Directors, ",") != "D" {
 		t.Fatalf("login back: crew %+v pending %v, want episode 1's", crew, pending)
 	}
 	tv.crewMu.Lock()
@@ -141,11 +141,11 @@ func TestTVDBEpisodeCrewNetworkError(t *testing.T) {
 	tv := NewTVDB(f, "v4key", "", "")
 	ctx := context.Background()
 
-	crew, pending := tv.EpisodeCrew(ctx, []int{1, 2, 3}, time.Time{})
+	crew, pending := tv.EpisodeRecords(ctx, []int{1, 2, 3}, time.Time{})
 	if !pending {
 		t.Error("record 2 failed on the network: want pending, so the show is rebuilt soon")
 	}
-	if _, ok := crew[2]; ok || strings.Join(crew[1].Directors, ",") != "D1" || strings.Join(crew[3].Directors, ",") != "D3" {
+	if _, ok := crew[2]; ok || strings.Join(crew[1].Crew.Directors, ",") != "D1" || strings.Join(crew[3].Crew.Directors, ",") != "D3" {
 		t.Errorf("crew %+v, want records 1 and 3 only", crew)
 	}
 	tv.crewQueue.Wait() // a retry in the background would be counted too
@@ -159,8 +159,8 @@ func TestTVDBEpisodeCrewNetworkError(t *testing.T) {
 	n.mu.Lock()
 	n.down = nil // the network is back
 	n.mu.Unlock()
-	crew, pending = tv.EpisodeCrew(ctx, []int{1, 2, 3}, time.Time{})
-	if pending || strings.Join(crew[2].Directors, ",") != "D2" {
+	crew, pending = tv.EpisodeRecords(ctx, []int{1, 2, 3}, time.Time{})
+	if pending || strings.Join(crew[2].Crew.Directors, ",") != "D2" {
 		t.Errorf("network back: crew %+v pending %v, want record 2's, not pending", crew, pending)
 	}
 	if c := n.count(v4 + "/episodes/2/extended"); c != 2 {
@@ -299,9 +299,9 @@ func TestTVDBStaleCrewFailedNotRefreshed(t *testing.T) {
 	}
 	ctx := context.Background()
 	for build := range 3 {
-		crew, _ := tv.EpisodeCrew(ctx, []int{7, 8}, time.Time{})
+		crew, _ := tv.EpisodeRecords(ctx, []int{7, 8}, time.Time{})
 		tv.crewQueue.Wait()
-		if build == 0 && (strings.Join(crew[7].Directors, ",") != "Old" || strings.Join(crew[8].Directors, ",") != "Old") {
+		if build == 0 && (strings.Join(crew[7].Crew.Directors, ",") != "Old" || strings.Join(crew[8].Crew.Directors, ",") != "Old") {
 			t.Fatalf("stale crew %+v, want the cached copies", crew)
 		}
 	}
@@ -383,9 +383,9 @@ func TestTVDBCrewLifeByLastAired(t *testing.T) {
 			t.Fatal(err)
 		}
 		backdate(t, p, c.age)
-		crew, pending := tv.EpisodeCrew(context.Background(), []int{7}, c.lastAired)
+		crew, pending := tv.EpisodeRecords(context.Background(), []int{7}, c.lastAired)
 		tv.crewQueue.Wait()
-		if strings.Join(crew[7].Directors, ",") != "Old" || pending {
+		if strings.Join(crew[7].Crew.Directors, ",") != "Old" || pending {
 			t.Errorf("%s: crew %+v pending %v, want the cached copy at once", c.name, crew, pending)
 		}
 		want := 0
@@ -428,7 +428,7 @@ func TestTVDBBothKeysCachedNoLogin(t *testing.T) {
 	}
 }
 
-// With both keys, EpisodeCrew that finds the v4 key rejected says pending:
+// With both keys, EpisodeRecords that finds the v4 key rejected says pending:
 // the build's episodes may have come from v4's cache, which has no crew,
 // and the rebuild takes v3's lists, which do.
 func TestTVDBCrewPendingOnKeySwitch(t *testing.T) {
@@ -436,13 +436,13 @@ func TestTVDBCrewPendingOnKeySwitch(t *testing.T) {
 		v4 + "/login": `401 {"status":"failure"}`,
 		v3 + "/login": `{"token":"t3"}`,
 	}, "v4key", "", "legacy")
-	if crew, pending := tv.EpisodeCrew(context.Background(), []int{7}, time.Time{}); crew != nil || !pending {
+	if crew, pending := tv.EpisodeRecords(context.Background(), []int{7}, time.Time{}); crew != nil || !pending {
 		t.Fatalf("crew %v pending %v at the switch; want none, pending", crew, pending)
 	}
 	if tv.API() != "v3" {
 		t.Fatalf("API %q, want v3", tv.API())
 	}
-	if crew, pending := tv.EpisodeCrew(context.Background(), []int{7}, time.Time{}); crew != nil || pending {
+	if crew, pending := tv.EpisodeRecords(context.Background(), []int{7}, time.Time{}); crew != nil || pending {
 		t.Errorf("crew %v pending %v after the switch; want none, not pending", crew, pending)
 	}
 	if c := n.count(v4 + "/episodes/7/extended"); c != 0 {
