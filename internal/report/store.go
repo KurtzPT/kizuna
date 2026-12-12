@@ -566,9 +566,9 @@ func (s *Store) setIndex(r IndexRow, remove bool) {
 	s.indexDirty = true
 }
 
-// newestFirst orders builds newest first. Two builds can start at the same
-// instant on a coarse clock (Windows'); the later id is then the newer one,
-// as NewRecorder's ids only go up.
+// newestFirst: two builds can start at the same instant on a coarse clock
+// (Windows'); the later id is then the newer one, as NewRecorder's ids only
+// go up.
 func newestFirst(a, b buildHead) int {
 	return cmp.Or(b.Start.Compare(a.Start), strings.Compare(b.ID, a.ID))
 }

@@ -391,8 +391,11 @@ func TestBuildsSameStart(t *testing.T) {
 
 	var doc ShowDoc
 	readDoc(t, dir, "anidb-1", &doc)
-	if len(doc.Builds) != 2 || doc.Builds[0].ID != newer.ID() || doc.Title != "New" {
-		t.Errorf("builds %s first of %d, title %q: want %s first and title New", doc.Builds[0].ID, len(doc.Builds), doc.Title, newer.ID())
+	if len(doc.Builds) != 2 {
+		t.Fatalf("%d builds, want 2", len(doc.Builds))
+	}
+	if doc.Builds[0].ID != newer.ID() || doc.Title != "New" {
+		t.Errorf("build %s first, title %q: want %s first and title New", doc.Builds[0].ID, doc.Title, newer.ID())
 	}
 }
 
