@@ -92,7 +92,6 @@ func newIndex(byAID map[int][]Title) index {
 	return x
 }
 
-func (x index) len() int          { return len(x.aids) }
 func (x index) norm(k int) string { return x.all[x.starts[k] : x.starts[k+1]-1] }
 
 // containing returns the titles (ascending) that contain any of words
@@ -156,7 +155,11 @@ func (t *Titles) Load(ctx context.Context, f *fetch.Client) error {
 			return err
 		}
 	}
-	n := t.set(byAID, sum)
+	t.set(byAID, sum)
+	n := 0
+	for _, ts := range byAID {
+		n += len(ts)
+	}
 	slog.Info("AniDB title list loaded", "anime", len(byAID), "titles", n)
 	return nil
 }
@@ -201,13 +204,12 @@ func parseTitles(data []byte) (map[int][]Title, error) {
 func (t *Titles) SetForTest(byAID map[int][]Title) { t.set(byAID, [32]byte{}) }
 
 // set swaps in a new title list, its search index and the sum of the dump
-// it came from (zero: none). Returns how many titles the index holds.
-func (t *Titles) set(byAID map[int][]Title, sum [32]byte) int {
+// it came from (zero: none).
+func (t *Titles) set(byAID map[int][]Title, sum [32]byte) {
 	x := newIndex(byAID)
 	t.mu.Lock()
 	t.byAID, t.index, t.sum = byAID, x, sum
 	t.mu.Unlock()
-	return x.len()
 }
 
 func (t *Titles) Ready() bool {
@@ -275,7 +277,11 @@ func (t *Titles) Search(query string, year, limit int) []Match {
 				continue
 			}
 			for _, ti := range t.byAID[aid] {
-				if strings.Contains(ti.Text, y) && normalize(strings.ReplaceAll(ti.Text, y, "")) == q {
+				if !strings.Contains(ti.Text, y) {
+					continue
+				}
+				without := strings.ReplaceAll(ti.Text, y, "")
+				if n := normalize(without); n == q || keptForm(without, n) == q {
 					withYear[aid] = true
 				}
 			}
@@ -343,9 +349,10 @@ func Score(query string, titles []Title) int {
 	return best
 }
 
-// keptForm: Plex keeps a round-bracket part's words and drops the brackets,
-// so the folder "Boruto Naruto Next Generations (Part 2)" arrives as
-// "... Part 2". A "(2011)" still goes, since Plex sends it as the year.
+// keptForm is the second form a title is indexed in, with the words of all
+// its brackets kept: Plex sends a folder's "(Part 2)" as "Part 2", and a
+// name wholly in brackets ("[Oshi No Ko]") would otherwise be empty. A
+// "(2011)" still goes, since Plex sends it as the year.
 func keptForm(text, norm string) string {
 	if !strings.ContainsAny(text, "([{") {
 		return ""
