@@ -6,7 +6,7 @@
 # Dockerfile), so a Go upgrade is a go.mod change. Kizuna has no Go module
 # dependencies outside the standard library; the tools CI runs (staticcheck,
 # govulncheck, actionlint, zizmor) are pinned in .github/tools and watched
-# here too. The dependabot-automerge workflow leaves those for review.
+# here too, and merged the same way.
 #
 # Version updates go to dev and ship with the next release. Security updates
 # can't be redirected: GitHub always opens them against the default branch
