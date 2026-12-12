@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
@@ -462,4 +463,53 @@ func TestNewIMDbMatchAnchors(t *testing.T) {
 	if _, ok := m.of(2, 1); ok {
 		t.Error("an episode that isn't a slot has a result")
 	}
+}
+
+// Requests wait for IMDb's first refresh, after the lists' load: a show built
+// before the index is swapped in would carry no IMDb score, and be kept for
+// its hour. A request is answered with the score once an index is set and the
+// signal closes; with the signal closed and no index it is answered at once,
+// without one (the same complete show as with no download); Stop releases a
+// waiting request. The request may not have reached the wait when the index is
+// set: it is answered with the score either way, and without the wait it
+// would be built without it.
+func TestRequestsWaitForIMDbsFirstRefresh(t *testing.T) {
+	const path = "/tvdb/library/metadata/tvdb-500"
+	scoreSet := func(t *testing.T) (*Provider, func()) {
+		t.Helper()
+		p, _ := imdbProvider(t, nil, withIMDbRecords(testAnchors, testSeries))
+		t.Setenv("SCORE_SOURCES", "tmdb,imdb")
+		p.cfg.ScoreSources = scoreListOf("tmdb,imdb")
+		return p, p.IMDbLoading()
+	}
+	t.Run("an index arrives", func(t *testing.T) {
+		p, done := scoreSet(t)
+		answered := make(chan *httptest.ResponseRecorder, 1)
+		go func() { answered <- plexRequest(context.Background(), p, "GET", path, "") }()
+		p.imdb.SetForTest(imdbTestIndex())
+		done()
+		rec := <-answered
+		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "imdb://image.rating") {
+			t.Errorf("answered %d %s, want the show with IMDb's score", rec.Code, rec.Body)
+		}
+	})
+	t.Run("no index", func(t *testing.T) {
+		p, done := scoreSet(t)
+		done()
+		done() // again: nothing
+		rec := plexRequest(context.Background(), p, "GET", path, "")
+		if rec.Code != 200 || strings.Contains(rec.Body.String(), "imdb://image.rating") {
+			t.Errorf("answered %d %s, want the show without IMDb's score", rec.Code, rec.Body)
+		}
+	})
+	t.Run("stopping", func(t *testing.T) {
+		p, _ := scoreSet(t)
+		answered := make(chan *httptest.ResponseRecorder, 1)
+		go func() { answered <- plexRequest(context.Background(), p, "GET", path, "") }()
+		p.Stop()
+		rec := <-answered
+		if rec.Code != 503 || !strings.Contains(rec.Body.String(), `"stopping"`) {
+			t.Errorf("stopped while waiting: %d %s, want 503 stopping", rec.Code, rec.Body)
+		}
+	})
 }

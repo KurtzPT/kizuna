@@ -148,7 +148,9 @@ func (r *recorder) Write(b []byte) (int, error) {
 
 // waitLoaded holds a request until the first list load is over: before it,
 // nothing matches and shows are built without their ids, and Plex would keep
-// what it got. A load that outlasts requestTimeout gets a 503 "starting",
+// what it got. It waits for IMDb's first refresh too (IMDbLoading), which
+// starts after the lists load: a show built before it has no IMDb score.
+// A wait that outlasts requestTimeout gets a 503 "starting",
 // which Plex treats as a failed request, not as an answer; so does one
 // waiting when Kizuna stops (Stop), at once. It also starts the request's
 // requestTimeout: h gets what the wait left of it.
@@ -156,20 +158,23 @@ func (p *Provider) waitLoaded(h modeHandler) modeHandler {
 	return func(w http.ResponseWriter, r *http.Request, mode Mode) {
 		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
 		defer cancel()
-		select {
-		case <-p.loaded: // loaded: served, even while stopping (the drain lets it finish)
-			h(w, r.WithContext(ctx), mode)
-			return
-		default:
+		for _, c := range [...]chan struct{}{p.loaded, p.imdbDone} {
+			select {
+			case <-c: // loaded: served, even while stopping (the drain lets it finish)
+				continue
+			default:
+			}
+			select {
+			case <-c:
+			case <-p.stopping:
+				writeJSON(w, http.StatusServiceUnavailable, healthAnswer{Status: "stopping", Version: Version})
+				return
+			case <-ctx.Done():
+				writeJSON(w, http.StatusServiceUnavailable, healthAnswer{Status: "starting", Version: Version})
+				return
+			}
 		}
-		select {
-		case <-p.loaded:
-			h(w, r.WithContext(ctx), mode)
-		case <-p.stopping:
-			writeJSON(w, http.StatusServiceUnavailable, healthAnswer{Status: "stopping", Version: Version})
-		case <-ctx.Done():
-			writeJSON(w, http.StatusServiceUnavailable, healthAnswer{Status: "starting", Version: Version})
-		}
+		h(w, r.WithContext(ctx), mode)
 	}
 }
 

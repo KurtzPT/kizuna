@@ -165,10 +165,53 @@ func TestIMDbLoop(t *testing.T) {
 // SCORE_SOURCES without imdb: nothing starts and nothing is asked.
 func TestKeepIMDbOffAsksNothing(t *testing.T) {
 	n, f := newIMDbNet(t)
-	refresh := keepIMDb(context.Background(), false, imdb.New(f, false), mappingWith("tt1"))
+	refresh := keepIMDb(context.Background(), false, imdb.New(f, false), mappingWith("tt1"), func() {})
 	refresh()
 	refresh()
 	if n.n != 0 || len(n.asked) != 0 {
 		t.Errorf("imdb unlisted: %d requests, want none", n.n)
+	}
+}
+
+// done is called once the first refresh ends, whatever its outcome: an index
+// built, a failed download, a mapping not loaded (nothing asked), a panic.
+// Not before: a request waits until then.
+func TestKeepIMDbSignalsTheFirstRefresh(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		lists *mapping.Lists
+		fail  bool
+		boom  bool
+	}{
+		{"index built", mappingWith("tt1"), false, false},
+		{"download failed", mappingWith("tt1"), true, false},
+		{"mapping not loaded", &mapping.Lists{}, false, false},
+		{"panic", mappingWith("tt1"), false, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			n, f := newIMDbNet(t)
+			n.fail, n.boom = c.fail, c.boom
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			signal := make(chan struct{})
+			refresh := keepIMDb(ctx, true, imdb.New(f, true), c.lists, sync.OnceFunc(func() { close(signal) }))
+			select {
+			case <-signal:
+				t.Fatal("signalled before any refresh ran")
+			default:
+			}
+			refresh()
+			<-signal
+		})
+	}
+}
+
+// SCORE_SOURCES without imdb: the signal is given at once, with no kick.
+func TestKeepIMDbOffSignalsAtOnce(t *testing.T) {
+	_, f := newIMDbNet(t)
+	called := 0
+	keepIMDb(context.Background(), false, imdb.New(f, false), mappingWith("tt1"), func() { called++ })
+	if called != 1 {
+		t.Errorf("imdb unlisted: done called %d times, want 1", called)
 	}
 }

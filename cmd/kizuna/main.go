@@ -164,7 +164,11 @@ func setup(ctx context.Context, cfg config.Config) (p *provider.Provider, tvdb *
 	p = provider.New(cfg, titles, ad, lists, provider.Sources{TVDB: tvdb,
 		TMDB: sources.NewTMDB(f, cfg.TMDBKey), MAL: sources.NewMAL(f, cfg.MALClientID), ANN: sources.NewANN(f),
 		Plex: sources.NewPlex(f, cfg.PlexToken), IMDb: scores})
-	refreshIMDb := keepIMDb(ctx, useIMDb, scores, lists)
+	imdbDone := func() {}
+	if useIMDb {
+		imdbDone = p.IMDbLoading()
+	}
+	refreshIMDb := keepIMDb(ctx, useIMDb, scores, lists, imdbDone)
 	load := func() {
 		loadErr(ctx, "AniDB title list", titles.Load(ctx, f))
 		loadErr(ctx, "anime mapping", lists.Load(ctx, f, cfg.DataDir))
@@ -185,16 +189,19 @@ const imdbRetry = time.Hour
 // nothing). The mapping calls it after each load, so the files are asked
 // daily and the index is built again for a changed mapping. The work, a
 // download of about 65 MB the first time and an index build over it, runs on
-// a goroutine of its own: it delays neither the ready line nor a show build,
-// and shows are built without IMDb's scores until the first index is swapped
-// in. The returned function never blocks; a call while a refresh runs makes
-// it run once more.
-func keepIMDb(ctx context.Context, enabled bool, s *imdb.Store, lists *mapping.Lists) (refresh func()) {
+// a goroutine of its own, so the ready line doesn't wait for it. A show
+// build does wait for the first refresh, whatever its outcome, so no show is
+// built without IMDb's scores just because Kizuna started a moment ago
+// (the provider's IMDbLoading): done is called when it ends, or at once when
+// imdb isn't listed. The returned function never blocks; a call while a
+// refresh runs makes it run once more.
+func keepIMDb(ctx context.Context, enabled bool, s *imdb.Store, lists *mapping.Lists, done func()) (refresh func()) {
 	if !enabled {
+		done()
 		return func() {}
 	}
 	kicks := make(chan struct{}, 1)
-	go imdbLoop(ctx, func() bool { return refreshIMDb(ctx, s, lists) }, kicks) //lint:allow goroutine: lives as long as the process: each refresh recovers on its own, in refreshIMDb, and the loop goes on
+	go imdbLoop(ctx, func() bool { defer done(); return refreshIMDb(ctx, s, lists) }, kicks) //lint:allow goroutine: lives as long as the process: each refresh recovers on its own, in refreshIMDb, and the loop goes on
 	return func() {
 		select {
 		case kicks <- struct{}{}:
