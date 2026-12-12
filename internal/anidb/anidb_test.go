@@ -194,3 +194,22 @@ func TestSearchAllBracketsYear(t *testing.T) {
 		}
 	}
 }
+
+// With no title outside brackets, the year can only be found in the form
+// with the bracketed words kept.
+func TestSearchOnlyBracketsYear(t *testing.T) {
+	var ts Titles
+	ts.SetForTest(map[int][]Title{
+		17449: {{"official", "ja", "[推しの子]"}},
+		18086: {{"official", "ja", "[推しの子] (2024)"}},
+	})
+	for _, c := range []struct {
+		q    string
+		year int
+		want int
+	}{{"[推しの子]", 0, 17449}, {"[推しの子]", 2024, 18086}, {"推しの子", 2024, 18086}, {"[推しの子] (2024)", 0, 18086}} {
+		if got := ts.Search(c.q, c.year, 5); len(got) == 0 || got[0].AID != c.want || got[0].Score != 100 {
+			t.Errorf("Search(%q, %d): %+v, want aid %d with 100", c.q, c.year, got, c.want)
+		}
+	}
+}
