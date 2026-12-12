@@ -50,10 +50,6 @@ func gzipped(t *testing.T, s string) []byte {
 	return b.Bytes()
 }
 
-type roundTrip func(*http.Request) (*http.Response, error)
-
-func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
-
 // server is IMDb's fake: a body and an ETag per URL, honouring If-None-Match.
 type server struct {
 	mu       sync.Mutex
