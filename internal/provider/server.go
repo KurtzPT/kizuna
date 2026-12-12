@@ -85,10 +85,9 @@ func (p *Provider) withMode(h modeHandler) http.HandlerFunc {
 		if debug {
 			args := []any{"method", r.Method, "url", uri, "status", rec.status,
 				"bytes", rec.bytes, "took", took.Round(time.Millisecond)}
-			// Paging sent as headers isn't in the URL: without these, two pages log as the same request.
-			start, size := r.Header.Get("X-Plex-Container-Start"), r.Header.Get("X-Plex-Container-Size")
-			if start != "" || size != "" {
-				args = append(args, "page_start", start, "page_size", size)
+			pageStart, pageSize := r.Header.Get("X-Plex-Container-Start"), r.Header.Get("X-Plex-Container-Size")
+			if pageStart != "" || pageSize != "" { // paging in the query is in the URL already
+				args = append(args, "page_start", pageStart, "page_size", pageSize)
 			}
 			slog.Debug("plex request", args...)
 		}
