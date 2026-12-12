@@ -83,8 +83,14 @@ func (p *Provider) withMode(h modeHandler) http.HandlerFunc {
 		h(rec, r, mode)
 		took := time.Since(start)
 		if debug {
-			slog.Debug("plex request", "method", r.Method, "url", uri, "status", rec.status,
-				"bytes", rec.bytes, "took", took.Round(time.Millisecond))
+			args := []any{"method", r.Method, "url", uri, "status", rec.status,
+				"bytes", rec.bytes, "took", took.Round(time.Millisecond)}
+			// Paging sent as headers isn't in the URL: without these, two pages log as the same request.
+			start, size := r.Header.Get("X-Plex-Container-Start"), r.Header.Get("X-Plex-Container-Size")
+			if start != "" || size != "" {
+				args = append(args, "page_start", start, "page_size", size)
+			}
+			slog.Debug("plex request", args...)
 		}
 		if rq != nil {
 			rq.Status, rq.Bytes, rq.TookMS = rec.status, rec.bytes, float64(took.Microseconds())/1000

@@ -540,7 +540,16 @@ func TestRequestNotesTheAnswer(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	debug := plexRequest(context.Background(), p, "GET", show, "")
 	debugMissing := plexRequest(context.Background(), p, "GET", missing, "")
+	paged := httptest.NewRequest("GET", "/tvdb/library/metadata/tvdb-500/children", nil)
+	paged.RemoteAddr, paged.Host = "127.0.0.1:1234", "kizuna:32600"
+	paged.Header.Set("X-Plex-Container-Start", "20")
+	paged.Header.Set("X-Plex-Container-Size", "20")
+	p.Handler().ServeHTTP(httptest.NewRecorder(), paged)
 	restore()
+	if !strings.Contains(logs.String(), "url=/tvdb/library/metadata/tvdb-500/children status=200") ||
+		!strings.Contains(logs.String(), "page_start=20 page_size=20") {
+		t.Errorf("debug log doesn't show the paging sent as headers:\n%s", logs.String())
+	}
 	if debug.Code != off.Code || debug.Body.String() != off.Body.String() || debugMissing.Code != offMissing.Code ||
 		debugMissing.Body.String() != offMissing.Body.String() {
 		t.Errorf("debug: answers %d %d, want those sent with the log off", debug.Code, debugMissing.Code)
