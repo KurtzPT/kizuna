@@ -30,6 +30,7 @@ import (
 	"kizuna/internal/anidb"
 	"kizuna/internal/config"
 	"kizuna/internal/fetch"
+	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/report"
 	"kizuna/internal/sources"
@@ -80,6 +81,7 @@ type Provider struct {
 	mal          *sources.MAL
 	ann          *sources.ANN
 	plex         *sources.Plex // Plex's metadata service; nil = off
+	imdb         *imdb.Store   // IMDb's daily files (SCORE_SOURCES' imdb); nil = off
 	crewMemory   *crewMemory   // every episode crew photo sent (crew_memory.go)
 
 	access   Access            // ALLOW_FROM / ALLOWED_HOSTS
@@ -99,6 +101,7 @@ type Provider struct {
 	ended    chan struct{}          // a build ended (buffer of 1, for WaitBuilds)
 
 	buildFn func(ctx context.Context, root string) (*Show, error) // nil = buildShow; tests swap it
+	now     func() time.Time                                      // the builds' clock: time.Now; tests set the date
 }
 
 type cachedShow struct {
@@ -138,6 +141,7 @@ type Sources struct {
 	MAL  *sources.MAL
 	ANN  *sources.ANN
 	Plex *sources.Plex
+	IMDb *imdb.Store // nil: IMDb's scores off (SCORE_SOURCES doesn't list imdb)
 }
 
 func New(cfg config.Config, titles *anidb.Titles, ad *sources.AniDB, lists *mapping.Lists, src Sources) *Provider {
@@ -152,9 +156,9 @@ func New(cfg config.Config, titles *anidb.Titles, ad *sources.AniDB, lists *mapp
 	loaded := make(chan struct{})
 	close(loaded)
 	return &Provider{cfg: cfg, titles: titles, anidb: ad, lists: lists,
-		tvdb: src.TVDB, tmdb: src.TMDB, mal: src.MAL, ann: src.ANN, plex: src.Plex, crewMemory: loadCrewMemory(cfg.DataDir),
+		tvdb: src.TVDB, tmdb: src.TMDB, mal: src.MAL, ann: src.ANN, plex: src.Plex, imdb: src.IMDb, crewMemory: loadCrewMemory(cfg.DataDir),
 		tagsLogged: everyTenMinutes{max: 1000}, nameLogged: everyTenMinutes{max: 1000}, absLogged: everyTenMinutes{max: 1000}, access: access, loaded: loaded, stopping: make(chan struct{}), shows: map[string]cachedShow{}, failed: map[string]failedBuild{}, builds: map[string]*build{},
-		ended: make(chan struct{}, 1)}
+		ended: make(chan struct{}, 1), now: time.Now}
 }
 
 // Loading marks the lists as still loading for the first time: /health

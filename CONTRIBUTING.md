@@ -133,11 +133,12 @@ By contributing, you agree that your work is released under the [GPL-3.0](LICENS
 ## 🗺️ Code map
 
 ```text
-cmd/kizuna/main.go              start-up, list refresh, "kizuna health" (Docker healthcheck)
+cmd/kizuna/main.go              start-up, list and IMDb refresh, "kizuna health" (Docker healthcheck)
 internal/config                 settings: environment variables and the settings file
 internal/fetch                  HTTP, disk cache, throttling, free-space cleanup (all sources)
 internal/logfile                daily log file, old days deleted
 internal/anidb                  offline AniDB title list: search and title-language picking
+internal/imdb                   IMDb's daily files: download, index, episode matching (`imdb` in SCORE_SOURCES)
 internal/mapping                AniDB ⇄ TVDB/TMDB/IMDb/MAL/AniList/Kitsu/ANN ids (Anime-Lists, Fribb)
 internal/sources                AniDB HTTP API (fair use), TheTVDB v4 + v3, TheMovieDb, MAL, ANN, Plex's metadata service
 internal/provider               modes, matching, show model, Plex JSON, HTTP routes
@@ -160,7 +161,7 @@ scripts/model.sh                checks it with TLC: today's code passes; past bu
 |---|---|
 | a setting | `internal/config`, then [`.env.sample`](.env.sample) (a test checks that it lists every setting) and [SETTINGS.md](SETTINGS.md) |
 | a matching or metadata rule | `internal/provider`, then [README.md](README.md) (the summary), [GUIDE.md](GUIDE.md) (matching in detail, what a user sees), [MAPPING.md](MAPPING.md#-how-episodes-are-paired) (pairing) or [SETTINGS.md](SETTINGS.md) (what a user sets) |
-| a metadata source | `internal/sources`, then the per-field source order in `internal/provider/fields.go` |
+| a metadata source | `internal/sources`, then the per-field source order in `internal/provider/fields.go` (a score source: `internal/provider/scores.go`; IMDb's episodes: `internal/imdb` and `internal/provider/imdb_match.go`) |
 | a change to when AniDB is called | `internal/sources/anidb_fairuse.go`, then the action that stands for that code in `model/AniDBCalls.tla` (`bash scripts/model.sh`) |
 | an id prefix like `[anidb-…]` | `internal/provider/match.go` |
 | something to the match reports | what is recorded: `internal/provider/report.go` (the source of an episode's values is noted where they are set, an image's in `art.go`, a show item value's at the end of the build); the page: `internal/report/page.html`, one file with its styles and script, tested by `scripts/report-page_test.js` |

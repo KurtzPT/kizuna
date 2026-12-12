@@ -175,7 +175,7 @@ func listAt[S site](eps ...sources.Episode) pairedList[S] {
 // later source than the directors, and none from a source not listed.
 func TestPickCrewProducers(t *testing.T) {
 	ep := &Ep{Season: 1, Index: 1, tvdbEp: 11}
-	records := map[int]sources.Crew{11: {Directors: []string{"TVDB Director"}, Writers: []string{"TVDB Writer"}}}
+	records := map[int]sources.EpisodeRecord{11: {Crew: sources.Crew{Directors: []string{"TVDB Director"}, Writers: []string{"TVDB Writer"}}}}
 	tm := listAt[tmdbSite](sources.Episode{Season: 1, Number: 1, Crew: sources.Crew{Directors: []string{"TMDB Director"}}})
 	px := listAt[tvdbSite](sources.Episode{Season: 1, Number: 1, Crew: sources.Crew{Directors: []string{"Plex Director"}, Producers: []string{"Plex Producer"}}})
 	c := pickCrew(ep, []string{"tvdb", "tmdb", "plex"}, records, tm, px)
@@ -426,7 +426,7 @@ func TestCrewPhotosPlexRequests(t *testing.T) {
 func TestCrewPhotosNoCrewListPlexRead(t *testing.T) {
 	px := listAt[tvdbSite](sources.Episode{Season: 1, Number: 1, Crew: sources.Crew{Directors: []string{"Kamegaki Hajime"},
 		Photos: []sources.Person{{Name: "Kamegaki Hajime", Photo: plexKamegaki}}}})
-	noRecords := func([]string) (map[int]sources.Crew, bool) { return nil, false }
+	noRecords := func([]string) (map[int]sources.EpisodeRecord, bool) { return nil, false }
 	for _, c := range []struct {
 		name  string
 		order []string

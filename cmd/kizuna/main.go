@@ -30,6 +30,7 @@ import (
 	"kizuna/internal/anidb"
 	"kizuna/internal/config"
 	"kizuna/internal/fetch"
+	"kizuna/internal/imdb"
 	"kizuna/internal/logfile"
 	"kizuna/internal/mapping"
 	"kizuna/internal/plex"
@@ -158,17 +159,77 @@ func setup(ctx context.Context, cfg config.Config) (p *provider.Provider, tvdb *
 	titles, lists := &anidb.Titles{}, &mapping.Lists{}
 	ad := sources.NewAniDB(f, cfg.DataDir, cfg.AniDBClient, cfg.AniDBClientVer)
 	tvdb = sources.NewTVDB(f, cfg.TVDBKey, cfg.TVDBPin, cfg.TVDBLegacyKey)
+	var scores *imdb.Store // nil: IMDb's scores off
+	if slices.Contains(cfg.ScoreSources, "imdb") {
+		scores = imdb.New(f)
+	}
 	p = provider.New(cfg, titles, ad, lists, provider.Sources{TVDB: tvdb,
 		TMDB: sources.NewTMDB(f, cfg.TMDBKey), MAL: sources.NewMAL(f, cfg.MALClientID), ANN: sources.NewANN(f),
-		Plex: sources.NewPlex(f, cfg.PlexToken)})
+		Plex: sources.NewPlex(f, cfg.PlexToken), IMDb: scores})
+	refreshIMDb := keepIMDb(ctx, scores, lists)
 	load := func() {
 		loadErr(ctx, "AniDB title list", titles.Load(ctx, f))
 		loadErr(ctx, "anime mapping", lists.Load(ctx, f, cfg.DataDir))
+		refreshIMDb() // after the mapping: its IMDb ids are what the index is built for
 	}
 	keepLoaded = func(firstDone func(titles bool)) {
 		keepFresh(ctx, load, func() (bool, []string) { return titles.Ready(), lists.Missing() }, firstDone)
 	}
 	return p, tvdb, keepLoaded
+}
+
+// imdbRetry is how soon keepIMDb tries again when IMDb's files failed and no
+// index exists yet. Once there is one, the mapping's daily reload asks again.
+const imdbRetry = time.Hour
+
+// keepIMDb refreshes IMDb's files and index on a goroutine of its own each
+// time the returned function is called: the mapping calls it after each
+// load, so the files are asked daily and the index follows the mapping's
+// IMDb ids. The function never blocks; a call while a refresh runs makes it
+// run once more. With s nil (IMDb's scores off) a refresh does nothing.
+func keepIMDb(ctx context.Context, s *imdb.Store, lists *mapping.Lists) (refresh func()) {
+	kicks := make(chan struct{}, 1)
+	go imdbLoop(ctx, func() bool { return refreshIMDb(ctx, s, lists) }, kicks) //lint:allow goroutine: lives as long as the process: each refresh recovers on its own, in refreshIMDb, and the loop goes on
+	return func() {
+		select {
+		case kicks <- struct{}{}:
+		default: // one is waiting already
+		}
+	}
+}
+
+// imdbLoop runs refresh once for each kick, and again after imdbRetry when
+// it said it failed with no index (false). It returns when ctx ends.
+func imdbLoop(ctx context.Context, refresh func() (done bool), kicks <-chan struct{}) {
+	var retry <-chan time.Time
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-kicks:
+		case <-retry:
+		}
+		retry = nil
+		if !refresh() && ctx.Err() == nil { // stopping: no retry
+			retry = after(imdbRetry)
+		}
+	}
+}
+
+// refreshIMDb runs one refresh with the mapping's IMDb ids. done is false
+// when it failed with no index to show for it: the caller asks again soon.
+// A panic is logged and ends only this refresh. A mapping not loaded yet
+// gives the custom entries' ids: the next load's refresh builds again.
+func refreshIMDb(ctx context.Context, s *imdb.Store, lists *mapping.Lists) (done bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			fetch.LogPanic("imdb: refresh panicked", r)
+			done = true // the next load tries again; a retry could panic every hour
+		}
+	}()
+	err := s.Refresh(ctx, lists.IMDbIDs())
+	loadErr(ctx, "IMDb files", err)
+	return err == nil || s.Index() != nil
 }
 
 // loadErr logs a list that failed to load, unless Kizuna is stopping (the
@@ -352,6 +413,7 @@ func logReady(cfg config.Config, ln net.Listener, tvdb *sources.TVDB, start time
 		"backgrounds", u(cfg.BackgroundSources), "logos", u(cfg.LogoSources), "art_all", cfg.ArtAllSources, "season_art_fallback", cfg.SeasonArtFallback,
 		"genres", u(cfg.GenreSources), "cast", u(cfg.CastSources), "cast_photos_from_plex", cfg.CastPhotosFromPlex, "studio", u(cfg.StudioSources), "crew", u(cfg.CrewSources),
 		"rating", u(cfg.RatingSources), "rating_country", cfg.RatingCountries, "date", u(cfg.DateSources),
+		"score", u(cfg.ScoreSources),
 		"episode_fill", u(cfg.EpisodeFillSources), "episode_crew", u(cfg.EpisodeCrewSources), "crew_photos_from_plex", cfg.CrewPhotosFromPlex, "episode_titles", u(cfg.EpisodeTitles), "auto_default", cfg.AutoDefault, "cache_min_free_mb", cfg.CacheMinFree>>20, "cache_free_target_mb", max(cfg.CacheFreeTarget, cfg.CacheMinFree)>>20,
 		"match_reports", cfg.MatchReports, "extra_titles", extraTitles)
 }

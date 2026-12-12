@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"time"
 
+	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/report"
 	"kizuna/internal/sources"
@@ -79,9 +81,15 @@ type tvdbBuild struct {
 	tmdbEps    lazy[episodeIndex[tmdbSite]]
 	tmdbListed bool
 	// crew: TheTVDB's crew records of every episode, fetched from start when
-	// tvdb is first in EPISODE_CREW_SOURCES (no f otherwise: they are asked
-	// at crew time, for the episodes with a gap: tvdbCrew).
-	crew lazy[crewRecords]
+	// tvdb is first in EPISODE_CREW_SOURCES, or when IMDb's episodes are
+	// matched (imdbEps): the records name the episodes' IMDb ids. No f
+	// otherwise: they are asked at crew time, for the episodes with a gap
+	// (tvdbCrew).
+	crew lazy[episodeRecords]
+	// imdbEps: the episodes IMDb has for the series' IMDb id, to match
+	// TheTVDB's with (tvdbIMDbScores); none without an index, an id or
+	// episodes, and then IMDb gives the episodes nothing.
+	imdbEps []imdb.Episode
 	// partial: TheTVDB's list came back with parts missing.
 	partial bool
 	// plex: Plex's episode list, at each episode's own TheTVDB spot, read
@@ -111,11 +119,11 @@ func (b *tvdbBuild) tmdbOn() bool {
 	return b.tmdbID > 0 && b.tmdbListed
 }
 
-// crewRecords is TheTVDB.EpisodeCrew's answer: the records by TheTVDB
+// episodeRecords is TheTVDB.EpisodeRecords' answer: the records by TheTVDB
 // episode, and pending: some are still on their way, or their request
 // failed.
-type crewRecords struct {
-	crew    map[int]sources.Crew
+type episodeRecords struct {
+	byID    map[int]sources.EpisodeRecord
 	pending bool
 }
 
@@ -137,8 +145,9 @@ func (b *tvdbBuild) startTMDB(ctx context.Context, p *Provider, tmdbShow func() 
 // start starts what the build needs whatever AniDB answers, once TheTVDB's
 // list is in: Plex's list, when it is read for episode crew (plexCrewRead),
 // and TheTVDB's crew records for every episode, when tvdb is first in
-// EPISODE_CREW_SOURCES. Otherwise the records are asked at crew time, only
-// for the episodes the sources before tvdb left a gap in (tvdbCrew). s has
+// EPISODE_CREW_SOURCES or IMDb's episodes are matched (their IMDb ids are
+// the anchors). Otherwise the records are asked at crew time, only for the
+// episodes the sources before tvdb left a gap in (tvdbCrew). s has
 // the list's episodes already (episodesFromList): their dates set how long
 // the records are kept (lastAired).
 func (b *tvdbBuild) start(ctx context.Context, p *Provider, s *Show) {
@@ -151,7 +160,7 @@ func (b *tvdbBuild) start(ctx context.Context, p *Provider, s *Show) {
 			b.plex.x.start(&b.started)
 		}
 	}
-	if order := p.cfg.EpisodeCrewSources; len(order) == 0 || order[0] != "tvdb" {
+	if order := p.cfg.EpisodeCrewSources; len(b.imdbEps) == 0 && (len(order) == 0 || order[0] != "tvdb") {
 		return
 	}
 	ids := make([]int, 0, len(b.eps))
@@ -161,9 +170,9 @@ func (b *tvdbBuild) start(ctx context.Context, p *Provider, s *Show) {
 		}
 	}
 	last := lastAired(s) // here: the goroutine mustn't read s while the build writes it
-	b.crew.from(missCrewRecords, 1, true, func() (crewRecords, error) {
-		crew, pending := p.tvdb.EpisodeCrew(ctx, ids, last)
-		return crewRecords{crew, pending}, nil
+	b.crew.from(missCrewRecords, 1, true, func() (episodeRecords, error) {
+		records, pending := p.tvdb.EpisodeRecords(ctx, ids, last)
+		return episodeRecords{records, pending}, nil
 	})
 	b.crew.start(&b.started)
 }
@@ -261,9 +270,9 @@ func (p *Provider) tvdbEpisodeTitles(ctx context.Context, s *Show, b *tvdbBuild)
 					"so their episodes got titles from other sources for now. The next build uses them.", Section: report.SectionEpisodes})
 		}
 	}
-	if tmdbOn && slices.Contains(order, "tmdb") {
+	if titled, sc := slices.Contains(order, "tmdb"), p.scoreFor(scoreTMDB); tmdbOn && (titled || sc != noScore) {
 		tm := pairedList[tmdbSite]{b.tmdbEps.get(&b.miss), pr.otherAt}
-		s.eachEpisode(func(ep *Ep) { tm.title(ep, "tmdb", rec != nil) })
+		s.eachEpisode(func(ep *Ep) { tm.give(ep, "tmdb", titled, sc, rec != nil) })
 	}
 	if slices.Contains(order, "anidb") {
 		s.eachEpisode(func(ep *Ep) {
@@ -279,6 +288,18 @@ func (p *Provider) tvdbEpisodeTitles(ctx context.Context, s *Show, b *tvdbBuild)
 	return pr
 }
 
+// tvdbIMDbScores gives a /tvdb show's episodes their IMDb scores. TheTVDB's
+// list is matched with the IMDb series' episodes (b.imdbEps); each episode
+// takes its own spot's result. The anchors are TheTVDB's records (b.crew)
+// and the episodes of Plex's list (plex), when it was read.
+func tvdbIMDbScores(s *Show, b *tvdbBuild, plex pairedList[tvdbSite], today time.Time) {
+	if len(b.imdbEps) == 0 {
+		return
+	}
+	m := newIMDbMatch(b.eps, b.imdbEps, &b.crew, plex.x.eps, &b.miss, today)
+	s.eachEpisode(func(ep *Ep) { m.give(ep, ep.listed.season, ep.listed.number) })
+}
+
 // tvdbPlexTitles adds Plex's episode titles to a /tvdb show, when its list
 // can add something (plexListNeeded: in /tvdb only a title counts; the
 // episodes' other values come only from TheTVDB). It reuses the list start
@@ -292,5 +313,5 @@ func (p *Provider) tvdbPlexTitles(ctx context.Context, s *Show, b *tvdbBuild) {
 	}
 	b.plex.read(&b.miss)
 	record := report.RecorderFrom(ctx) != nil
-	s.eachEpisode(func(ep *Ep) { b.plex.list.title(ep, "plex", record) })
+	s.eachEpisode(func(ep *Ep) { b.plex.list.give(ep, "plex", true, noScore, record) })
 }

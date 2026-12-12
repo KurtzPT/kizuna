@@ -227,7 +227,7 @@ func unlist(t *testing.T, p *Provider, src string) {
 	c := &p.cfg
 	for _, l := range []*[]string{&c.TitleSources, &c.SummarySources, &c.PosterSources, &c.BackgroundSources,
 		&c.LogoSources, &c.EpisodeFillSources, &c.EpisodeCrewSources, &c.EpisodeTitles, &c.GenreSources,
-		&c.CastSources, &c.StudioSources, &c.CrewSources, &c.RatingSources, &c.DateSources} {
+		&c.CastSources, &c.StudioSources, &c.CrewSources, &c.RatingSources, &c.DateSources, &c.ScoreSources} {
 		*l = slices.DeleteFunc(slices.Clone(*l), func(s string) bool { return s == src })
 	}
 	if c.Listed(src) {
@@ -552,7 +552,7 @@ func defaultLists(t testing.TB) {
 		"LOGO_SOURCES", "EPISODE_FILL_SOURCES", "EPISODE_CREW_SOURCES", "EPISODE_TITLES", "GENRE_SOURCES",
 		"CAST_SOURCES", "STUDIO_SOURCES", "CREW_SOURCES", "RATING_SOURCES", "DATE_SOURCES", "RATING_COUNTRY",
 		"ART_ALL_SOURCES", "SEASON_ART_FALLBACK", "PLEX_TOKEN", "MAL_CLIENT_ID", "CAST_PHOTOS_FROM_PLEX",
-		"CREW_PHOTOS_FROM_PLEX"} {
+		"CREW_PHOTOS_FROM_PLEX", "SCORE_SOURCES"} {
 		t.Setenv(name, "") // blank: the default
 	}
 }
@@ -818,7 +818,7 @@ func TestEpisodeListsNeedASeriesID(t *testing.T) {
 	}{{500, true}, {-1, false}, {0, false}} {
 		var e mapping.Entry
 		e.TVDB.ID, e.TMDB.ID = c.id, c.id
-		l := p.episodeLists(context.Background(), e)
+		l := p.episodeLists(context.Background(), e, nil)
 		if l.tvdb.fetches() != c.want || l.tmdb.fetches() != c.want {
 			t.Errorf("series id %d: tvdb, tmdb fetched %v, %v; want %v", c.id, l.tvdb.fetches(), l.tmdb.fetches(), c.want)
 		}

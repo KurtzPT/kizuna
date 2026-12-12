@@ -225,7 +225,7 @@ func TestReadyLineSettings(t *testing.T) {
 		"TITLE_SOURCES": "none", "SUMMARY_SOURCES": "", "POSTER_SOURCES": "mal,tmdb,anidb", "BACKGROUND_SOURCES": "",
 		"LOGO_SOURCES": "plex", "EPISODE_FILL_SOURCES": "", "EPISODE_CREW_SOURCES": "plex,tvdb", "EPISODE_TITLES": "",
 		"GENRE_SOURCES": "", "CAST_SOURCES": "tvdb,plex,ann", "STUDIO_SOURCES": "", "CREW_SOURCES": "", "RATING_SOURCES": "",
-		"DATE_SOURCES": "ann,anidb", "ART_ALL_SOURCES": "true", "SEASON_ART_FALLBACK": "", "CAST_PHOTOS_FROM_PLEX": "true", "CREW_PHOTOS_FROM_PLEX": "",
+		"DATE_SOURCES": "ann,anidb", "SCORE_SOURCES": "imdb,tmdb", "ART_ALL_SOURCES": "true", "SEASON_ART_FALLBACK": "", "CAST_PHOTOS_FROM_PLEX": "true", "CREW_PHOTOS_FROM_PLEX": "",
 		"RATING_COUNTRY": "de,us", "AUTO_DEFAULT": "tvdb", "CACHE_MIN_FREE": "3GB", "CACHE_FREE_TARGET": "2GB", "MATCH_REPORTS": "true",
 	} {
 		t.Setenv(k, v)
@@ -247,7 +247,7 @@ func TestReadyLineSettings(t *testing.T) {
 		"titles=[] summaries=\"[anidb tmdb plex ann]\" posters=\"[tmdb anidb]\" backgrounds=\"[tmdb plex]\" logos=[plex] " +
 		"art_all=true season_art_fallback=true genres=\"[anidb tmdb plex ann]\" cast=\"[plex ann]\" cast_photos_from_plex=true " +
 		"studio=\"[anidb tmdb plex ann]\" crew=\"[anidb tmdb plex ann]\" rating=\"[anidb tmdb plex ann]\" rating_country=\"[DE US]\" " +
-		"date=\"[ann anidb]\" episode_fill=[plex] episode_crew=[plex] crew_photos_from_plex=false " +
+		"date=\"[ann anidb]\" score=\"[imdb tmdb]\" episode_fill=[plex] episode_crew=[plex] crew_photos_from_plex=false " +
 		"episode_titles=\"[anidb tmdb plex]\" auto_default=tvdb cache_min_free_mb=3072 cache_free_target_mb=3072 " +
 		"match_reports=true extra_titles=true\n"
 	if got := logs.String(); got != want {

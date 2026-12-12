@@ -223,7 +223,7 @@ func checkCrew(t *testing.T, name string, s *Show, wants []crewWant) {
 // plex in EPISODE_CREW_SOURCES have none, each field on its own. Its list is
 // read for crew, also with plex in no other list, and a list read only for
 // crew gives no titles and no fill values. Both modes.
-func TestPlexEpisodeCrew(t *testing.T) {
+func TestPlexEpisodeCrewSources(t *testing.T) {
 	wants := map[string][]crewWant{
 		"tvdb-500": {
 			{1, 1, "TVDB Director", "TVDB Writer", "tvdb", "tvdb"},

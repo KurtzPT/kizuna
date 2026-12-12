@@ -16,7 +16,7 @@ import (
 // walked in order, once. TheMovieDb's list is at hand; Plex's list is read
 // for every series Plex can be asked for (plexCrewRead), with the other
 // lists; a TheTVDB v4 list has no crew: it's in one record per episode
-// (TVDB.EpisodeCrew), one request each, asked only for the episodes the
+// (TVDB.EpisodeRecords), one request each, asked only for the episodes the
 // sources before tvdb left a gap in (tvdbCrew; with tvdb first, every one).
 //
 // Each person sent gets a photo (crewPhotos, finishCrew): that of the first
@@ -44,17 +44,17 @@ func (p *Provider) plexCrewRead(tvdb int) bool {
 // a gap: tvdbCrew), TheMovieDb's list (tm) and Plex's (px, read here for crew
 // when its read for titles or fill values didn't happen: plexCrewRead).
 // TheTVDB's records still being fetched, or a record's request that failed
-// (TVDB.EpisodeCrew's pending), and Plex's list failing are recorded in m,
+// (TVDB.EpisodeRecords's pending), and Plex's list failing are recorded in m,
 // the episodes' ledger.
-func (p *Provider) episodeCrew(ctx context.Context, s *Show, tm pairedList[tmdbSite], px *plexEpisodes, records *lazy[crewRecords],
+func (p *Provider) episodeCrew(ctx context.Context, s *Show, tm pairedList[tmdbSite], px *plexEpisodes, records *lazy[episodeRecords],
 	cp *crewPhotos, m *misses) {
 	if px.crew {
 		px.read(m)
 	}
-	crew, pending := p.walkCrew(cp, tm, px.list, func(prior []string) (map[int]sources.Crew, bool) {
+	crew, pending := p.walkCrew(cp, tm, px.list, func(prior []string) (map[int]sources.EpisodeRecord, bool) {
 		if records != nil && records.fetches() {
 			r := records.get(m)
-			return r.crew, r.pending
+			return r.byID, r.pending
 		}
 		return p.tvdbCrew(ctx, s, prior, cp, tm, px.list)
 	})
@@ -68,9 +68,9 @@ func (p *Provider) episodeCrew(ctx context.Context, s *Show, tm pairedList[tmdbS
 // cp as it reaches it (Plex's first, with CREW_PHOTOS_FROM_PLEX: they count
 // in TheTVDB's gap test then). records gives TheTVDB's crew records, once
 // the photos of the sources before tvdb (prior) are in cp; pending: some are
-// still on their way, or their request failed (TVDB.EpisodeCrew).
+// still on their way, or their request failed (TVDB.EpisodeRecords).
 func (p *Provider) walkCrew(cp *crewPhotos, tm pairedList[tmdbSite], px pairedList[tvdbSite],
-	records func(prior []string) (map[int]sources.Crew, bool)) (crew map[int]sources.Crew, pending bool) {
+	records func(prior []string) (map[int]sources.EpisodeRecord, bool)) (crew map[int]sources.EpisodeRecord, pending bool) {
 	order := p.cfg.EpisodeCrewSources
 	if p.cfg.CrewPhotosFromPlex && len(order) > 0 { // no crew list: no crew to put a photo on
 		cp.addList(srcPlex, px.x.eps)
@@ -80,7 +80,7 @@ func (p *Provider) walkCrew(cp *crewPhotos, tm pairedList[tmdbSite], px pairedLi
 		case "tvdb":
 			crew, pending = records(order[:i])
 			for _, c := range crew {
-				cp.add(srcTVDB, c.Photos)
+				cp.add(srcTVDB, c.Crew.Photos)
 			}
 		case "tmdb":
 			cp.addList(srcTMDB, tm.x.eps)
@@ -98,8 +98,8 @@ func (p *Provider) walkCrew(cp *crewPhotos, tm pairedList[tmdbSite], px pairedLi
 // listed before tvdb; tm and px their lists, cp their photos): lacksCrew.
 // A record is a request per episode: none is asked for an episode those
 // filled. With tvdb first, every paired episode is asked for. pending: some
-// are still on their way, or their request failed (TVDB.EpisodeCrew).
-func (p *Provider) tvdbCrew(ctx context.Context, s *Show, prior []string, cp *crewPhotos, tm pairedList[tmdbSite], px pairedList[tvdbSite]) (crew map[int]sources.Crew, pending bool) {
+// are still on their way, or their request failed (TVDB.EpisodeRecords).
+func (p *Provider) tvdbCrew(ctx context.Context, s *Show, prior []string, cp *crewPhotos, tm pairedList[tmdbSite], px pairedList[tvdbSite]) (crew map[int]sources.EpisodeRecord, pending bool) {
 	var ids []int
 	plexPhotos := p.cfg.CrewPhotosFromPlex
 	s.eachEpisode(func(ep *Ep) {
@@ -107,12 +107,12 @@ func (p *Provider) tvdbCrew(ctx context.Context, s *Show, prior []string, cp *cr
 			ids = append(ids, ep.tvdbEp)
 		}
 	})
-	return p.tvdb.EpisodeCrew(ctx, ids, lastAired(s)) // no ids: no request
+	return p.tvdb.EpisodeRecords(ctx, ids, lastAired(s)) // no ids: no request
 }
 
 // lastAired is the air date of s's latest episode (zero: none has a date),
 // read as the last day a partial date can mean. TheTVDB keeps the crew
-// records of a series finished long ago longer (TVDB.EpisodeCrew). The
+// records of a series finished long ago longer (TVDB.EpisodeRecords). The
 // show's own dates are in hand in both modes: no request, and in /anidb they
 // are the entry's episodes' (AniDB's, else the filled ones), the episodes
 // its records are asked for.
@@ -153,7 +153,7 @@ func lacksCrew(ep *Ep, order []string, cp *crewPhotos, plexPhotos bool, tm paire
 // read). TheTVDB's list's crew is taken off the episodes as TheTVDB's
 // value, so it is dropped when tvdb isn't listed. Called once per build,
 // last: a second call would take what the first one set for TheTVDB's.
-func applyCrew(s *Show, order []string, crew map[int]sources.Crew, tm pairedList[tmdbSite], px pairedList[tvdbSite]) {
+func applyCrew(s *Show, order []string, crew map[int]sources.EpisodeRecord, tm pairedList[tmdbSite], px pairedList[tvdbSite]) {
 	s.eachEpisode(func(ep *Ep) {
 		c := pickCrew(ep, order, crew, tm, px)
 		ep.Directors, ep.Writers, ep.Producers = c.directors, c.writers, c.producers
@@ -185,7 +185,7 @@ func (c *crewPick) take(d, w, pr []string, code srcCode) {
 // are its record in crew, else what its list gave (still on ep: pickCrew
 // reads it, applyCrew replaces it); TheMovieDb's and Plex's are their lists'
 // episodes at ep's spots.
-func pickCrew(ep *Ep, order []string, crew map[int]sources.Crew, tm pairedList[tmdbSite], px pairedList[tvdbSite]) crewPick {
+func pickCrew(ep *Ep, order []string, crew map[int]sources.EpisodeRecord, tm pairedList[tmdbSite], px pairedList[tvdbSite]) crewPick {
 	var c crewPick
 	for _, o := range order {
 		if len(c.directors) > 0 && len(c.writers) > 0 && len(c.producers) > 0 {
@@ -194,7 +194,7 @@ func pickCrew(ep *Ep, order []string, crew map[int]sources.Crew, tm pairedList[t
 		switch o {
 		case "tvdb":
 			if r, ok := crew[ep.tvdbEp]; ok && ep.tvdbEp > 0 {
-				c.take(r.Directors, r.Writers, r.Producers, srcTVDB)
+				c.take(r.Crew.Directors, r.Crew.Writers, r.Crew.Producers, srcTVDB)
 			} else {
 				c.take(ep.Directors, ep.Writers, ep.Producers, srcTVDB)
 			}

@@ -13,6 +13,7 @@ import (
 
 	"kizuna/internal/config"
 	"kizuna/internal/fetch"
+	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/report"
 	"kizuna/internal/sources"
@@ -34,6 +35,9 @@ type showSources struct {
 	// on TheMovieDb (both true in /tvdb mode, tmdb for a movie). A site's
 	// series-level data is only used when it is there.
 	first firstEntry
+	// imdb: IMDb's index, read once per build (Provider.imdbIndex); nil = no
+	// IMDb score.
+	imdb *imdb.Index
 
 	tvdbText, tmdbText lazy[text]
 	// tvdbSeason, tmdbSeason: the summary of the season a later entry sits
@@ -91,7 +95,11 @@ type showSources struct {
 	earlyWG group
 }
 
-type text struct{ title, summary string }
+// text: a source's title and summary, and for TheMovieDb its score too.
+type text struct {
+	title, summary string
+	score          float64
+}
 
 // firstEntry: whether a show is the first AniDB entry of its series on each
 // site (mapping.Lists.StartsShow).
@@ -111,11 +119,11 @@ func (p *Provider) newSources(ctx context.Context, aid int, entry mapping.Entry,
 	ss.tmdbDetails.from(missTMDBDetails, tmdb, p.tmdb.Enabled(), func() (sources.Details, error) { return p.tmdb.Details(ctx, tmdb, movie) })
 	ss.tvdbText.from(missTVDBText, tvdb, p.tvdb.Enabled(), func() (text, error) {
 		n, o, err := p.tvdb.Overview(ctx, tvdb)
-		return text{n, o}, err
+		return text{title: n, summary: o}, err
 	})
 	ss.tmdbText.from(missTMDBText, tmdb, p.tmdb.Enabled(), func() (text, error) {
-		n, o, err := p.tmdb.Text(ctx, tmdb, movie)
-		return text{n, o}, err
+		n, o, score, err := p.tmdb.Text(ctx, tmdb, movie)
+		return text{n, o, score}, err
 	})
 	ss.seasonSummaries(ctx, entry)
 	ss.tvdbArt.from(missTVDBArt, tvdb, p.tvdb.Enabled(), func() (sources.Art, error) { return p.tvdb.Art(ctx, tvdb) })
@@ -505,6 +513,12 @@ func (ss *showSources) fill(s *Show) {
 		}
 	}
 
+	ss.fillScores(s)
+	if debug {
+		note("score", strings.Join(s.scores.sources(), ","))
+	}
+	ss.recordScores(s.scores)
+
 	art, by := ss.pickArt(ss.show, "", debug || ss.rec != nil)
 	s.Art = art
 	if ss.rec != nil {
@@ -607,6 +621,12 @@ func (ss *showSources) siteFields(w *warmSet) {
 				_, l := f.of(ss, src, ahead)
 				w.add(l) // the details' fields share one: added once
 			}
+		}
+	}
+	for src := range scoreSourceCount {
+		if ss.p.scoreWanted(src) {
+			_, l := ss.score(src, ahead)
+			w.add(l)
 		}
 	}
 }

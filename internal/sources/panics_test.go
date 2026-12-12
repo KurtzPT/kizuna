@@ -124,14 +124,14 @@ func TestTVDBCrewWorkerPanicRaisedOnCaller(t *testing.T) {
 	}
 	tv, n := newTVDBTest(t, answers, "v4key", "", "")
 	tv.f.ThrottleAll(0)
-	p := raised(t, func() { _, _ = tv.EpisodeCrew(panicsOn("episodes/"), ids, time.Time{}) })
+	p := raised(t, func() { _, _ = tv.EpisodeRecords(panicsOn("episodes/"), ids, time.Time{}) })
 	checkRaised(t, p, "crewJob")
 	if c := n.count(v4 + "/episodes/" + strconv.Itoa(len(ids)) + "/extended"); c != 1 {
 		t.Errorf("the last record asked %d times, want 1: every record is taken", c)
 	}
 	tv.WaitIdle()
 	// Nothing was left queued or held: the records are read from the cache.
-	crew, pending := tv.EpisodeCrew(context.Background(), ids, time.Time{})
+	crew, pending := tv.EpisodeRecords(context.Background(), ids, time.Time{})
 	if len(crew) != len(ids) || pending {
 		t.Errorf("next call: %d records, pending %v; want all %d", len(crew), pending, len(ids))
 	}

@@ -85,6 +85,7 @@ field allows. The first that has a value wins; `none` turns the field off ([more
 | `DATE_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | First aired or release date |
 | `RATING_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | Content rating. AniDB only marks 18+, as `X`; MAL uses US ratings |
 | `RATING_COUNTRY` | `US` | Rating country order, e.g. `DE` or `GB,US`. Non-US ratings are written the Plex way: `de/12` |
+| `SCORE_SOURCES` | `tmdb,imdb` | The audience score Plex shows on shows and episodes, out of 10 (not the content rating: that is `RATING_SOURCES`). Unlike the other lists here it is a set, not an order: every listed source that has a score sends it, so the default shows both on the details page. Plex's lists show no score for shows from a custom provider such as Kizuna. `tmdb` is TheMovieDb's. `imdb` is IMDb's own score for the show and for every episode it rates, with no key or token needed ([details](#imdb-scores)). `none` turns it off |
 | `POSTER_SOURCES` | `tvdb,tmdb,anidb,mal,plex,ann` | Posters |
 | `BACKGROUND_SOURCES` | `tvdb,tmdb,plex` | Backgrounds |
 | `LOGO_SOURCES` | `tvdb,tmdb,plex` | Clear logos |
@@ -94,6 +95,19 @@ field allows. The first that has a value wins; `none` turns the field off ([more
 | `EPISODE_FILL_SOURCES` | `tvdb,plex` | `/anidb` only: episode thumbnails, plus the summaries, dates and runtimes AniDB lacks. `tvdb`, `plex` or `none` |
 | `EPISODE_CREW_SOURCES` | `tvdb,tmdb,plex` | [Episode directors, writers and producers](#episode-directors-and-writers), with their photos. `tvdb`, `tmdb`, `plex` or `none` |
 | `CREW_PHOTOS_FROM_PLEX` | `false` | `true`: an episode's directors, writers and producers get Plex's photo of them first, when Plex has one; a person Plex has no photo of gets one from `EPISODE_CREW_SOURCES`. The people themselves still come from `EPISODE_CREW_SOURCES`. Needs `PLEX_TOKEN`, and does nothing with `EPISODE_CREW_SOURCES=none`. Shows already in Plex get the new photos when you refresh their metadata |
+
+#### IMDb scores
+
+`imdb` reads IMDb's own data files: about 65 MB the first time and on a day IMDb's files changed. A show gets
+IMDb's score of the show. An episode gets IMDb's score of the same episode, and none where the two lists can't be
+matched safely. On a new install the scores come once the first download ends: a show Plex added before then has no
+IMDb score until you refresh its metadata.
+
+> [!NOTE]
+> With `tvdb` first in `EPISODE_CREW_SOURCES` (the default) nothing more is needed. Otherwise a long show's episodes
+> take a while to get their IMDb scores the first time.
+
+Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
 ### 🎵 Opening and ending titles
 
@@ -172,6 +186,7 @@ its key is skipped.
 | Episode thumbnails, `/anidb` | | ⭐ | | | ✅ | |
 | Episode directors, writers | | ⭐ | ✅ | | ✅ | |
 | Episode producers | | ⭐¹ | | | ✅ | |
+| Audience score, show and episodes: every listed source sends its own; IMDb's comes from IMDb | | | ✅ | | | |
 
 <sub>⭐ first by default &nbsp;·&nbsp; ✅ can be used &nbsp;·&nbsp; with a legacy TheTVDB key: ¹ none, ² US rating
 only, ³ backgrounds only, no logos; no season summaries or season backgrounds, and episodes get the series'
@@ -188,8 +203,8 @@ data only goes to the entry that starts the series; the other entries take the n
 
 | `/anidb` show | TheTVDB / TheMovieDb give its… |
 |---|---|
-| **First entry**: *Shingeki no Kyojin* | title, summary, genres, cast, crew, studio, rating, date |
-| **Later entry**: *Shingeki no Kyojin Season 2* | summary only: that of its season, when the [id mapping](README.md#-id-mapping) gives one |
+| **First entry**: *Shingeki no Kyojin* | title, summary, genres, cast, crew, studio, rating, date, audience score |
+| **Later entry**: *Shingeki no Kyojin Season 2* | summary only: that of its season, when the [id mapping](README.md#-id-mapping) gives one. No show score (IMDb's only when IMDb lists that season as a title of its own), but its episodes keep theirs |
 | **Movie or OVA** among the series' specials | nothing from TheTVDB; TheMovieDb's movie data when it has the movie |
 
 Which entry starts a series follows the mapping, per site: [the rule](MAPPING.md#-how-episodes-are-paired).

@@ -139,6 +139,10 @@ const count = (text, re) => (text.match(re) || []).length;
   // An episode's producers, with their source; the episodes' crew photo count.
   const producers = page.run(`episodeDetail({s: 1, e: 1, title: "T", producers: ["PRODUCER-ONE", "<b>x"], src: {producers: "plex"}})`);
   check(/Producers.*PRODUCER-ONE, &lt;b&gt;x/s.test(producers) && producers.includes('data-s="plex"'), "show, opened: an episode's producers and their source");
+  // An episode's IMDb score and how it was found, escaped; none without it.
+  const imdbRow = page.run(`episodeDetail({s: 1, e: 1, title: "T", imdb: "7.5: anchor (TheTVDB) <b>x"})`);
+  check(/IMDb score.*7\.5: anchor \(TheTVDB\) &lt;b&gt;x/s.test(imdbRow), "show, opened: an episode's IMDb score and how it was found");
+  check(!page.run(`episodeDetail({s: 1, e: 1, title: "T"})`).includes("IMDb score"), "show, opened: no IMDb row without one");
   const counted = page.run(`renderEpisodes({episodes: [{s: 1, e: 1}], crewPhotos: "crew photos: 1 of 2 (plex 1)"}, true)`);
   check(counted.includes("Crew photos: 1 of 2 (plex 1)"), "show: the episodes' crew photo count");
   check(!page.run(`renderEpisodes({episodes: [{s: 1, e: 1}]}, true)`).includes("rew photos"), "show: a crew photo count without crew");
@@ -457,6 +461,40 @@ const count = (text, re) => (text.match(re) || []).length;
     check(count(list, /class="ep-n"/g) === odd.length + 1, `odd keys: ${count(list, /class="ep-n"/g)} episode rows, want ${odd.length + 1} (an odd season's rows are drawn)`);
     checkEscaped("odd keys", html + (arts || []).join("") + sent);
   }
+}
+
+// ---- a field whose sources are a set (the Score row) ------------------------
+// SCORE_SOURCES is a set: every listed source that has a score gives it, so
+// the row shows no ranks and no "first in the order", names its own reason,
+// takes no part in placing the columns (IMDb's only column goes last, not
+// between the sources of the other rows) and leads to the item's Rating.
+{
+  const d = JSON.parse(JSON.stringify(fixture("show"))), b = d.builds[0];
+  const row = (name, order, offered, used, more = {}) => ({name, order, asked: order, offered, used, ...more});
+  b.item.Rating = [{image: "themoviedb://image.rating", type: "audience", value: 7.7}];
+  b.fields = [
+    row("Title", ["anidb", "tvdb", "tmdb", "plex"], {anidb: "T"}, ["anidb"]),
+    row("Summary", ["tvdb", "tmdb", "plex"], {tvdb: "S"}, ["tvdb"]),
+    row("Posters", ["tvdb", "tmdb"], {tvdb: "2 posters", tmdb: "1 poster"}, ["tvdb", "tmdb"]),
+    row("Score", ["tmdb", "imdb"], {tmdb: "7.7", imdb: "6.9"}, ["tmdb", "imdb"], {set: true}),
+  ];
+  const page = load("show", d), fields = () => page.run("renderFields(DATA.show.builds[0])");
+  const rows = html => Object.fromEntries([...html.matchAll(/<tr class="[^"]*"><td class="f">([^<]*)<\/td>(.*?)<\/tr>/gs)].map(m => [m[1], m[2]]));
+  const heads = html => [...html.matchAll(/<th class="srcc"[^>]*>([^<]*)<\/th>/g)].map(m => m[1]).join(" ");
+  let html = fields(), r = rows(html);
+  check(heads(html) === "AniDB TVDB TMDB Plex IMDb", `set: the columns are ${heads(html)}, want IMDb's last`);
+  check(!/class="rk"/.test(r.Score) && /class="rk"/.test(r.Title), "set: the Score row has no rank badges, the others do");
+  check(r.Score.includes("Every listed source that had a value") && !/First in the order|ART_ALL_SOURCES/.test(r.Score), "set: the Score row's reason is the set's");
+  check(r.Posters.includes("ART_ALL_SOURCES") && r.Title.includes("First in the order"), "set: the other rows keep their reasons");
+  check(count(r.Score, /data-goto="item:Rating"/g) === 2, "set: the used scores lead to the item's Rating");
+  page.run(`DATA.show.builds[0].fields[3].used = ["imdb"]`);
+  r = rows(fields());
+  check(r.Score.includes("Every listed source that had a value") && !r.Score.includes("had none"), "set: one source's score has the set's reason too");
+  page.run(`DATA.show.builds[0].fields[3].used = []`);
+  check(rows(fields()).Score.includes("No source had a value"), "set: no score says no source had a value");
+  page.run(`DATA.show.builds[0].fields = [DATA.show.builds[0].fields[3]]`);
+  html = fields();
+  check(heads(html) === "TMDB IMDb" && !/class="rk"/.test(html), "set: a page of the Score row alone lists its columns in its order");
 }
 
 // ---- the page file ----------------------------------------------------------

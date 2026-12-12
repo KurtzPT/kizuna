@@ -24,6 +24,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -376,6 +377,12 @@ func (l *Lists) FirstAID(tvdb int) int { return l.get().firstAID("tvdb", tvdb) }
 // on a site ("tvdb" or "tmdb"), picked like FirstAID by the entry's
 // placement there.
 func (l *Lists) StartsShow(site string, aid int) bool { return l.get().startsShow(site, aid) }
+
+// IMDbIDs returns every IMDb id the merged mapping has (sorted, no repeats):
+// what the IMDb index is built for. A new slice each call.
+func (l *Lists) IMDbIDs() []string {
+	return slices.Sorted(maps.Keys(l.get().byIMDB))
+}
 
 // AIDFor returns the AniDB id for another site's id (source: tvdb, tmdb,
 // tmdbmovie, imdb, mal, anilist, kitsu, ann; "tmdb" means a TMDB TV show,

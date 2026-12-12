@@ -722,7 +722,7 @@ function renderMapping(b) {
 // A field's value as the sources gave it is one line of text, made by Kizuna.
 // The long ones get a summary: a count first, then the first names.
 const FIELD_ITEM = {__proto__: null, Title: "title", Summary: "summary", Genres: "Genre", Cast: "Role", Studio: "studio", Crew: "Director",
-  "Content rating": "contentRating", "First aired": "originallyAvailableAt", Posters: "Image", Backgrounds: "Image", Logos: "Image"};
+  "Content rating": "contentRating", "First aired": "originallyAvailableAt", Posters: "Image", Backgrounds: "Image", Logos: "Image", Score: "Rating"};
 function fieldValue(fname, v) {
   v = String(v ?? "");
   const more = (names, n) => names.length ? esc(names[0]) + (n > 1 ? ` and ${n - 1} more` : "") : "";
@@ -761,7 +761,9 @@ function renderFields(b) {
   // A season's art fields repeat the show's: folded until asked for.
   const extra = f => /^(Specials|Season \d+) /.test(f.name);
   // Columns by each source's usual place in the show's own fields, so the small numbers read left to right in most rows.
-  const shown = fields.filter(f => !extra(f)).length ? fields.filter(f => !extra(f)) : fields;
+  // A set's order means nothing: it doesn't place a column.
+  const ranked = fields.filter(f => !extra(f) && !f.set);
+  const shown = ranked.length ? ranked : fields;
   const place = c => { const r = shown.filter(f => f.order.includes(c)).map(f => f.order.indexOf(c)); return r.length ? r.reduce((x, y) => x + y, 0) / r.length : Infinity; };
   cols.sort((x, y) => place(x) - place(y));
   const head = `<tr><th>Field</th>${cols.map(c => `<th class="srcc" data-s="${esc(sk(c))}">${esc(name(c))}</th>`).join("")}<th>Why</th></tr>`;
@@ -772,7 +774,7 @@ function renderFields(b) {
       if (!f.order.includes(c)) return `<td class="off"></td>`;
       const rank = f.order.indexOf(c) + 1;
       const lb = `<span class="lb th" data-s="${esc(sk(c))}">${esc(name(c))}</span>`;
-      const rk = `<span class="rk" title="${esc(name(c))} is number ${rank} in this field's order">${rank}</span>`;
+      const rk = f.set ? "" : `<span class="rk" title="${esc(name(c))} is number ${rank} in this field's order">${rank}</span>`;
       // offered is an object from the data: only its own keys are values.
       const v = Object.hasOwn(off, c) ? off[c] : undefined;
       if (used.includes(c)) return `<td class="used" data-s="${esc(sk(c))}">${lb}${rk}${go ? `<a class="cv goto" href="#s-output" data-goto="${esc(go.to)}" title="${esc(go.label)}">${fieldValue(f.name, v)}</a>` : `<span class="cv">${fieldValue(f.name, v)}</span>`}</td>`;
@@ -781,7 +783,8 @@ function renderFields(b) {
       return `<td class="offer">${lb}${rk}<span class="cv">${fieldValue(f.name, v)}</span></td>`;
     }).join("");
     let why = "No source had a value";
-    if (used.length > 1) why = "Every listed source's images (ART_ALL_SOURCES)";
+    if (f.set && used.length) why = "Every listed source that had a value";
+    else if (used.length > 1) why = "Every listed source's images (ART_ALL_SOURCES)";
     else if (used.length && used[0] === f.order[0]) why = "First in the order";
     else if (used.length) why = `${f.order.slice(0, f.order.indexOf(used[0])).map(name).join(", ")} had none`;
     return `<tr class="${extra(f) ? "extra" : ""}"><td class="f">${esc(f.name)}</td>${cells}<td class="why dim">${esc(why)}</td></tr>`;
@@ -859,6 +862,7 @@ function episodeDetail(e) {
   if ((e.directors || []).length) rows.push(["Directors", src("directors"), esc(e.directors.join(", "))]);
   if ((e.writers || []).length) rows.push(["Writers", src("writers"), esc(e.writers.join(", "))]);
   if ((e.producers || []).length) rows.push(["Producers", src("producers"), esc(e.producers.join(", "))]);
+  if (e.imdb) rows.push(["IMDb score", false, esc(e.imdb)]);
   if (e.thumb) rows.push(["Thumbnail", src("thumb"), link(e.thumb), "mono"]);
   if ((e.guids || []).length) rows.push(["GUIDs", false, esc(e.guids.join("\n")), "mono"]);
   titles.forEach(([s, t], n) => rows.push([n ? "" : "Titles offered", s, esc(t) + (s === e.from ? '<span class="sentword">sent</span>' : "")]));

@@ -37,7 +37,7 @@ type TVDB struct {
 	loginErr   error
 	loginRetry time.Time
 
-	// Episode crew records (EpisodeCrew): fetched in the background, and
+	// Episode records (EpisodeRecords): fetched in the background, and
 	// failed ones not asked again until their time.
 	crewMu     sync.Mutex
 	crewQueued map[int]bool
