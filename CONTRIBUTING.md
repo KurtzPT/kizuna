@@ -138,6 +138,7 @@ internal/config                 settings: environment variables and the settings
 internal/fetch                  HTTP, disk cache, throttling, free-space cleanup (all sources)
 internal/logfile                daily log file, old days deleted
 internal/anidb                  offline AniDB title list: search and title-language picking
+internal/imdb                   IMDb's daily files: download, index, episode matching (`imdb` in SCORE_SOURCES)
 internal/mapping                AniDB ⇄ TVDB/TMDB/IMDb/MAL/AniList/Kitsu/ANN ids (Anime-Lists, Fribb)
 internal/sources                AniDB HTTP API (fair use), TheTVDB v4 + v3, TheMovieDb, MAL, ANN, Plex's metadata service
 internal/provider               modes, matching, show model, Plex JSON, HTTP routes
