@@ -13,6 +13,7 @@ import (
 
 	"kizuna/internal/config"
 	"kizuna/internal/fetch"
+	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/report"
 	"kizuna/internal/sources"
@@ -34,6 +35,9 @@ type showSources struct {
 	// on TheMovieDb (both true in /tvdb mode, tmdb for a movie). A site's
 	// series-level data is only used when it is there.
 	first firstEntry
+	// imdb: IMDb's index, read once per build (Provider.imdbIndex); nil = no
+	// IMDb score.
+	imdb *imdb.Index
 
 	tvdbText, tmdbText lazy[text]
 	// tvdbSeason, tmdbSeason: the summary of the season a later entry sits

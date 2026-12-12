@@ -496,17 +496,9 @@ func (c *Client) do(r Request, t *ticket) (data []byte, status int, waited time.
 	switch {
 	case r.Key == "":
 	case !r.Revalidate:
-		c.store(r.Key, data)
+		_ = c.store(r.Key, data)
 	default:
-		// The old ETag goes first: it must never be paired with other bytes,
-		// or a 304 would vouch for the wrong copy. No new ETag (or a failed
-		// write) just means a full download next time.
-		_ = os.Remove(c.etagPath(r.Key))
-		if c.store(r.Key, data) {
-			if tag := resp.Header.Get("ETag"); tag != "" {
-				_ = WriteFile(c.etagPath(r.Key), []byte(tag))
-			}
-		}
+		_ = c.replace(r.Key, resp.Header.Get("ETag"), func() error { return c.store(r.Key, data) })
 	}
 	if r.Key != "" && r.NotFoundTTL > 0 {
 		// The source has it now. Also when the copy couldn't be written:
@@ -559,12 +551,28 @@ func (c *Client) enqueue(r Request) *ticket {
 	return nil
 }
 
-func (c *Client) store(key string, data []byte) bool {
-	if err := WriteFile(c.path(key), data); err != nil {
+func (c *Client) store(key string, data []byte) error {
+	err := WriteFile(c.path(key), data)
+	if err != nil {
 		slog.Warn("cache write failed", "key", key, "err", err)
-		return false
 	}
-	return true
+	return err
+}
+
+// replace has put replace key's file, and keeps the file's ETag paired with
+// its bytes: the old ETag goes first, so a 304 never vouches for other
+// bytes, and the new one (etag) is written only once put has replaced the
+// file. No new ETag, or a failed write of it, just means a full download
+// next time.
+func (c *Client) replace(key, etag string, put func() error) error {
+	_ = os.Remove(c.etagPath(key))
+	if err := put(); err != nil {
+		return err
+	}
+	if etag != "" {
+		_ = WriteFile(c.etagPath(key), []byte(etag))
+	}
+	return nil
 }
 
 // Rename moves from to to, replacing a file there, the way WriteFile does:
@@ -605,12 +613,7 @@ func WriteFile(path string, data []byte) error {
 	}
 	_, err = f.Write(data)
 	if err == nil {
-		if noSync.Load() {
-			skippedSyncs.Add(1)
-		} else {
-			fileSyncs.Add(1)
-			err = f.Sync() // on disk before the rename makes it the file
-		}
+		err = syncFile(f) // on disk before the rename makes it the file
 	}
 	if cerr := f.Close(); err == nil {
 		err = cerr
@@ -622,6 +625,17 @@ func WriteFile(path string, data []byte) error {
 		_ = os.Remove(tmp)
 	}
 	return err
+}
+
+// syncFile syncs f, a temporary file about to be renamed over a cached one,
+// and counts it (fileSyncs, skippedSyncs).
+func syncFile(f *os.File) error {
+	if noSync.Load() {
+		skippedSyncs.Add(1)
+		return nil
+	}
+	fileSyncs.Add(1)
+	return f.Sync()
 }
 
 // touch marks a cached file as fresh again (a 304 answer: the source says

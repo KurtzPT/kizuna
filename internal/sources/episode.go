@@ -42,7 +42,7 @@ type Crew struct {
 	Photos                        []Person
 	// IMDb: the episode's IMDb id ("tt…") where the source gives one: a
 	// TheTVDB record's remoteIds, a Plex episode's Guid. An anchor for the
-	// IMDb scores. It rides here because the records are read as Crew.
+	// IMDb scores.
 	IMDb string
 }
 

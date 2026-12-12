@@ -21,9 +21,10 @@ const tmpInUse = 5 * time.Minute
 // drops below minFree bytes, the oldest cached files are deleted until target
 // bytes are free again (or the cache is empty). Files that are cheap to
 // download again go first; AniDB anime entries, which cost one of the 200
-// daily API calls each, only when that is not enough. The title dump and
-// the mapping lists and IMDb's two files are never deleted (they are refreshed daily anyway and
-// matching needs them). minFree = 0 turns it off. Runs until ctx is done.
+// daily API calls each, only when that is not enough. The title dump, the
+// mapping lists and IMDb's two files are never deleted: they are refreshed
+// daily anyway, and matching and the IMDb index are built from them.
+// minFree = 0 turns it off. Runs until ctx is done.
 func (c *Client) KeepFree(ctx context.Context, minFree, target uint64) {
 	if minFree == 0 {
 		return
@@ -62,8 +63,8 @@ func (c *Client) keepFree(minFree, target uint64) {
 	slog.Info("cache: disk low on space; removed the oldest cache files", attrs...)
 }
 
-// keep: cache files prune never deletes. Their .etag files may go: that only
-// means one full download instead of a revalidation.
+// keep: cache files prune never deletes (Kept). Their .etag files may go:
+// that only means one full download instead of a revalidation.
 var keep = map[string]bool{
 	"anidb/animetitles.xml":              true,
 	"mapping/anime-list-master.xml":      true,
@@ -71,6 +72,10 @@ var keep = map[string]bool{
 	"imdb/title.ratings.tsv.gz":          true,
 	"imdb/title.episode.tsv.gz":          true,
 }
+
+// Kept reports whether the cache cleanup never deletes key: the packages
+// that own such a file test that it is on the list.
+func Kept(key string) bool { return keep[key] }
 
 type cacheFile struct {
 	path string

@@ -15,8 +15,8 @@ import (
 	"kizuna/internal/fetch"
 )
 
-// The cache keys of IMDb's two files (both on fetch's keep list) and where
-// they come from.
+// The cache keys of IMDb's two files (both on fetch's keep list, which a
+// test here checks) and where they come from.
 const (
 	ratingsKey  = "imdb/title.ratings.tsv.gz"
 	episodesKey = "imdb/title.episode.tsv.gz"
@@ -24,89 +24,118 @@ const (
 	episodesURL = "https://datasets.imdbws.com/title.episode.tsv.gz"
 )
 
-// stamp identifies the bytes of a file on disk.
-type stamp struct{ size, at int64 }
-
-// Store owns IMDb's two files on disk and the index built from them.
+// Store owns IMDb's two files on disk and the index built from them. A nil
+// Store is IMDb's scores off (SCORE_SOURCES doesn't list imdb): it is ready,
+// has no index and refreshes nothing.
 type Store struct {
-	f       *fetch.Client
-	enabled bool
-	cur     atomic.Pointer[Index]
+	f     *fetch.Client
+	cur   atomic.Pointer[Index]
+	ready chan struct{} // closed by the first Refresh, once it built from disk or had nothing to build from
 
 	mu      sync.Mutex // one Refresh at a time; guards what follows
-	wanted  []string   // sorted: what cur was built for
-	ratings stamp      // and from
-	episode stamp
-	dirty   bool // a file was downloaded since the last build
+	started bool       // the first Refresh's build from disk is done
+	wanted  []string   // what cur was built for
+	changed bool       // a download replaced a file since cur was built
 }
 
-// New returns a Store. enabled: SCORE_SOURCES lists imdb; without it the
-// store downloads and builds nothing.
-func New(f *fetch.Client, enabled bool) *Store { return &Store{f: f, enabled: enabled} }
+// New returns a Store that keeps its files in f's cache.
+func New(f *fetch.Client) *Store { return &Store{f: f, ready: make(chan struct{})} }
+
+// StoreOf returns a Store that serves x, ready, and is never refreshed: for
+// tests that need an index and no files.
+func StoreOf(x *Index) *Store {
+	s := &Store{ready: closed}
+	s.cur.Store(x)
+	return s
+}
+
+var closed = func() chan struct{} {
+	c := make(chan struct{})
+	close(c)
+	return c
+}()
+
+// Ready is closed once the first Refresh has built the index from the files
+// already on disk, or found a file missing (a new install: no index until
+// the first download ends), or failed to build. It never waits for a
+// download: show builds wait for it, and IMDb may be slow or stalled.
+func (s *Store) Ready() <-chan struct{} {
+	if s == nil {
+		return closed
+	}
+	return s.ready
+}
 
 // Index returns the current index; nil before the first one exists.
-func (s *Store) Index() *Index { return s.cur.Load() }
+func (s *Store) Index() *Index {
+	if s == nil {
+		return nil
+	}
+	return s.cur.Load()
+}
 
-// SetForTest hands the store an index, as if built from files.
-func (s *Store) SetForTest(x *Index) { s.cur.Store(x) }
-
-// Refresh downloads each file when IMDb's ETag changed, then rebuilds the
-// index when a file or the wanted ids changed. The index is built apart and
-// swapped in whole. A failed download keeps the old file and the old index.
-// Idempotent: called again with nothing changed, it only asks IMDb for 304s.
+// Refresh builds the index for wanted, the mapping's IMDb ids as
+// mapping.Lists.IMDbIDs gives them (sorted, no repeats). The first time, it
+// builds from the files on disk before it asks IMDb for anything, then
+// closes Ready. Then it downloads each file whose ETag changed, and builds
+// again when there is no index yet, a download replaced a file, or wanted
+// changed. An index is built apart and swapped in whole; a failed download
+// or build keeps the old file and the old index. Called again with nothing
+// changed, it only asks IMDb for 304s.
 func (s *Store) Refresh(ctx context.Context, wanted []string) error {
-	if !s.enabled {
+	if s == nil {
 		return nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var errs []error
+	if !s.started {
+		s.started = true
+		func() {
+			defer close(s.ready) // a panic too: show builds must not wait for a refresh that ended
+			errs = append(errs, s.rebuild(ctx, wanted))
+		}()
+	}
 	for _, d := range [...]struct{ url, key string }{{ratingsURL, ratingsKey}, {episodesURL, episodesKey}} {
 		changed, err := s.f.DownloadFile(ctx, d.url, d.key)
 		if err != nil {
 			errs = append(errs, fmt.Errorf("imdb: %w", err))
 		} else if changed {
-			s.dirty = true
+			s.changed = true
 			slog.Info("imdb: downloaded", "file", d.key)
 		}
 	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	wanted = slices.Compact(slices.Sorted(slices.Values(wanted)))
-	ratings, ok1 := s.stampOf(ratingsKey)
-	episode, ok2 := s.stampOf(episodesKey)
-	if !ok1 || !ok2 {
-		return errors.Join(errs...) // nothing to build from yet
+	if s.cur.Load() == nil || s.changed || !slices.Equal(wanted, s.wanted) {
+		errs = append(errs, s.rebuild(ctx, wanted))
 	}
-	if s.cur.Load() != nil && !s.dirty && ratings == s.ratings && episode == s.episode && slices.Equal(wanted, s.wanted) {
-		return errors.Join(errs...)
+	return errors.Join(errs...)
+}
+
+// rebuild builds the index for wanted from the files on disk and swaps it
+// in. With a file missing there is nothing to build from: no index, and no
+// error (the download says why).
+func (s *Store) rebuild(ctx context.Context, wanted []string) error {
+	for _, key := range [...]string{ratingsKey, episodesKey} {
+		if _, ok := s.f.CachedAt(key); !ok {
+			return nil
+		}
 	}
 	start := time.Now()
 	x, err := s.build(ctx, wanted)
 	if err != nil {
-		return errors.Join(append(errs, fmt.Errorf("imdb: building the index (the old one stays): %w", err))...)
+		return fmt.Errorf("imdb: building the index (the old one stays): %w", err)
 	}
 	s.cur.Store(x)
-	s.wanted, s.ratings, s.episode, s.dirty = wanted, ratings, episode, false
+	s.wanted, s.changed = wanted, false
 	slog.Info("imdb: index built", "titles", len(x.titles), "series", len(x.series), "took", time.Since(start).Round(time.Millisecond))
-	return errors.Join(errs...)
-}
-
-func (s *Store) stampOf(key string) (stamp, bool) {
-	at, ok := s.f.CachedAt(key)
-	if !ok {
-		return stamp{}, false
-	}
-	fi, err := os.Stat(s.f.Path(key))
-	if err != nil {
-		return stamp{}, false
-	}
-	return stamp{fi.Size(), at.UnixNano()}, true
+	return nil
 }
 
 // build reads the episode file (rows whose parent is wanted), then the
-// ratings of the wanted ids and of those episodes. wanted is sorted.
+// ratings of the wanted ids and of those episodes.
 func (s *Store) build(ctx context.Context, wanted []string) (*Index, error) {
 	want := make(map[string]struct{}, len(wanted))
 	for _, id := range wanted {
@@ -121,7 +150,7 @@ func (s *Store) build(ctx context.Context, wanted []string) (*Index, error) {
 		if _, ok := want[string(parent)]; !ok {
 			return
 		}
-		key := string(parent) // the buffer is reused, so the map keeps a copy
+		key := string(parent)
 		series[key] = append(series[key], Episode{ID: string(id), Season: season, Number: num})
 	}); err != nil {
 		return nil, fmt.Errorf("%s: %w", episodesKey, err)

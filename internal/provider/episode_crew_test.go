@@ -818,7 +818,7 @@ func TestEpisodeListsNeedASeriesID(t *testing.T) {
 	}{{500, true}, {-1, false}, {0, false}} {
 		var e mapping.Entry
 		e.TVDB.ID, e.TMDB.ID = c.id, c.id
-		l := p.episodeLists(context.Background(), e)
+		l := p.episodeLists(context.Background(), e, nil)
 		if l.tvdb.fetches() != c.want || l.tmdb.fetches() != c.want {
 			t.Errorf("series id %d: tvdb, tmdb fetched %v, %v; want %v", c.id, l.tvdb.fetches(), l.tmdb.fetches(), c.want)
 		}

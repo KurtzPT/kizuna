@@ -4,6 +4,8 @@ import (
 	"math"
 	"slices"
 	"strconv"
+
+	"kizuna/internal/imdb"
 )
 
 // Audience scores (SCORE_SOURCES): the score TheMovieDb's voters and IMDb's
@@ -45,13 +47,17 @@ func (sc *scores) note(src scoreSource, v float64) {
 	}
 }
 
-// takeFrom keeps o's scores where it has one: a movie's episode is the
-// movie, so it carries the show's.
-func (sc *scores) takeFrom(o scores) {
-	for i, v := range o {
+// takeShowScores gives a movie's episode, which is the movie, the show's
+// scores where the show has one; IMDb's is then the show's, not a paired
+// special's, and the match report says so.
+func (ep *Ep) takeShowScores(show scores) {
+	for i, v := range show {
 		if v > 0 {
-			sc[i] = v
+			ep.scores[i] = v
 		}
+	}
+	if show[scoreIMDb] > 0 {
+		ep.imdbHow = imdb.HowShow
 	}
 }
 
@@ -135,26 +141,22 @@ func (ss *showSources) score(src scoreSource, m *misses) (float64, warmer) {
 			return ss.tmdbText.value(m).score, &ss.tmdbText
 		}
 	case scoreIMDb:
-		return ss.p.imdbIndex().Score(ss.imdbID()), nil // from IMDb's files: nothing to fetch or to fail
+		return ss.imdb.Score(ss.imdbID()), nil // from IMDb's files: nothing to fetch or to fail
 	}
 	return 0, nil
 }
 
-// imdbID is the IMDb title whose score the show gets: its mapping entry's
-// (/tvdb: the series' first entry's), "" for none. An IMDb score describes
-// one title, like TheMovieDb's: a later /anidb entry with the id of the
-// series' first entry gets none, and one with an id of its own (IMDb lists
-// that season as a title) gets that title's. A movie, or an entry that is
-// on no TheTVDB series, is its own title.
+// imdbID is the IMDb title whose score the show gets, "" for none. An IMDb
+// score describes one title, like TheMovieDb's: the first entry of a
+// TheTVDB series gets the series' (in /tvdb too), a later /anidb entry only
+// a title of its own (imdbTitles). A movie is its own title.
 func (ss *showSources) imdbID() string {
 	e := ss.p.lists.ByAID(ss.aid)
-	if e.IMDB == "" || ss.movie || e.TVDB.ID == 0 || ss.first.tvdb {
+	if ss.movie || ss.first.tvdb {
 		return e.IMDB
 	}
-	if ss.p.lists.ByAID(ss.p.lists.FirstAID(e.TVDB.ID)).IMDB == e.IMDB {
-		return ""
-	}
-	return e.IMDB
+	_, own := ss.p.imdbTitles(e)
+	return own
 }
 
 // fillScores sets the show's scores. A source whose value failed is recorded

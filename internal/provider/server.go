@@ -148,9 +148,9 @@ func (r *recorder) Write(b []byte) (int, error) {
 
 // waitLoaded holds a request until the first list load is over: before it,
 // nothing matches and shows are built without their ids, and Plex would keep
-// what it got. It waits for IMDb's first refresh too (IMDbLoading), which
-// starts after the lists load: a show built before it has no IMDb score.
-// A wait that outlasts requestTimeout gets a 503 "starting",
+// what it got. It waits for IMDb's index too (imdb.Store.Ready: built from
+// the files on disk, never a download): a show built before it has no IMDb
+// score. A wait that outlasts requestTimeout gets a 503 "starting",
 // which Plex treats as a failed request, not as an answer; so does one
 // waiting when Kizuna stops (Stop), at once. It also starts the request's
 // requestTimeout: h gets what the wait left of it.
@@ -158,9 +158,9 @@ func (p *Provider) waitLoaded(h modeHandler) modeHandler {
 	return func(w http.ResponseWriter, r *http.Request, mode Mode) {
 		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
 		defer cancel()
-		for _, c := range [...]chan struct{}{p.loaded, p.imdbDone} {
+		for _, c := range [...]<-chan struct{}{p.loaded, p.imdb.Ready()} {
 			select {
-			case <-c: // loaded: served, even while stopping (the drain lets it finish)
+			case <-c: // ready: no wait, even while stopping (the drain lets the request finish)
 				continue
 			default:
 			}

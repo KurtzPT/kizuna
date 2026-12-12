@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"time"
 
 	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
@@ -287,20 +288,15 @@ func (p *Provider) tvdbEpisodeTitles(ctx context.Context, s *Show, b *tvdbBuild)
 	return pr
 }
 
-// tvdbIMDbScores gives every episode its IMDb score, matching TheTVDB's
-// list with the IMDb series' episodes (imdbMatch). The anchors are TheTVDB's
-// records (b.crew), still on their way or failed for some: then the show is
-// rebuilt soon, as for crew, and Plex's episodes, when their list was read
-// anyway (tvdbPlexTitles, episodeCrew: run this after both).
-func (p *Provider) tvdbIMDbScores(s *Show, b *tvdbBuild) {
+// tvdbIMDbScores gives a /tvdb show's episodes their IMDb scores. TheTVDB's
+// list is matched with the IMDb series' episodes (b.imdbEps); each episode
+// takes its own spot's result. The anchors are TheTVDB's records (b.crew)
+// and the episodes of Plex's list (plex), when it was read.
+func tvdbIMDbScores(s *Show, b *tvdbBuild, plex pairedList[tvdbSite], today time.Time) {
 	if len(b.imdbEps) == 0 {
 		return
 	}
-	r := b.crew.get(&b.miss)
-	if r.pending {
-		b.miss.add(missCrewRecords)
-	}
-	m := newIMDbMatch(b.eps, b.imdbEps, r.crew, b.plex.list.x.eps)
+	m := newIMDbMatch(b.eps, b.imdbEps, &b.crew, plex.x.eps, &b.miss, today)
 	s.eachEpisode(func(ep *Ep) { m.give(ep, ep.listed.season, ep.listed.number) })
 }
 

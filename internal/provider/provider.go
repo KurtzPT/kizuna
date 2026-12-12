@@ -89,7 +89,6 @@ type Provider struct {
 	onExtras func(guid string) // called when Plex asks for a show's extras; nil = nothing to do (OnExtrasRequest)
 
 	loaded   chan struct{} // closed once the first list load is over (see Loading)
-	imdbDone chan struct{} // closed once the first IMDb refresh is over (see IMDbLoading)
 	stopping chan struct{} // closed by Stop
 	stopOnce sync.Once
 
@@ -102,6 +101,7 @@ type Provider struct {
 	ended    chan struct{}          // a build ended (buffer of 1, for WaitBuilds)
 
 	buildFn func(ctx context.Context, root string) (*Show, error) // nil = buildShow; tests swap it
+	now     func() time.Time                                      // the builds' clock: time.Now; tests set the date
 }
 
 type cachedShow struct {
@@ -141,7 +141,7 @@ type Sources struct {
 	MAL  *sources.MAL
 	ANN  *sources.ANN
 	Plex *sources.Plex
-	IMDb *imdb.Store // nil in tests that don't need IMDb's scores
+	IMDb *imdb.Store // nil: IMDb's scores off (SCORE_SOURCES doesn't list imdb)
 }
 
 func New(cfg config.Config, titles *anidb.Titles, ad *sources.AniDB, lists *mapping.Lists, src Sources) *Provider {
@@ -155,10 +155,10 @@ func New(cfg config.Config, titles *anidb.Titles, ad *sources.AniDB, lists *mapp
 	}
 	loaded := make(chan struct{})
 	close(loaded)
-	return &Provider{imdbDone: loaded, cfg: cfg, titles: titles, anidb: ad, lists: lists,
+	return &Provider{cfg: cfg, titles: titles, anidb: ad, lists: lists,
 		tvdb: src.TVDB, tmdb: src.TMDB, mal: src.MAL, ann: src.ANN, plex: src.Plex, imdb: src.IMDb, crewMemory: loadCrewMemory(cfg.DataDir),
 		tagsLogged: everyTenMinutes{max: 1000}, nameLogged: everyTenMinutes{max: 1000}, absLogged: everyTenMinutes{max: 1000}, access: access, loaded: loaded, stopping: make(chan struct{}), shows: map[string]cachedShow{}, failed: map[string]failedBuild{}, builds: map[string]*build{},
-		ended: make(chan struct{}, 1)}
+		ended: make(chan struct{}, 1), now: time.Now}
 }
 
 // Loading marks the lists as still loading for the first time: /health
@@ -169,18 +169,6 @@ func (p *Provider) Loading() (done func()) {
 	loaded := make(chan struct{})
 	p.loaded = loaded
 	return sync.OnceFunc(func() { close(loaded) })
-}
-
-// IMDbLoading marks IMDb's first refresh as still to come: matches and
-// metadata requests wait for it too (see waitLoaded), so a show isn't built
-// without IMDb's scores just because Kizuna started a moment ago. /health
-// doesn't wait for it. Call it before serving, and only when SCORE_SOURCES
-// lists imdb; call done when the first refresh is over, whether or not it
-// built an index.
-func (p *Provider) IMDbLoading() (done func()) {
-	imdbDone := make(chan struct{})
-	p.imdbDone = imdbDone
-	return sync.OnceFunc(func() { close(imdbDone) })
 }
 
 // debugOn: debug lines are logged. A hot path asks before slog.Debug, whose

@@ -104,15 +104,15 @@ func (s *server) count() int {
 	return len(s.requests)
 }
 
-func newStore(t *testing.T, enabled bool, srv *server) *Store {
+func newStore(t *testing.T, srv *server) *Store {
 	c := fetch.New(t.TempDir())
 	c.SetTransport(srv)
-	return New(c, enabled)
+	return New(c)
 }
 
 func TestStoreBuildsOnlyTheWantedIDs(t *testing.T) {
 	srv := newServer(t, ratingsFile, episodeFile)
-	s := newStore(t, true, srv)
+	s := newStore(t, srv)
 	if s.Index() != nil {
 		t.Fatal("an index before the first Refresh")
 	}
@@ -155,21 +155,23 @@ func TestNilIndexIsEmpty(t *testing.T) {
 	}
 }
 
-func TestStoreDownloadsNothingWhenNotEnabled(t *testing.T) {
-	srv := newServer(t, ratingsFile, episodeFile)
-	s := newStore(t, false, srv)
-	if err := s.Refresh(context.Background(), []string{"tt1"}); err != nil {
-		t.Fatal(err)
+// A nil Store is IMDb's scores off: ready, no index, nothing refreshed.
+func TestNilStore(t *testing.T) {
+	var s *Store
+	select {
+	case <-s.Ready():
+	default:
+		t.Error("a nil store isn't ready")
 	}
-	if srv.count() != 0 || s.Index() != nil {
-		t.Errorf("%d requests, index %v", srv.count(), s.Index())
+	if s.Index() != nil || s.Refresh(context.Background(), []string{"tt1"}) != nil {
+		t.Error("a nil store gave something")
 	}
 }
 
 func TestStoreRebuildsOnlyWhenSomethingChanged(t *testing.T) {
 	ctx := context.Background()
 	srv := newServer(t, ratingsFile, episodeFile)
-	s := newStore(t, true, srv)
+	s := newStore(t, srv)
 	if err := s.Refresh(ctx, []string{"tt1"}); err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +216,7 @@ func TestStoreKeepsTheOldIndexWhenADownloadFails(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			srv := newServer(t, ratingsFile, episodeFile)
-			s := newStore(t, true, srv)
+			s := newStore(t, srv)
 			if err := s.Refresh(ctx, []string{"tt1"}); err != nil {
 				t.Fatal(err)
 			}
@@ -242,7 +244,7 @@ func TestStoreKeepsTheOldIndexWhenADownloadFails(t *testing.T) {
 func TestStoreFirstDownloadFailing(t *testing.T) {
 	srv := newServer(t, ratingsFile, episodeFile)
 	srv.setFail(ratingsURL, true)
-	s := newStore(t, true, srv)
+	s := newStore(t, srv)
 	if err := s.Refresh(context.Background(), []string{"tt1"}); err == nil {
 		t.Error("no error")
 	}
@@ -253,7 +255,7 @@ func TestStoreFirstDownloadFailing(t *testing.T) {
 
 func TestStoreCancelledBuildKeepsTheOldIndex(t *testing.T) {
 	srv := newServer(t, ratingsFile, episodeFile)
-	s := newStore(t, true, srv)
+	s := newStore(t, srv)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if err := s.Refresh(ctx, []string{"tt1"}); !errors.Is(err, context.Canceled) {
@@ -264,10 +266,10 @@ func TestStoreCancelledBuildKeepsTheOldIndex(t *testing.T) {
 	}
 }
 
-func TestSetForTest(t *testing.T) {
-	s := New(fetch.New(t.TempDir()), false)
+func TestStoreOf(t *testing.T) {
 	x := NewIndex(map[string]float64{"tt1": 8}, map[string][]Episode{"tt1": {ep(1, 2), ep(1, 1)}})
-	s.SetForTest(x)
+	s := StoreOf(x)
+	<-s.Ready()
 	if s.Index().Score("tt1") != 8 || s.Index().Episodes("tt1")[0].Number != 1 {
 		t.Error("the index handed in isn't the one served")
 	}
@@ -311,5 +313,78 @@ func TestRows(t *testing.T) {
 	}
 	if _, _, ok := ratingRow(row("tt1\tNaN\t5")); ok {
 		t.Error("NaN parsed")
+	}
+}
+
+// stalled is an IMDb that accepts each request and answers nothing until
+// the request's context ends; asked gets a send for each request.
+type stalled struct{ asked chan struct{} }
+
+func (s stalled) RoundTrip(r *http.Request) (*http.Response, error) {
+	s.asked <- struct{}{}
+	<-r.Context().Done()
+	return nil, r.Context().Err()
+}
+
+// After a restart the index is built from the files on disk before IMDb is
+// asked for anything: a stalled download doesn't keep the scores away.
+func TestStoreBuildsFromDiskBeforeDownloading(t *testing.T) {
+	dir := t.TempDir()
+	c := fetch.New(dir)
+	c.SetTransport(newServer(t, ratingsFile, episodeFile))
+	if err := New(c).Refresh(context.Background(), []string{"tt1"}); err != nil {
+		t.Fatal(err)
+	}
+	// A restart: a new store on the same files, and IMDb stalls.
+	c = fetch.New(dir)
+	imdbNet := stalled{asked: make(chan struct{}, 2)}
+	c.SetTransport(imdbNet)
+	s := New(c)
+	select {
+	case <-s.Ready():
+		t.Fatal("ready before any Refresh")
+	default:
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	refreshed := make(chan error, 1)
+	go func() { refreshed <- s.Refresh(ctx, []string{"tt1"}) }()
+	<-s.Ready()
+	<-imdbNet.asked // the download is under way, and stalled
+	if s.Index().Score("tt1") != 8.5 {
+		t.Error("no index from the files on disk while the download stalls")
+	}
+	cancel()
+	<-refreshed
+	if s.Index().Score("tt1") != 8.5 {
+		t.Error("the stalled download dropped the index")
+	}
+}
+
+// A new install has no files: Ready closes at once, without an index, while
+// the first download runs.
+func TestStoreWithoutFilesIsReadyAtOnce(t *testing.T) {
+	c := fetch.New(t.TempDir())
+	imdbNet := stalled{asked: make(chan struct{}, 2)}
+	c.SetTransport(imdbNet)
+	s := New(c)
+	ctx, cancel := context.WithCancel(context.Background())
+	refreshed := make(chan error, 1)
+	go func() { refreshed <- s.Refresh(ctx, []string{"tt1"}) }()
+	<-s.Ready()
+	<-imdbNet.asked
+	if s.Index() != nil {
+		t.Error("an index without files")
+	}
+	cancel()
+	<-refreshed
+}
+
+// The cache cleanup never deletes IMDb's files: the index is built from
+// them, and a deleted one would be downloaded whole again.
+func TestCacheCleanupKeepsTheFiles(t *testing.T) {
+	for _, key := range []string{ratingsKey, episodesKey} {
+		if !fetch.Kept(key) {
+			t.Errorf("%s isn't on fetch's keep list", key)
+		}
 	}
 }

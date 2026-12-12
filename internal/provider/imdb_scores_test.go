@@ -1,19 +1,26 @@
 package provider
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"fmt"
+	"io"
 	"maps"
+	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"kizuna/internal/anidb"
+	"kizuna/internal/fetch"
 	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/report"
-	"kizuna/internal/sources"
 )
 
 // IMDb's scores (SCORE_SOURCES' imdb), from an index the test hands the
@@ -58,18 +65,42 @@ func withIMDbRecords(ids map[int]string, next func(string, map[string][]string) 
 	}
 }
 
+// imdbToday is the tests' date: TheTVDB's episodes aired before it
+// (withAirDates), and an episode dated after it hasn't aired.
+var imdbToday = time.Date(2024, 6, 1, 12, 0, 0, 0, time.UTC)
+
+// withAirDates gives TheTVDB's episodes of testSeries an air date before
+// imdbToday: only aired episodes are matched with IMDb's. A list that has
+// dates of its own keeps them.
+func withAirDates(next func(string, map[string][]string) (int, string)) func(string, map[string][]string) (int, string) {
+	return func(path string, q map[string][]string) (int, string) {
+		code, body := next(path, q)
+		if path == "api4.thetvdb.com/v4/series/500/episodes/official/eng" && !strings.Contains(body, `"aired"`) {
+			body = strings.ReplaceAll(body, `{"id":`, `{"aired":"2024-01-01","id":`)
+		}
+		return code, body
+	}
+}
+
 // imdbProvider is a provider on answer with IMDb's index idx (nil: none yet)
-// and the default lists, whose AniDB 100 is IMDb's tt500.
+// and the default lists, whose AniDB 100 is IMDb's tt500. Its date is
+// imdbToday, and TheTVDB's episodes have aired.
 func imdbProvider(t *testing.T, idx *imdb.Index, answer func(string, map[string][]string) (int, string)) (*Provider, *fakeNet) {
 	t.Helper()
 	defaultLists(t)
-	net := &fakeNet{answer: answer}
+	net := &fakeNet{answer: withAirDates(answer)}
 	p := newTestProvider(t, net)
-	p.lists.SetForTest(map[int]mapping.Entry{100: {AID: 100, TVDB: mapping.Placement{ID: 500, Season: 1, Mapped: true},
-		TMDB: mapping.Placement{ID: 77}, IMDB: imdbSeries}})
-	p.imdb = imdb.New(nil, false)
-	p.imdb.SetForTest(idx)
+	p.now = func() time.Time { return imdbToday }
+	p.lists.SetForTest(imdbMapping(imdbSeries))
+	p.imdb = imdb.StoreOf(idx)
 	return p, net
+}
+
+// imdbMapping is the mapping of the tests: AniDB 100 on TheTVDB 500 and
+// TheMovieDb 77, with IMDb id imdbID ("" for none).
+func imdbMapping(imdbID string) map[int]mapping.Entry {
+	return map[int]mapping.Entry{100: {AID: 100, TVDB: mapping.Placement{ID: 500, Season: 1, Mapped: true},
+		TMDB: mapping.Placement{ID: 77}, IMDB: imdbID}}
 }
 
 var testAnchors = map[int]string{11: "tt501", 14: "tt504"}
@@ -163,8 +194,7 @@ func TestIMDbWithoutASeriesAsksNothing(t *testing.T) {
 		for _, root := range []string{"tvdb-500", "anidb-100"} {
 			mode, _, _ := strings.Cut(root, "-")
 			p, net := imdbProvider(t, c.idx, withIMDbRecords(testAnchors, testSeries))
-			p.lists.SetForTest(map[int]mapping.Entry{100: {AID: 100, TVDB: mapping.Placement{ID: 500, Season: 1, Mapped: true},
-				TMDB: mapping.Placement{ID: 77}, IMDB: c.imdb}})
+			p.lists.SetForTest(imdbMapping(c.imdb))
 			p.cfg.EpisodeCrewSources = []string{"tmdb"}
 			_, _, episodes := servedScores(t, p, mode, root)
 			if strings.Contains(episodes["S01E01"], "imdb") || asked(net, tvdbEpisodeRecords) > 0 {
@@ -266,6 +296,9 @@ func TestIMDbMovie(t *testing.T) {
 	if show != want || len(episodes) != 1 || episodes["S01E01"] != want {
 		t.Errorf("movie: show carries %q, episodes %v; want %q on both", show, episodes, want)
 	}
+	if r := reportEpisodes(t, p, "anidb-300"); len(r) != 1 || r[0].IMDb != "8.4: the show's score" {
+		t.Errorf("movie: the report's episode rows %+v, want one with IMDb's %q", r, "8.4: the show's score")
+	}
 }
 
 // A special-only movie's one episode is also paired with TheTVDB's special,
@@ -302,9 +335,10 @@ func TestIMDbSpecialOnlyMovie(t *testing.T) {
 // Plex's episodes are anchors when its list is read anyway: a Guid names
 // the IMDb id of an episode TheTVDB's records don't. Here IMDb has four
 // episodes in one season for TheTVDB's three, so in order S1E2 would be
-// tt501; Plex anchors it on tt502 (and the special). Plex is asked for
-// nothing for IMDb's sake: with its list read by no setting, it isn't asked,
-// and the order decides alone.
+// tt501; Plex anchors it on tt502 (and the special). Where TheTVDB's record
+// names an episode too (S1E1), TheTVDB's wins. Plex is asked for nothing
+// for IMDb's sake: with its list read by no setting, it isn't asked, and the
+// order decides alone.
 func TestIMDbPlexAnchors(t *testing.T) {
 	idx := imdb.NewIndex(map[string]float64{imdbSeries: 8.1}, map[string][]imdb.Episode{imdbSeries: {
 		{ID: "tt500a", Season: 1, Number: 1, Score: 3},
@@ -321,13 +355,13 @@ func TestIMDbPlexAnchors(t *testing.T) {
 		case "/library/metadata/p500s0/children":
 			return 200, plexList(guid(0, 1, "tt504"))
 		case "/library/metadata/p500s1/children":
-			return 200, plexList(plexEpisode(1, 1, "Plex One"), guid(1, 2, "tt502"))
+			return 200, plexList(guid(1, 1, "tt503"), guid(1, 2, "tt502"))
 		}
 		return plexService(testSeries)(path, q)
 	}
 	for _, root := range []string{"tvdb-500", "anidb-100"} {
 		mode, _, _ := strings.Cut(root, "-")
-		p, net := imdbProvider(t, idx, answer) // no TheTVDB record names an IMDb id
+		p, net := imdbProvider(t, idx, withIMDbRecords(map[int]string{11: "tt500a"}, answer))
 		withPlex(t, p, net)
 		_, _, episodes := servedScores(t, p, mode, root)
 		want := map[string]string{"S01E01": "themoviedb 8, imdb 3", "S01E02": "themoviedb 6.3, imdb 6.8"}
@@ -341,8 +375,8 @@ func TestIMDbPlexAnchors(t *testing.T) {
 		for _, e := range reportEpisodes(t, p, root) {
 			got[fmt.Sprintf("S%02dE%02d", e.Season, e.Index)] = e.IMDb
 		}
-		if got["S01E02"] != "6.8: anchor (Plex)" {
-			t.Errorf("%s: the report says %q for S01E02, want %q", root, got["S01E02"], "6.8: anchor (Plex)")
+		if got["S01E01"] != "3.0: anchor (TheTVDB)" || got["S01E02"] != "6.8: anchor (Plex)" {
+			t.Errorf("%s: the report says %q for S01E01, %q for S01E02; want TheTVDB's anchor, then Plex's", root, got["S01E01"], got["S01E02"])
 		}
 		// Plex out of every setting that reads its list: IMDb doesn't ask for it.
 		p2, net2 := imdbProvider(t, idx, answer)
@@ -390,24 +424,30 @@ func TestIMDbReport(t *testing.T) {
 	}
 }
 
-// reportEpisodes is the episode rows of a show's match report, after a
-// build with the reports on.
+// reportEpisodes is the episode rows of a show's match report as stored,
+// after a new build asked like Plex with the reports on.
 func reportEpisodes(t *testing.T, p *Provider, root string) []report.Episode {
 	t.Helper()
-	s, err := p.buildShow(report.WithRecorder(context.Background(), report.NewRecorder(root, "x")), root)
-	if err != nil {
-		t.Fatal(err)
+	store, dir, serve := reportsOn(t, p)
+	p.mu.Lock()
+	clear(p.shows) // a new build, with its report
+	p.mu.Unlock()
+	mode, _, _ := strings.Cut(root, "-")
+	if code := serve("GET", "/"+mode+"/library/metadata/"+root, ""); code != 200 {
+		t.Fatalf("GET %s: %d", root, code)
 	}
-	var out []report.Episode
-	for _, season := range s.Seasons() {
-		for i := range s.Episodes[season] {
-			ep := &s.Episodes[season][i]
-			it := Item{}
-			it.Rating = ep.scores.ratings()
-			out = append(out, sentEpisode(it, ep, ""))
-		}
+	store.Flush()
+	page := root // a TheTVDB series' page is its first AniDB entry's
+	if id, ok := strings.CutPrefix(root, "tvdb-"); ok {
+		n, _ := strconv.Atoi(id)
+		page = fmt.Sprintf("anidb-%d", p.lists.FirstAID(n))
 	}
-	return out
+	var doc report.ShowDoc
+	readJSON(t, filepath.Join(dir, "data", page+".json"), &doc)
+	if len(doc.Builds) == 0 || doc.Builds[0].Root != root {
+		t.Fatalf("%s: no build of it on the report page %s", root, page)
+	}
+	return doc.Builds[0].Episodes
 }
 
 // Why an episode has no IMDb score is in the report: a special no anchor
@@ -446,64 +486,90 @@ func TestIMDbReportReasons(t *testing.T) {
 	}
 }
 
-// newIMDbMatch: TheTVDB's records first, Plex's for what they don't name; an
-// anchor both give is one.
-func TestNewIMDbMatchAnchors(t *testing.T) {
-	eps := []sources.Episode{{ID: 1, Season: 1, Number: 1}, {ID: 2, Season: 1, Number: 2}, {ID: 3, Season: 1, Number: 3}}
-	series := []imdb.Episode{{ID: "ttA", Season: 1, Number: 1, Score: 5}, {ID: "ttB", Season: 1, Number: 2, Score: 6}, {ID: "ttC", Season: 1, Number: 3, Score: 7}}
-	records := map[int]sources.Crew{1: {IMDb: "ttA"}}
-	plex := []sources.Episode{{Season: 1, Number: 1, Crew: sources.Crew{IMDb: "ttX"}}, // TheTVDB's wins
-		{Season: 1, Number: 3, Crew: sources.Crew{IMDb: "ttC"}}, {Season: 4, Number: 4, Crew: sources.Crew{IMDb: "ttB"}}}
-	m := newIMDbMatch(eps, series, records, plex)
-	for sp, want := range map[[2]int]imdb.How{{1, 1}: imdb.HowAnchorTVDB, {1, 2}: imdb.HowBetween, {1, 3}: imdb.HowAnchorPlex} {
-		if r, ok := m.of(sp[0], sp[1]); !ok || r.How != want {
-			t.Errorf("S%dE%d: %+v %v, want %v", sp[0], sp[1], r, ok, want)
-		}
-	}
-	if _, ok := m.of(2, 1); ok {
-		t.Error("an episode that isn't a slot has a result")
-	}
+// stalledIMDb serves IMDb's files for tt500 (imdbTestIndex's series and
+// episodes) until stall is set; then it takes each request and never
+// answers, telling asked.
+type stalledIMDb struct {
+	t     *testing.T
+	stall bool
+	asked chan struct{}
 }
 
-// Requests wait for IMDb's first refresh, after the lists' load: a show built
-// before the index is swapped in would carry no IMDb score, and be kept for
-// its hour. A request is answered with the score once an index is set and the
-// signal closes; with the signal closed and no index it is answered at once,
-// without one (the same complete show as with no download); Stop releases a
-// waiting request. The request may not have reached the wait when the index is
-// set: it is answered with the score either way, and without the wait it
-// would be built without it.
-func TestRequestsWaitForIMDbsFirstRefresh(t *testing.T) {
+func (s *stalledIMDb) RoundTrip(r *http.Request) (*http.Response, error) {
+	if s.stall {
+		s.asked <- struct{}{}
+		<-r.Context().Done()
+		return nil, r.Context().Err()
+	}
+	body := "tconst\taverageRating\tnumVotes\ntt500\t8.1\t100\ntt501\t7.5\t10\n"
+	if strings.Contains(r.URL.Path, "episode") {
+		body = "tconst\tparentTconst\tseasonNumber\tepisodeNumber\ntt501\ttt500\t1\t1\n"
+	}
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	_, _ = w.Write([]byte(body))
+	if err := w.Close(); err != nil {
+		s.t.Fatal(err)
+	}
+	return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(&b), ContentLength: -1}, nil
+}
+
+// Requests wait for IMDb's index, and never for a download: after a restart
+// the index is built from the files on disk while IMDb stalls, and the show
+// is answered with IMDb's score; a new install, with no files, is answered
+// at once without it; Stop releases a waiting request. The request may not
+// have reached the wait when the index is built: it is answered with the
+// score either way, and without the wait it would be built without it.
+func TestRequestsWaitForIMDbsIndex(t *testing.T) {
 	const path = "/tvdb/library/metadata/tvdb-500"
-	scoreSet := func(t *testing.T) (*Provider, func()) {
+	// store is IMDb's store on a cache folder (with IMDb's files: filed) and
+	// an IMDb that stalls, as after a restart.
+	store := func(t *testing.T, filed bool) (*imdb.Store, *stalledIMDb) {
+		t.Helper()
+		imdbNet := &stalledIMDb{t: t, asked: make(chan struct{}, 2)}
+		dir := t.TempDir()
+		if filed {
+			f := fetch.New(dir)
+			f.SetTransport(imdbNet)
+			if err := imdb.New(f).Refresh(context.Background(), []string{imdbSeries}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		imdbNet.stall = true
+		f := fetch.New(dir)
+		f.SetTransport(imdbNet)
+		return imdb.New(f), imdbNet
+	}
+	scoreSet := func(t *testing.T, s *imdb.Store) *Provider {
 		t.Helper()
 		p, _ := imdbProvider(t, nil, withIMDbRecords(testAnchors, testSeries))
-		t.Setenv("SCORE_SOURCES", "tmdb,imdb")
-		p.cfg.ScoreSources = scoreListOf("tmdb,imdb")
-		return p, p.IMDbLoading()
+		p.imdb = s
+		return p
 	}
-	t.Run("an index arrives", func(t *testing.T) {
-		p, done := scoreSet(t)
-		answered := make(chan *httptest.ResponseRecorder, 1)
-		go func() { answered <- plexRequest(context.Background(), p, "GET", path, "") }()
-		p.imdb.SetForTest(imdbTestIndex())
-		done()
-		rec := <-answered
-		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "imdb://image.rating") {
-			t.Errorf("answered %d %s, want the show with IMDb's score", rec.Code, rec.Body)
-		}
-	})
-	t.Run("no index", func(t *testing.T) {
-		p, done := scoreSet(t)
-		done()
-		done() // again: nothing
-		rec := plexRequest(context.Background(), p, "GET", path, "")
-		if rec.Code != 200 || strings.Contains(rec.Body.String(), "imdb://image.rating") {
-			t.Errorf("answered %d %s, want the show without IMDb's score", rec.Code, rec.Body)
-		}
-	})
+	for _, c := range []struct {
+		name  string
+		filed bool
+	}{{"after a restart", true}, {"a new install", false}} {
+		t.Run(c.name, func(t *testing.T) {
+			s, imdbNet := store(t, c.filed)
+			p := scoreSet(t, s)
+			answered := make(chan *httptest.ResponseRecorder, 1)
+			go func() { answered <- plexRequest(context.Background(), p, "GET", path, "") }()
+			ctx, cancel := context.WithCancel(context.Background())
+			refreshed := make(chan error, 1)
+			go func() { refreshed <- s.Refresh(ctx, []string{imdbSeries}) }()
+			rec := <-answered
+			<-imdbNet.asked // the download is still stalled
+			cancel()
+			<-refreshed
+			if scored := strings.Contains(rec.Body.String(), "imdb://image.rating"); rec.Code != 200 || scored != c.filed {
+				t.Errorf("answered %d %s; want 200, IMDb's score %v", rec.Code, rec.Body, c.filed)
+			}
+		})
+	}
 	t.Run("stopping", func(t *testing.T) {
-		p, _ := scoreSet(t)
+		s, _ := store(t, false)
+		p := scoreSet(t, s)
 		answered := make(chan *httptest.ResponseRecorder, 1)
 		go func() { answered <- plexRequest(context.Background(), p, "GET", path, "") }()
 		p.Stop()
@@ -512,4 +578,69 @@ func TestRequestsWaitForIMDbsFirstRefresh(t *testing.T) {
 			t.Errorf("stopped while waiting: %d %s, want 503 stopping", rec.Code, rec.Body)
 		}
 	})
+}
+
+// With tvdb in none of the episode settings, an /anidb show's episodes
+// still get IMDb's scores: TheTVDB's list is read for them alone, and gives
+// no title and no fill value.
+func TestIMDbScoresWithoutTVDBEpisodeSettings(t *testing.T) {
+	p, _ := imdbProvider(t, imdbTestIndex(), withIMDbRecords(testAnchors, testSeries))
+	for _, l := range []*[]string{&p.cfg.EpisodeTitles, &p.cfg.EpisodeFillSources, &p.cfg.EpisodeCrewSources} {
+		*l = slices.DeleteFunc(slices.Clone(*l), func(s string) bool { return s == "tvdb" })
+	}
+	_, _, episodes := servedScores(t, p, "anidb", "anidb-100")
+	if want := map[string]string{"S01E01": "themoviedb 8, imdb 7.5", "S01E02": "themoviedb 6.3, imdb 6.8"}; !maps.Equal(episodes, want) {
+		t.Errorf("episodes carry %v, want %v", episodes, want)
+	}
+	c, _ := getContainer(t, p, "/anidb/library/metadata/anidb-100/grandchildren", nil)
+	for _, it := range c.MediaContainer.Metadata {
+		if strings.HasPrefix(it.Title, "TVDB") || strings.Contains(it.Thumb, "/e1.jpg") || strings.Contains(it.Thumb, "/e2.jpg") {
+			t.Errorf("S%02dE%02d: title %q, thumb %q; want nothing of TheTVDB's", *it.ParentIndex, *it.Index, it.Title, it.Thumb)
+		}
+	}
+}
+
+// Episodes at the end of TheTVDB's list that haven't aired (a later date,
+// or none) are left out of the match: IMDb doesn't list them yet. Here
+// TheTVDB has S1E1-14, E13 dated after the test's today and E14 undated,
+// against IMDb's twelve: the twelve pair in order. E5, undated between aired
+// ones, stays. The two left out get no score and no reason.
+func TestIMDbLeavesOutUnairedEpisodes(t *testing.T) {
+	var tvdbEps, imdbEps []string
+	var series []imdb.Episode
+	for n := 1; n <= 14; n++ {
+		aired := fmt.Sprintf(`"aired":"2024-01-%02d",`, n)
+		switch n {
+		case 5, 14:
+			aired = ""
+		case 13:
+			aired = `"aired":"2024-07-01",`
+		}
+		tvdbEps = append(tvdbEps, fmt.Sprintf(`{"id":%d,%s"seasonNumber":1,"number":%d,"name":"TVDB %d"}`, 100+n, aired, n, n))
+		if n <= 12 {
+			series = append(series, imdb.Episode{ID: fmt.Sprintf("tt5%02d", n), Season: 1, Number: n, Score: float64(n) / 2})
+			imdbEps = append(imdbEps, fmt.Sprintf("S01E%02d", n))
+		}
+	}
+	answer := func(path string, q map[string][]string) (int, string) {
+		if path == "api4.thetvdb.com/v4/series/500/episodes/official/eng" {
+			return 200, `{"data":{"episodes":[` + strings.Join(tvdbEps, ",") + `]},"links":{"next":null}}`
+		}
+		return testSeries(path, q)
+	}
+	p, _ := imdbProvider(t, imdb.NewIndex(nil, map[string][]imdb.Episode{imdbSeries: series}), answer)
+	got := map[string]string{}
+	for _, e := range reportEpisodes(t, p, "tvdb-500") {
+		got[fmt.Sprintf("S%02dE%02d", e.Season, e.Index)] = e.IMDb
+	}
+	for _, sp := range imdbEps {
+		if !strings.HasSuffix(got[sp], ": in order") {
+			t.Errorf("%s: report line %q, want a score in order", sp, got[sp])
+		}
+	}
+	for _, sp := range []string{"S01E13", "S01E14"} {
+		if got[sp] != "" {
+			t.Errorf("%s (not aired): report line %q, want none", sp, got[sp])
+		}
+	}
 }

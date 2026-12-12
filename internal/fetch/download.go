@@ -1,7 +1,6 @@
 package fetch
 
 import (
-	"bytes"
 	"compress/gzip"
 	"context"
 	"fmt"
@@ -16,9 +15,13 @@ import (
 // one today (IMDb's episode list) is 56 MB.
 const maxFile = 1 << 30
 
-// fileTimeout: the whole of a streamed download, which the client's own
-// 30 second timeout would cut off. A stalled one ends here.
+// fileTimeout: the whole of a streamed download.
 const fileTimeout = 30 * time.Minute
+
+// headerTimeout: how long a streamed download waits for the answer's
+// headers. A host that takes the request and stalls is given up on here,
+// not at fileTimeout. A variable: a test shortens it.
+var headerTimeout = 30 * time.Second
 
 // Path returns the file a cache key is stored in.
 func (c *Client) Path(key string) string { return c.path(key) }
@@ -32,12 +35,7 @@ func (c *Client) Path(key string) string { return c.path(key) }
 // key. No throttle, no cache TTL: the caller decides when to ask.
 func (c *Client) DownloadFile(ctx context.Context, url, key string) (changed bool, err error) {
 	path := c.path(key)
-	tag := ""
-	if _, ok := modTime(path); ok { // an ETag without its file means nothing
-		if b, err := os.ReadFile(c.etagPath(key)); err == nil {
-			tag = string(bytes.TrimSpace(b))
-		}
-	}
+	tag := c.revalidation(Request{Key: key, Revalidate: true})
 	ctx, cancel := context.WithTimeout(ctx, fileTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -52,7 +50,14 @@ func (c *Client) DownloadFile(ctx context.Context, url, key string) (changed boo
 	}
 	long := *c.http // same transport; the 30 second timeout would cut a big file off
 	long.Timeout = 0
+	headers := time.AfterFunc(headerTimeout, cancel) //lint:allow goroutine: it runs only cancel, which can't panic
 	resp, err := long.Do(req)
+	if !headers.Stop() { // the deadline came first: the request, and its body, are cancelled
+		if err == nil {
+			resp.Body.Close()
+		}
+		return false, fmt.Errorf("download of %s: no answer within %s", key, headerTimeout)
+	}
 	if err != nil {
 		redactURLError(err)
 		return false, err
@@ -73,14 +78,9 @@ func (c *Client) DownloadFile(ctx context.Context, url, key string) (changed boo
 		_ = os.Remove(tmp)
 		return false, fmt.Errorf("download of %s: %w", key, err)
 	}
-	// The old ETag goes first: it must never be paired with other bytes.
-	_ = os.Remove(c.etagPath(key))
-	if err := rename(tmp, path); err != nil {
+	if err := c.replace(key, resp.Header.Get("ETag"), func() error { return rename(tmp, path) }); err != nil {
 		_ = os.Remove(tmp)
 		return false, err
-	}
-	if tag := resp.Header.Get("ETag"); tag != "" {
-		_ = WriteFile(c.etagPath(key), []byte(tag))
 	}
 	return true, nil
 }
@@ -96,8 +96,8 @@ func saveGzip(path string, r io.Reader) error {
 	if err == nil && n > maxFile {
 		err = fmt.Errorf("larger than %d MB", maxFile>>20)
 	}
-	if err == nil && !noSync.Load() {
-		err = f.Sync()
+	if err == nil {
+		err = syncFile(f)
 	}
 	if cerr := f.Close(); err == nil {
 		err = cerr

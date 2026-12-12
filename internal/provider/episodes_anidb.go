@@ -1,28 +1,36 @@
 package provider
 
 import (
-	"cmp"
 	"context"
 	"log/slog"
 	"slices"
 	"strings"
+	"time"
 
 	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/report"
-	"kizuna/internal/sources"
 )
 
 // episodeLists: an /anidb show's TheTVDB, TheMovieDb and Plex episode
 // lists, each fetched once, ahead (start) or on first use (empty, without a
 // fetch, for a site without the show, not set up, or that no episode
 // setting lists: tvdbEpisodesListed, tmdbEpisodesListed,
-// plexEpisodesListed). Plex's is found by the TheTVDB id: its episodes are
-// in TheTVDB's order.
+// plexEpisodesListed; TheTVDB's is also fetched for IMDb's scores alone).
+// Plex's is found by the TheTVDB id: its episodes are in TheTVDB's order.
 type episodeLists struct {
 	tvdb lazy[episodeIndex[tvdbSite]]
 	tmdb lazy[episodeIndex[tmdbSite]]
 	plex plexEpisodes
+	// imdb: the IMDb series the entry's episodes are matched with
+	// (imdbSeriesOf); none without IMDb's scores. imdbOwn: it is the entry's
+	// own title.
+	imdb    []imdb.Episode
+	imdbOwn bool
+	// tvdbListed: TheTVDB's list is read for titles or fill values
+	// (tvdbEpisodesListed). Fetched for IMDb's scores alone, it gives
+	// nothing else.
+	tvdbListed bool
 	// plexEarly: Plex's list is read anyway, so it starts with the others:
 	// for episode crew (plexCrewRead), or as the main one for titles or fill
 	// values (TheTVDB's isn't fetched).
@@ -37,9 +45,10 @@ type episodeLists struct {
 	miss misses
 }
 
-func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry) *episodeLists {
-	l := &episodeLists{}
-	tvdbOn := p.tvdbEpisodesListed(entry)
+func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry, x *imdb.Index) *episodeLists {
+	l := &episodeLists{tvdbListed: p.tvdbEpisodesListed(entry)}
+	l.imdb, l.imdbOwn = p.imdbSeriesOf(x, entry)
+	tvdbOn := l.tvdbListed || len(l.imdb) > 0 && p.tvdb.Enabled()
 	l.tvdb.from(missTVDBEpisodes, entry.TVDB.ID, tvdbOn && entry.TVDB.ID > 0, func() (episodeIndex[tvdbSite], error) {
 		return p.tvdbEpisodeIndex(ctx, entry.TVDB.ID)
 	})
@@ -52,7 +61,7 @@ func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry) *episo
 		})
 		l.plex.crew = p.plexCrewRead(entry.TVDB.ID)
 		l.plexEarly = l.plex.crew ||
-			!tvdbOn && (slices.Contains(p.cfg.EpisodeTitles, "plex") || slices.Contains(p.cfg.EpisodeFillSources, "plex"))
+			!l.tvdbListed && (slices.Contains(p.cfg.EpisodeTitles, "plex") || slices.Contains(p.cfg.EpisodeFillSources, "plex"))
 	}
 	return l
 }
@@ -60,8 +69,9 @@ func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry) *episo
 // tvdbEpisodesListed: an /anidb show's TheTVDB episode list is fetched:
 // TheTVDB is set up, and an episode setting lists tvdb (EPISODE_TITLES,
 // EPISODE_FILL_SOURCES, EPISODE_CREW_SOURCES), or the entry is special-only
-// (its episodes are TheTVDB's specials). Otherwise nothing would be taken
-// from it: Plex's list is then the main one, as without TheTVDB.
+// (its episodes are TheTVDB's specials). Otherwise no title or fill value
+// is taken from it (it may still be read for IMDb's scores: episodeLists):
+// Plex's list is then the main one, as without TheTVDB.
 func (p *Provider) tvdbEpisodesListed(entry mapping.Entry) bool {
 	cfg := p.cfg
 	return p.tvdb.Enabled() && (entry.SpecialOnly() || slices.Contains(cfg.EpisodeTitles, "tvdb") ||
@@ -251,7 +261,7 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 		if _, ok := tmList.give(ep, "tmdb", tmdbTitled, tmdbScore, record); ok {
 			pairedTMDB++
 		}
-		if e, ok := tvList.give(ep, "tvdb", true, noScore, record); ok {
+		if e, ok := tvList.give(ep, "tvdb", lists.tvdbListed, noScore, record); ok {
 			paired++
 			ep.Directors, ep.Writers, ep.Producers, ep.tvdbEp = e.Directors, e.Writers, e.Producers, e.ID // TheTVDB's, for episodeCrew to place in the order
 		}
@@ -259,7 +269,7 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 	// EPISODE_FILL_SOURCES in order: each fills what is still blank. Plex's
 	// list is read, once, when its turn comes and it can add something.
 	lists.plex.at = tvList.at // Plex's list is placed by its spots: its order is TheTVDB's
-	tvdbOK := lists.tvdb.fetches() && !lists.miss.has(missTVDBEpisodes)
+	tvdbOK := lists.tvdbListed && lists.tvdb.fetches() && !lists.miss.has(missTVDBEpisodes)
 	px := plexFill{l: &lists.plex, miss: &lists.miss, tvdbOK: tvdbOK, record: record}
 	fillFrom := func(l pairedList[tvdbSite], code srcCode) {
 		eachAniDBEpisode(s, func(ep *Ep) {
@@ -288,8 +298,8 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 			"exceptions", len(entry.TVDB.Episodes), "episodes", len(s.Episodes[1])+len(s.Episodes[0]), "paired_tvdb", paired,
 			"tmdb", entry.TMDB.ID, "tmdb_mapped", entry.TMDB.Mapped, "paired_tmdb", pairedTMDB, "paired_plex", px.paired)
 	}
-	series, own := p.imdbSeriesOf(entry)
-	if len(series) > 0 && len(tv.eps) > 0 {
+	imdbOn := len(lists.imdb) > 0 && len(tv.eps) > 0
+	if imdbOn {
 		ids := make([]int, 0, len(tv.eps))
 		eachAniDBEpisode(s, func(ep *Ep) {
 			if ep.tvdbEp > 0 {
@@ -303,36 +313,28 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 		})
 	}
 	p.episodeCrew(ctx, s, tmList, &lists.plex, &lists.records, photos, &lists.miss)
-	if len(series) > 0 {
-		p.anidbIMDbScores(s, lists, series, own, tv, tvList)
+	if imdbOn {
+		anidbIMDbScores(s, lists, tv, tvList, lists.plex.list, p.now()) // after Plex's list is read, if it is: its episodes are anchors
 	}
 }
 
-// anidbIMDbScores gives an /anidb show's episodes their IMDb scores: each
-// takes the result of the TheTVDB episode it is paired with. TheTVDB's whole
-// list is matched with the series (the entry's own title of IMDb, own: only
-// the entry's paired episodes are). The anchors are the entry's paired
-// episodes' records, and Plex's episodes when that list was read anyway.
-func (p *Provider) anidbIMDbScores(s *Show, lists *episodeLists, series []imdb.Episode, own bool, tv episodeIndex[tvdbSite], tvList pairedList[tvdbSite]) {
+// anidbIMDbScores gives an /anidb show's episodes their IMDb scores. The
+// IMDb series (lists.imdb) is matched with TheTVDB's whole list, or, when it
+// is the entry's own title, with the entry's paired episodes alone. Each
+// episode takes the result of the TheTVDB episode it is paired with
+// (tvList). The anchors are TheTVDB's records of the entry's episodes
+// (lists.records) and the episodes of Plex's list (plex), when it was read.
+func anidbIMDbScores(s *Show, lists *episodeLists, tv episodeIndex[tvdbSite], tvList, plex pairedList[tvdbSite], today time.Time) {
 	eps := tv.eps
-	if own {
+	if lists.imdbOwn {
 		eps = eps[:0:0]
 		eachAniDBEpisode(s, func(ep *Ep) {
 			if e, ok := tvList.of(ep); ok {
 				eps = append(eps, e)
 			}
 		})
-		// Two AniDB episodes may sit on one TheTVDB episode: one slot, one anchor.
-		slices.SortFunc(eps, func(a, b sources.Episode) int {
-			return cmp.Or(cmp.Compare(a.Season, b.Season), cmp.Compare(a.Number, b.Number))
-		})
-		eps = slices.CompactFunc(eps, func(a, b sources.Episode) bool { return a.Season == b.Season && a.Number == b.Number })
 	}
-	r := lists.records.get(&lists.miss)
-	if r.pending {
-		lists.miss.add(missCrewRecords)
-	}
-	m := newIMDbMatch(eps, series, r.crew, lists.plex.list.x.eps)
+	m := newIMDbMatch(eps, lists.imdb, &lists.records, plex.x.eps, &lists.miss, today)
 	eachAniDBEpisode(s, func(ep *Ep) {
 		if e, ok := tvList.of(ep); ok {
 			m.give(ep, e.Season, e.Number)

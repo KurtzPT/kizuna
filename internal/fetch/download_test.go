@@ -9,7 +9,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"time"
 )
 
 func gz(t *testing.T, s string) []byte {
@@ -131,5 +133,36 @@ func TestKeepsIMDbFiles(t *testing.T) {
 	}
 	if n, _ := prune(dir, 1<<30); n != 1 {
 		t.Errorf("prune deleted %d files, want only the one not on keep", n)
+	}
+}
+
+// A host that takes the request and never answers is given up on once
+// headerTimeout passes, not after fileTimeout.
+func TestDownloadFileGivesUpWithoutHeaders(t *testing.T) {
+	old := headerTimeout
+	t.Cleanup(func() { headerTimeout = old })
+	headerTimeout = time.Nanosecond
+	c := New(t.TempDir())
+	c.SetTransport(roundTrip(func(r *http.Request) (*http.Response, error) {
+		<-r.Context().Done() // stalled: only the deadline ends it
+		return nil, r.Context().Err()
+	}))
+	changed, err := c.DownloadFile(context.Background(), "https://example.test/x", "imdb/x.tsv.gz")
+	if changed || err == nil || !strings.Contains(err.Error(), "no answer within") {
+		t.Errorf("changed=%v err=%v, want the header deadline's error", changed, err)
+	}
+}
+
+// A streamed download is synced before it replaces the file, and counted
+// like WriteFile's syncs. The answer has no ETag: no other write counts.
+func TestDownloadFileSyncs(t *testing.T) {
+	c := New(t.TempDir())
+	c.SetTransport(roundTrip(func(*http.Request) (*http.Response, error) { return answer(200, "", gz(t, "x\n")), nil }))
+	before := fileSyncs.Load()
+	if changed, err := c.DownloadFile(context.Background(), "https://example.test/x", "imdb/x.tsv.gz"); !changed || err != nil {
+		t.Fatalf("changed=%v err=%v", changed, err)
+	}
+	if fileSyncs.Load() == before {
+		t.Error("the download wasn't synced, or its sync wasn't counted")
 	}
 }

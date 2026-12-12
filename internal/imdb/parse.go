@@ -13,8 +13,9 @@ import (
 // lines reads the gzipped TSV in r line by line, never the whole file, and
 // calls each with the line's tab-separated columns (valid until each
 // returns). A line longer than the reader's buffer is skipped. The header is
-// no special case: each returns false for a line it can't use. ctx is
-// checked now and then, as the episode file has millions of lines.
+// no special case: each skips a line it can't parse (episodeRow,
+// ratingRow). ctx is checked now and then, as the episode file has millions
+// of lines.
 func lines(ctx context.Context, r io.Reader, cols int, each func(c [][]byte)) error {
 	zr, err := gzip.NewReader(r)
 	if err != nil {

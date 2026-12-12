@@ -242,7 +242,8 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, erro
 		return nil, misses{}, fmt.Errorf("anidb %d %w: not in AniDB's title list", aid, errUnknownAID)
 	}
 	entry := p.lists.ByAID(aid)
-	lists := p.episodeLists(ctx, entry)
+	x := p.imdbIndex() // once: the show's IMDb score and its episodes' come from one index
+	lists := p.episodeLists(ctx, entry, x)
 	var early group
 	defer early.Wait()
 	if p.listsEarly(aid, entry) {
@@ -302,6 +303,7 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, erro
 	// series there: TheTVDB's and TheMovieDb's seasons may split differently.
 	ss := p.newSources(ctx, aid, entry, entry.TVDB.ID, tmdbID, movie,
 		firstEntry{tvdb: p.lists.StartsShow("tvdb", aid), tmdb: movie || p.lists.StartsShow("tmdb", aid)})
+	ss.imdb = x
 	ss.setAniDB(ctx, a, entry)
 	ss.anidbTargets(entry, plexSeasons(s)) // before fillEpisodes runs: it doesn't add seasons
 	var wg group
@@ -336,10 +338,7 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, erro
 		}
 		ep.Title, ep.Summary = s.Title, firstOf(s.Summary, ep.Summary)
 		ep.titleSrc = "show" // for the match report: the show's title, not the episode source picked above
-		ep.scores.takeFrom(s.scores)
-		if s.scores[scoreIMDb] > 0 {
-			ep.imdbHow = imdb.HowNone // the movie's score, not the paired special's
-		}
+		ep.takeShowScores(s.scores)
 		if special && a == nil {
 			s.Summary = firstOf(s.Summary, ep.Summary) // what no source gave: TheTVDB's special's
 		}
@@ -487,7 +486,9 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, misses, er
 	entry := p.lists.ByAID(aid)
 	tmdbShow := p.tmdbShowOf(ctx, tvdbID, entry)
 	b := newTVDBBuild(tvdbID, aid)
-	b.imdbEps = p.imdbEpisodes(entry.IMDB)
+	x := p.imdbIndex() // once: the show's IMDb score and its episodes' come from one index
+	series, _ := p.imdbTitles(entry)
+	b.imdbEps = x.Episodes(series)
 	b.startTMDB(ctx, p, tmdbShow) // while TheTVDB's episode list downloads
 	defer b.started.Wait()        // a failed build too: nothing it started outlives it
 
@@ -529,6 +530,7 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, misses, er
 	// fields and art (TheMovieDb's episode list is on its way).
 	b.start(ctx, p, s)
 	ss := p.newSources(ctx, aid, entry, tvdbID, tmdbID, false, firstEntry{true, true})
+	ss.imdb = x
 	ss.tvdbTargets(plexSeasons(s))
 	defer ss.earlyWG.Wait() // when a panic keeps the build from warm's Wait (group)
 	ss.warmEarly()
@@ -697,7 +699,7 @@ func (p *Provider) enrichTVDB(ctx context.Context, s *Show, b *tvdbBuild, ss *sh
 		pairs = tmdbSeasonPairs(s, b.tmdbEps.get(&b.miss), pr)
 		p.pickEpisodeTitles(s)
 		p.episodeCrew(ctx, s, pairedList[tmdbSite]{b.tmdbEps.get(&b.miss), pr.otherAt}, &b.plex, &b.crew, &b.photos, &b.miss)
-		p.tvdbIMDbScores(s, b) // after Plex's list and the records: its anchors
+		tvdbIMDbScores(s, b, b.plex.list, p.now()) // after Plex's list is read, if it is: its episodes are anchors
 	})
 	ss.fill(s) // the seasons' TheTVDB art is fetched with the show's
 	wg.Wait()

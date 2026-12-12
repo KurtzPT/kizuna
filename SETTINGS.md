@@ -98,16 +98,14 @@ field allows. The first that has a value wins; `none` turns the field off ([more
 
 #### IMDb scores
 
-`imdb` reads IMDb's own data files: about 65 MB the first time and on a day IMDb's files changed, kept in the cache
-folder and checked daily. Shows get their IMDb score once the files are in, a little after the first start (a show
-built before that gets it when Plex asks for it again). An episode gets IMDb's score of the same episode:
-TheTVDB's episodes are matched with IMDb's, by the IMDb ids TheTVDB (and Plex, when it is asked for episodes
-anyway) lists, and by order between them. An episode that can't be matched safely gets no score.
+`imdb` reads IMDb's own data files: about 65 MB the first time and on a day IMDb's files changed. A show gets
+IMDb's score of the show. An episode gets IMDb's score of the same episode, and none where the two lists can't be
+matched safely. On a new install the scores come once the first download ends: a show Plex added before then has no
+IMDb score until you refresh its metadata.
 
 > [!NOTE]
-> Matching needs TheTVDB's record of each episode. With `tvdb` first in `EPISODE_CREW_SOURCES` (the default)
-> Kizuna reads them already. Otherwise `imdb` makes it read every episode's record, one request each the first
-> time, so a long show takes a while to fill in.
+> With `tvdb` first in `EPISODE_CREW_SOURCES` (the default) nothing more is needed. Otherwise a long show's episodes
+> take a while to get their IMDb scores the first time.
 
 Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
@@ -188,7 +186,7 @@ its key is skipped.
 | Episode thumbnails, `/anidb` | | ⭐ | | | ✅ | |
 | Episode directors, writers | | ⭐ | ✅ | | ✅ | |
 | Episode producers | | ⭐¹ | | | ✅ | |
-| Audience score, show and episodes: every listed source sends its own | | | ✅ | | | |
+| Audience score, show and episodes: every listed source sends its own; IMDb's comes from IMDb | | | ✅ | | | |
 
 <sub>⭐ first by default &nbsp;·&nbsp; ✅ can be used &nbsp;·&nbsp; with a legacy TheTVDB key: ¹ none, ² US rating
 only, ³ backgrounds only, no logos; no season summaries or season backgrounds, and episodes get the series'
@@ -206,7 +204,7 @@ data only goes to the entry that starts the series; the other entries take the n
 | `/anidb` show | TheTVDB / TheMovieDb give its… |
 |---|---|
 | **First entry**: *Shingeki no Kyojin* | title, summary, genres, cast, crew, studio, rating, date, audience score |
-| **Later entry**: *Shingeki no Kyojin Season 2* | summary only: that of its season, when the [id mapping](README.md#-id-mapping) gives one. No show score, but its episodes keep theirs |
+| **Later entry**: *Shingeki no Kyojin Season 2* | summary only: that of its season, when the [id mapping](README.md#-id-mapping) gives one. No show score (IMDb's only when IMDb lists that season as a title of its own), but its episodes keep theirs |
 | **Movie or OVA** among the series' specials | nothing from TheTVDB; TheMovieDb's movie data when it has the movie |
 
 Which entry starts a series follows the mapping, per site: [the rule](MAPPING.md#-how-episodes-are-paired).
