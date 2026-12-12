@@ -129,8 +129,10 @@ func TestMatch(t *testing.T) {
 		{"each open stretch has its own rule", "1x1-2 2x1-3", "1x1-3 2x1-3", "", "2x1=2x1",
 			// before: 1x1-2 against 1x1-3 (extras at the end of the season); after: 2x2-3 against 2x2-3
 			[]string{"1x1 " + bySN, "1x2 " + bySN, "2x1 " + tv, "2x2 " + order, "2x3 " + order}},
-		{"anchors out of order: the longest run stays", "1x1-4", "1x1-4", "", "1x1=1x1 1x2=1x3 1x3=1x2 1x4=1x4",
-			[]string{"1x1 " + tv, "- " + gap, "1x2 " + tv, "1x4 " + tv}},
+		{"anchors out of order: the longest run stays", "1x1-4", "1x1-4", "", "1x1=1x1 1x2=1x3 1x3=1x4 1x4=1x2",
+			[]string{"1x1 " + tv, "1x3 " + tv, "1x4 " + tv, "- " + seas}},
+		{"anchors where two longest runs differ: those go", "1x1-4", "1x1-4", "", "1x1=1x1 1x2=1x3 1x3=1x2 1x4=1x4",
+			[]string{"1x1 " + tv, "1x2 " + btw, "1x3 " + btw, "1x4 " + tv}},
 		{"a slot used by two anchors drops both", "1x1-3", "1x1-3", "", "1x1=1x1 1x2=1x2 1x2=1x3",
 			// the dropped slot and the one after it are an open stretch again
 			[]string{"1x1 " + tv, "1x2 " + order, "1x3 " + order}},
@@ -171,6 +173,23 @@ func TestMatch(t *testing.T) {
 		{"nothing on IMDb", "1x1-2 0x1", "", "", "",
 			[]string{"- " + seas, "- " + seas, "- " + spec}},
 		{"no slots", "", "1x1-2", "", "1x1=1x1", nil},
+		{"two anchors that contradict each other are both dropped", "1x1-10", "1x1-10", "", "1x3=1x3 1x7=1x2",
+			rep("1x%d "+order, 10)},
+		{"IMDb's season 0 is not in the sequence", "1x1-3", "0x1 1x1-3", "", "",
+			rep("1x%d "+order, 3)},
+		{"IMDb's season 0 shifts nothing", "1x1-3", "0x1 1x1-2", "", "",
+			rep("- "+seas, 3)},
+		{"IMDb's episode 0 is not in the sequence", "1x1-3", "1x0 1x1-3", "", "",
+			rep("1x%d "+order, 3)},
+		{"the same single season on both sides: by season and number is final", "1x1-3", "1x1 1x3-5", "", "",
+			rep("- "+seas, 3)},
+		{"IMDb's leftovers in front of an anchor are no extras", "1x1-10", "1x1-11", "", "1x6=1x7",
+			// IMDb's extra could be any of 1x1-7: before the anchor, nothing is sure
+			append(rep("- "+seas, 5), "1x7 "+tv, "1x8 "+order, "1x9 "+order, "1x10 "+order, "1x11 "+order)},
+		{"IMDb's leftovers after the last anchor are extras at the end", "1x1-10", "1x1-11", "", "1x5=1x5",
+			append(rep("1x%d "+order, 4), "1x5 "+tv, "1x6 "+bySN, "1x7 "+bySN, "1x8 "+bySN, "1x9 "+bySN, "1x10 "+bySN)},
+		{"the one-season rule skips nothing in front of an anchor", "1x1-2 2x1-2", "1x1-6", "", "2x2=1x6",
+			append(rep("- "+seas, 3), "1x6 "+tv)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := Match(slotsOf(t, tc.slots), seriesOf(t, tc.series, tc.unrated), anchorsOf(t, tc.ancho))
