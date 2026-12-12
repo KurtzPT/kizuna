@@ -5,8 +5,9 @@
 # against dev once the checks pass. The golang build image is skipped: its version follows go.mod (see the
 # Dockerfile), so a Go upgrade is a go.mod change. Kizuna has no Go module
 # dependencies outside the standard library; the tools CI runs (staticcheck,
-# govulncheck, actionlint, zizmor) are pinned in .github/tools and watched
-# here too, and merged the same way.
+# govulncheck, actionlint, zizmor) are pinned in tools/ and watched here too,
+# and merged the same way. Not under .github/: Dependabot's gomod pull requests
+# for a folder there are refused ("invalid or unauthorized changes").
 #
 # Version updates go to dev and ship with the next release. Security updates
 # can't be redirected: GitHub always opens them against the default branch
@@ -44,7 +45,7 @@ updates:
   # pull requests of their own. The tools are "// indirect" in go.mod (that's how go get
   # -tool writes them), hence dependency-type: all.
   - package-ecosystem: gomod
-    directory: /.github/tools
+    directory: /tools
     target-branch: dev
     schedule:
       interval: weekly
@@ -64,7 +65,7 @@ updates:
 
   # zizmor, with its hashes (requirements.txt)
   - package-ecosystem: pip
-    directory: /.github/tools
+    directory: /tools
     target-branch: dev
     schedule:
       interval: weekly
