@@ -368,6 +368,37 @@ func TestShowHeadNewestWins(t *testing.T) {
 	}
 }
 
+// Two builds of a root can start at the same instant (Windows' clock is
+// coarse): the later one is still the newest, first on the page and naming
+// the show, even after a late download on the older one.
+func TestBuildsSameStart(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now().UTC().Truncate(time.Second)
+	older, newer := NewRecorder("anidb-1", "anidb"), NewRecorder("anidb-1", "anidb")
+	older.b.Start, newer.b.Start = t0, t0
+	older.Finish(time.Second, nil, Result{Head: ShowHead{Title: "Old"}})
+	s.AddBuild("anidb-1", older)
+	s.Flush()
+	newer.Finish(time.Second, nil, Result{Head: ShowHead{Title: "New"}})
+	s.AddBuild("anidb-1", newer)
+	s.Flush()
+	older.Span("tvdb", "tvdb/late.json", "", SpanNet, t0, time.Millisecond)
+	s.Flush()
+
+	var doc ShowDoc
+	readDoc(t, dir, "anidb-1", &doc)
+	if len(doc.Builds) != 2 {
+		t.Fatalf("%d builds, want 2", len(doc.Builds))
+	}
+	if doc.Builds[0].ID != newer.ID() || doc.Title != "New" {
+		t.Errorf("build %s first, title %q: want %s first and title New", doc.Builds[0].ID, doc.Title, newer.ID())
+	}
+}
+
 // Updates queued while a write failed go after the failed ones; a match
 // in between drops them all.
 func TestPendingMerge(t *testing.T) {

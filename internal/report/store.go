@@ -566,6 +566,13 @@ func (s *Store) setIndex(r IndexRow, remove bool) {
 	s.indexDirty = true
 }
 
+// newestFirst: two builds can start at the same instant on a coarse clock
+// (Windows'); the later id is then the newer one, as NewRecorder's ids only
+// go up.
+func newestFirst(a, b buildHead) int {
+	return cmp.Or(b.Start.Compare(a.Start), strings.Compare(b.ID, a.ID))
+}
+
 func (s *Store) writeShow(key string, p *pending) error {
 	var doc showFile
 	if err := s.readData(key, &doc); err != nil {
@@ -573,7 +580,7 @@ func (s *Store) writeShow(key string, p *pending) error {
 	}
 	doc.Schema, doc.Key = schemaVersion, key
 	var head ShowHead
-	var headAt time.Time
+	var headOf buildHead
 	for _, r := range p.builds {
 		b, h := r.snapshot(func() { s.AddBuild(key, r) })
 		sb, err := newSavedBuild(b)
@@ -585,14 +592,14 @@ func (s *Store) writeShow(key string, p *pending) error {
 		} else {
 			doc.Builds = append(doc.Builds, sb)
 		}
-		if h.Title != "" && (head.Title == "" || !b.Start.Before(headAt)) {
-			head, headAt = h, b.Start
+		if h.Title != "" && (head.Title == "" || newestFirst(sb.buildHead, headOf) <= 0) {
+			head, headOf = h, sb.buildHead
 		}
 	}
-	slices.SortStableFunc(doc.Builds, func(a, b savedBuild) int { return b.Start.Compare(a.Start) })
+	slices.SortStableFunc(doc.Builds, func(a, b savedBuild) int { return newestFirst(a.buildHead, b.buildHead) })
 	// The newest build names the show: a late download on an older build must not overwrite it.
 	noTitle := doc.Title == "" || (doc.Title == key && doc.Orig == "" && len(doc.IDs) == 0)
-	if head.Title != "" && (noTitle || !headAt.Before(doc.Builds[0].Start)) {
+	if head.Title != "" && (noTitle || newestFirst(headOf, doc.Builds[0].buildHead) <= 0) {
 		doc.ShowHead = head
 	}
 	doc.Builds = doc.Builds[:min(len(doc.Builds), maxBuilds)]
