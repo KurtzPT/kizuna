@@ -88,11 +88,11 @@ complete false
 asked true
 complete false
 == plex show no answer / default / anidb-100 / ANIDB_CLIENT set
-asked true
-complete false
+asked false
+complete true
 == plex show 500 / default / anidb-100 / ANIDB_CLIENT set
-asked true
-complete false
+asked false
+complete true
 == plex seasons no answer / default / anidb-100 / ANIDB_CLIENT set
 asked true
 complete false
@@ -564,11 +564,11 @@ complete false
 asked true
 complete false
 == plex show no answer / default / tvdb-500 / ANIDB_CLIENT set
-asked true
-complete false
+asked false
+complete true
 == plex show 500 / default / tvdb-500 / ANIDB_CLIENT set
-asked true
-complete false
+asked false
+complete true
 == plex seasons no answer / default / tvdb-500 / ANIDB_CLIENT set
 asked true
 complete false
@@ -683,11 +683,11 @@ complete false
 asked true
 complete false
 == plex show no answer / default / tvdb-500 / no ANIDB_CLIENT
-asked true
-complete false
+asked false
+complete true
 == plex show 500 / default / tvdb-500 / no ANIDB_CLIENT
-asked true
-complete false
+asked false
+complete true
 == plex seasons no answer / default / tvdb-500 / no ANIDB_CLIENT
 asked true
 complete false

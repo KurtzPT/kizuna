@@ -42,9 +42,9 @@ func TestPlexEpisodeListRead(t *testing.T) {
 		}
 		return fullTVDB(path, q)
 	}
-	noCrew := func(set func(p *Provider)) func(p *Provider) { // plex not in EPISODE_CREW_SOURCES, and no IMDb scores
+	noCrew := func(set func(p *Provider)) func(p *Provider) { // plex not in EPISODE_CREW_SOURCES
 		return func(p *Provider) {
-			p.cfg.EpisodeCrewSources, p.cfg.ScoreSources = []string{"tvdb", "tmdb"}, []string{"tmdb"}
+			p.cfg.EpisodeCrewSources = []string{"tvdb", "tmdb"}
 			if set != nil {
 				set(p)
 			}
@@ -66,9 +66,6 @@ func TestPlexEpisodeListRead(t *testing.T) {
 		read   bool
 	}{
 		{"anidb: nothing missing", fullTVDB, "anidb-100", noCrew(nil), false},
-		// IMDb's scores are every episode's own: the list is read whole, gap or not.
-		{"anidb: nothing missing, IMDb's scores", fullTVDB, "anidb-100", noCrew(func(p *Provider) { p.cfg.ScoreSources = []string{"imdb"} }), true},
-		{"tvdb: nothing missing, IMDb's scores", fullTVDB, "tvdb-500", noCrew(func(p *Provider) { p.cfg.ScoreSources = []string{"imdb"} }), true},
 		{"anidb: pictures and summaries missing", testSeries, "anidb-100", nil, true},
 		{"anidb: TheTVDB off", fullTVDB, "anidb-100", tvdbOff(t), true},
 		{"anidb: TheTVDB's list failed", failed, "anidb-100", nil, true},

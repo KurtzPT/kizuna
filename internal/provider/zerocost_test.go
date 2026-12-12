@@ -25,8 +25,7 @@ func TestReportsOffAllocs(t *testing.T) {
 		t.Skip("allocation counts are off under the race detector")
 	}
 	// The default scores are on: TheMovieDb's, from testSeries, for the show
-	// and each episode. The fixture has no Plex, so IMDb's cost isn't
-	// measured here.
+	// and each episode.
 	p := newTestProvider(t, &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
 		switch path {
 		case "api4.thetvdb.com/v4/series/500/extended", "api4.thetvdb.com/v4/series/500/artworks",

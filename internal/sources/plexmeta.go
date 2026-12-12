@@ -97,8 +97,6 @@ type PlexShow struct {
 	Title, Summary string
 	Details        Details
 	Art            Art
-	// IMDb: IMDb's audience score as Plex lists it (0 = none), out of 10.
-	IMDb float64
 	// People: every person Plex lists for it, in Plex's order. Details.Cast
 	// is its first plexCast; CAST_PHOTOS_FROM_PLEX looks people up in all of
 	// it.
@@ -160,60 +158,31 @@ func (m *plexMedia) UnmarshalJSON(data []byte) error {
 }
 
 type plexItem struct {
-	RatingKey     string
-	Title         string
-	Summary       string
-	Index         int
-	ParentIndex   int
-	Thumb         string
-	Date          string // originallyAvailableAt
-	Duration      int    // milliseconds
-	Studio        string
-	ContentRating string
-	Genre         []plexTag
-	Director      []plexTag
-	Writer        []plexTag
-	Producer      []plexTag
-	Role          []plexRole
-	Image         []plexImage
-	Rating        []plexRating
+	RatingKey   string
+	Title       string
+	Summary     string
+	Index       int
+	ParentIndex int
+	Thumb       string
+	Date        string // originallyAvailableAt
+	Duration    int    // milliseconds
+	Studio      string
+	Rating      string // contentRating
+	Genre       []plexTag
+	Director    []plexTag
+	Writer      []plexTag
+	Producer    []plexTag
+	Role        []plexRole
+	Image       []plexImage
 }
 
 func (it *plexItem) UnmarshalJSON(data []byte) error {
 	return exactKeys(data, map[string]any{
 		"ratingKey": &it.RatingKey, "title": &it.Title, "summary": &it.Summary, "index": &it.Index,
 		"parentIndex": &it.ParentIndex, "thumb": &it.Thumb, "originallyAvailableAt": &it.Date, "duration": &it.Duration,
-		"studio": &it.Studio, "contentRating": &it.ContentRating, "Genre": &it.Genre, "Director": &it.Director,
-		"Writer": &it.Writer, "Producer": &it.Producer, "Role": &it.Role, "Image": &it.Image, "Rating": &it.Rating,
+		"studio": &it.Studio, "contentRating": &it.Rating, "Genre": &it.Genre, "Director": &it.Director,
+		"Writer": &it.Writer, "Producer": &it.Producer, "Role": &it.Role, "Image": &it.Image,
 	})
-}
-
-// plexRating is one score of a Plex item: image says whose it is
-// ("imdb://image.rating"), value is out of 10.
-type plexRating struct {
-	Image string
-	Value float64
-}
-
-// UnmarshalJSON takes an entry that doesn't decode (a value that isn't a
-// number) as no score: it mustn't fail the item.
-func (r *plexRating) UnmarshalJSON(data []byte) error {
-	if exactKeys(data, map[string]any{"image": &r.Image, "value": &r.Value}) != nil {
-		*r = plexRating{}
-	}
-	return nil
-}
-
-const plexIMDbImage = "imdb://image.rating"
-
-// imdbScore is the value of the item's IMDb entry (0 = none).
-func (it plexItem) imdbScore() float64 {
-	for _, r := range it.Rating {
-		if r.Image == plexIMDbImage {
-			return r.Value
-		}
-	}
-	return 0
 }
 
 type plexTag struct {
@@ -351,7 +320,7 @@ func (p *Plex) Show(ctx context.Context, r PlexRef) (PlexShow, error) {
 		return PlexShow{}, err
 	}
 	d, people := it.details()
-	return PlexShow{Title: it.Title, Summary: it.Summary, Details: d, Art: plexArt(it.Image), IMDb: it.imdbScore(), People: people}, nil
+	return PlexShow{Title: it.Title, Summary: it.Summary, Details: d, Art: plexArt(it.Image), People: people}, nil
 }
 
 // plexCast: how much of the cast is kept, as from TheMovieDb.
@@ -374,7 +343,7 @@ func (it plexItem) details() (d Details, people []Person) {
 	n := min(len(people), plexCast)
 	d.Cast = people[:n:n]
 	// "TV-14" is a US rating; another country's comes as "de/16".
-	rating := strings.TrimSpace(it.ContentRating)
+	rating := strings.TrimSpace(it.Rating)
 	if country, r, ok := strings.Cut(rating, "/"); ok {
 		d.addRating(strings.ToUpper(strings.TrimSpace(country)), strings.TrimSpace(r))
 	} else {
@@ -605,6 +574,6 @@ func (p *Plex) seasonEpisodes(ctx context.Context, id string, season int) ([]Epi
 
 func (it plexItem) episode(season int) Episode {
 	return Episode{Season: season, Number: it.Index, Title: it.Title, Summary: it.Summary, Aired: it.Date, Thumb: it.Thumb,
-		Score: it.imdbScore(), Minutes: max(0, (it.Duration+30_000)/60_000), Crew: Crew{Directors: tags(it.Director), Writers: tags(it.Writer),
+		Minutes: max(0, (it.Duration+30_000)/60_000), Crew: Crew{Directors: tags(it.Director), Writers: tags(it.Writer),
 			Producers: producers(tagNames(it.Producer)), Photos: it.crewPhotos()}}
 }

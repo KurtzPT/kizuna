@@ -166,8 +166,8 @@ func noPlexLists(t *testing.T, p *Provider) {
 	c := &p.cfg
 	for _, l := range []*[]string{&c.TitleSources, &c.SummarySources, &c.PosterSources, &c.BackgroundSources, &c.LogoSources,
 		&c.EpisodeFillSources, &c.EpisodeCrewSources, &c.EpisodeTitles, &c.GenreSources, &c.CastSources, &c.StudioSources,
-		&c.CrewSources, &c.RatingSources, &c.DateSources, &c.ScoreSources} {
-		*l = slices.DeleteFunc(slices.Clone(*l), func(s string) bool { return s == "plex" || s == "imdb" }) // imdb is Plex's
+		&c.CrewSources, &c.RatingSources, &c.DateSources} {
+		*l = slices.DeleteFunc(slices.Clone(*l), func(s string) bool { return s == "plex" })
 	}
 	if c.Listed("plex") {
 		t.Fatal("a source list still names plex: add it to noPlexLists")

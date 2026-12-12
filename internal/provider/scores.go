@@ -127,16 +127,12 @@ func (p *Provider) scoreFor(src scoreSource) scoreSource {
 // score gives src's score for the show (0 = none) and the lazy value it is
 // read from (see title). TheMovieDb's series score describes the whole
 // series, so, like its title, it goes only on the entry that starts the
-// series there (a movie is its own entry); Plex's follows plexFirst.
+// series there (a movie is its own entry).
 func (ss *showSources) score(src scoreSource, m *misses) (float64, warmer) {
 	switch src {
 	case scoreTMDB:
 		if ss.first.tmdb {
 			return ss.tmdbText.value(m).score, &ss.tmdbText
-		}
-	case scoreIMDb:
-		if ss.plexFirst() {
-			return ss.plexShow.value(m).IMDb, &ss.plexShow
 		}
 	}
 	return 0, nil

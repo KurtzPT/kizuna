@@ -97,8 +97,7 @@ const secondXML = `<anime id="200"><type>TV Series</type><enddate>2010-01-01</en
 
 // testSeries: AniDB 100 is TVDB 500 (TMDB 77) season 1 with two episodes;
 // season 2 has one, the specials one. TheMovieDb scores the series 7.66 (7.7
-// sent) and each of its episodes, the first 8.04 (8.0); plexService's Plex
-// scores the series and every episode too.
+// sent) and each of its episodes, the first 8.04 (8.0).
 func testSeries(path string, q map[string][]string) (int, string) {
 	switch path {
 	case "api.anidb.net/httpapi":

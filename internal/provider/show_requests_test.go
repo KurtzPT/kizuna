@@ -170,12 +170,9 @@ func fieldCases() []fieldCase {
 		{"plex fails, plex first", allKeys, plexFirst, plexFails},
 		{"plex fails, cast photos", allKeys, photos(nil), plexFails},
 		// The scores are a set: each listed source is read whatever the field
-		// lists have, and a failing one makes the show incomplete.
+		// lists have.
 		{"scores none", allKeys, func(c *config.Config) { c.ScoreSources = nil }, nil},
 		{"scores tmdb", allKeys, func(c *config.Config) { c.ScoreSources = []string{"tmdb"} }, nil},
-		{"scores imdb", allKeys, func(c *config.Config) { c.ScoreSources = []string{"imdb"} }, nil},
-		{"scores imdb, no plex key", fieldKeys{mal: true, tmdb: true}, func(c *config.Config) { c.ScoreSources = []string{"imdb"} }, nil},
-		{"scores imdb, plex fails", allKeys, func(c *config.Config) { c.ScoreSources = []string{"imdb"} }, plexFails},
 		// No source has a rating for the listed country: the second pass.
 		{"rating of another country", allKeys, func(c *config.Config) {
 			c.RatingSources, c.RatingCountries = []string{"anidb", "tvdb", "plex"}, []string{"FR"}

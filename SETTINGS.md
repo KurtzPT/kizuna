@@ -85,7 +85,7 @@ field allows. The first that has a value wins; `none` turns the field off ([more
 | `DATE_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | First aired or release date |
 | `RATING_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | Content rating. AniDB only marks 18+, as `X`; MAL uses US ratings |
 | `RATING_COUNTRY` | `US` | Rating country order, e.g. `DE` or `GB,US`. Non-US ratings are written the Plex way: `de/12` |
-| `SCORE_SOURCES` | `tmdb,imdb` | The audience score Plex shows on shows and episodes, out of 10 (not the content rating: that is `RATING_SOURCES`). Unlike the other lists here it is a set, not an order: every listed source that has a score sends it, so the default shows both on the details page. Plex's lists show no score for shows from a custom provider such as Kizuna. `tmdb` is TheMovieDb's. `imdb` is IMDb's as Plex has it: it needs `PLEX_TOKEN` and asks Plex about every show. `none` turns it off |
+| `SCORE_SOURCES` | `tmdb,imdb` | The audience score Plex shows on shows and episodes, out of 10 (not the content rating: that is `RATING_SOURCES`). Unlike the other lists here it is a set, not an order: every listed source that has a score sends it, so the default shows both on the details page. Plex's lists show no score for shows from a custom provider such as Kizuna. `tmdb` is TheMovieDb's. `imdb` is IMDb's own score and needs no key. `none` turns it off |
 | `POSTER_SOURCES` | `tvdb,tmdb,anidb,mal,plex,ann` | Posters |
 | `BACKGROUND_SOURCES` | `tvdb,tmdb,plex` | Backgrounds |
 | `LOGO_SOURCES` | `tvdb,tmdb,plex` | Clear logos |
@@ -173,7 +173,7 @@ its key is skipped.
 | Episode thumbnails, `/anidb` | | ⭐ | | | ✅ | |
 | Episode directors, writers | | ⭐ | ✅ | | ✅ | |
 | Episode producers | | ⭐¹ | | | ✅ | |
-| Audience score, show and episodes: every listed source sends its own | | | ✅ | | ✅ (IMDb's) | |
+| Audience score, show and episodes: every listed source sends its own | | | ✅ | | | |
 
 <sub>⭐ first by default &nbsp;·&nbsp; ✅ can be used &nbsp;·&nbsp; with a legacy TheTVDB key: ¹ none, ² US rating
 only, ³ backgrounds only, no logos; no season summaries or season backgrounds, and episodes get the series'

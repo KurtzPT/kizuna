@@ -228,7 +228,7 @@ func unlist(t *testing.T, p *Provider, src string) {
 	for _, l := range []*[]string{&c.TitleSources, &c.SummarySources, &c.PosterSources, &c.BackgroundSources,
 		&c.LogoSources, &c.EpisodeFillSources, &c.EpisodeCrewSources, &c.EpisodeTitles, &c.GenreSources,
 		&c.CastSources, &c.StudioSources, &c.CrewSources, &c.RatingSources, &c.DateSources, &c.ScoreSources} {
-		*l = slices.DeleteFunc(slices.Clone(*l), func(s string) bool { return s == src || src == "plex" && s == "imdb" }) // imdb is Plex's
+		*l = slices.DeleteFunc(slices.Clone(*l), func(s string) bool { return s == src })
 	}
 	if c.Listed(src) {
 		t.Fatalf("unlist: %s is still listed: a source setting is missing here", src)
@@ -618,7 +618,6 @@ func TestSiteValuesFetchedAhead(t *testing.T) {
 		net := &fakeNet{answer: plexService(answer)}
 		p := newTestProvider(t, net)
 		withPlex(t, p, net)
-		p.cfg.ScoreSources = []string{"tmdb"} // imdb asks Plex's show for its score, whatever the fields have
 		f := fetch.New(t.TempDir())
 		f.SetTransport(net)
 		p.mal = sources.NewMAL(f, "client")

@@ -15,7 +15,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -49,7 +48,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -208,7 +206,7 @@ field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tv
 field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
 field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -235,7 +233,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -271,7 +268,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -520,7 +516,7 @@ field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tv
 field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
 field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -902,7 +898,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -933,7 +928,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1086,7 +1080,7 @@ field Studio order [] asked [] used [] offered []
 field Crew order [] asked [] used [] offered []
 field Content rating order [] asked [] used [] offered []
 field First aired order [] asked [] used [] offered []
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -1110,7 +1104,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1143,7 +1136,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1194,7 +1186,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1225,7 +1216,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1378,7 +1368,7 @@ field Studio order [] asked [] used [] offered []
 field Crew order [] asked [] used [] offered []
 field Content rating order [] asked [] used [] offered []
 field First aired order [] asked [] used [] offered []
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -1402,7 +1392,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1435,7 +1424,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1489,7 +1477,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1523,7 +1510,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1682,7 +1668,7 @@ field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tv
 field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
 field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -1709,7 +1695,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1745,7 +1730,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1796,7 +1780,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1827,7 +1810,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -1980,7 +1962,7 @@ field Studio order ["anidb"] asked ["anidb"] used [] offered ["anidb="]
 field Crew order ["anidb"] asked ["anidb"] used [] offered ["anidb="]
 field Content rating order ["anidb"] asked ["anidb"] used [] offered ["anidb="]
 field First aired order ["anidb"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -2004,7 +1986,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2037,7 +2018,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2274,7 +2254,7 @@ field Studio order ["anidb"] asked ["anidb"] used [] offered ["anidb="]
 field Crew order ["anidb"] asked ["anidb"] used [] offered ["anidb="]
 field Content rating order ["anidb"] asked ["anidb"] used [] offered ["anidb="]
 field First aired order ["anidb"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -2383,7 +2363,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2415,7 +2394,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2568,7 +2546,7 @@ field Studio order ["tvdb"] asked ["tvdb"] used [] offered ["tvdb="]
 field Crew order ["tvdb"] asked ["tvdb"] used [] offered ["tvdb="]
 field Content rating order ["tvdb"] asked ["tvdb"] used [] offered ["tvdb="]
 field First aired order ["tvdb"] asked ["tvdb"] used [] offered ["tvdb="]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -2593,7 +2571,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2627,7 +2604,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2679,7 +2655,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2711,7 +2686,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2864,7 +2838,7 @@ field Studio order ["tmdb"] asked ["tmdb"] used [] offered ["tmdb="]
 field Crew order ["tmdb"] asked ["tmdb"] used [] offered ["tmdb="]
 field Content rating order ["tmdb"] asked ["tmdb"] used [] offered ["tmdb="]
 field First aired order ["tmdb"] asked ["tmdb"] used [] offered ["tmdb="]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -2889,7 +2863,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2923,7 +2896,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -2975,7 +2947,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -3007,7 +2978,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -3162,7 +3132,7 @@ field Studio order ["mal"] asked ["mal"] used ["mal"] offered ["mal=MAL Studio"]
 field Crew order ["mal"] asked ["mal"] used [] offered ["mal="]
 field Content rating order ["mal"] asked ["mal"] used ["mal"] offered ["mal=PG-13"]
 field First aired order ["mal"] asked ["mal"] used ["mal"] offered ["mal=2009-04"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -3187,7 +3157,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -3221,7 +3190,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -3456,7 +3424,7 @@ field Studio order ["plex"] asked ["plex"] used ["plex"] offered ["plex=Movie St
 field Crew order ["plex"] asked ["plex"] used [] offered ["plex="]
 field Content rating order ["plex"] asked ["plex"] used [] offered ["plex="]
 field First aired order ["plex"] asked ["plex"] used [] offered ["plex="]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -3565,7 +3533,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -3597,7 +3564,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -3754,7 +3720,7 @@ field Studio order ["ann"] asked ["ann"] used ["ann"] offered ["ann=ANN Studio"]
 field Crew order ["ann"] asked ["ann"] used ["ann"] offered ["ann=Directors: ANN Director"]
 field Content rating order ["ann"] asked ["ann"] used ["ann"] offered ["ann=Teens and Adults"]
 field First aired order ["ann"] asked ["ann"] used ["ann"] offered ["ann=2009-04-01"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -3779,7 +3745,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -3813,7 +3778,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -4058,7 +4022,7 @@ field Studio order ["plex" "anidb" "tvdb" "tmdb" "mal" "ann"] asked ["plex"] use
 field Crew order ["plex" "anidb" "tvdb" "tmdb" "ann"] asked ["plex" "anidb" "tvdb" "tmdb" "ann"] used ["ann"] offered ["plex=" "anidb=" "tvdb=" "tmdb=" "ann=Directors: ANN Director"]
 field Content rating order ["plex" "anidb" "tvdb" "tmdb" "mal" "ann"] asked ["plex" "anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["plex=" "anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["plex" "anidb" "tvdb" "tmdb" "mal" "ann"] asked ["plex" "anidb"] used ["anidb"] offered ["plex=" "anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -4366,7 +4330,7 @@ field Studio order ["plex" "anidb" "tvdb" "tmdb" "mal" "ann"] asked ["plex"] use
 field Crew order ["plex" "anidb" "tvdb" "tmdb" "ann"] asked ["plex" "anidb" "tvdb" "tmdb" "ann"] used ["ann"] offered ["plex=" "anidb=" "tvdb=" "tmdb=" "ann=Directors: ANN Director"]
 field Content rating order ["plex" "anidb" "tvdb" "tmdb" "mal" "ann"] asked ["plex" "anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["plex=" "anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["plex" "anidb" "tvdb" "tmdb" "mal" "ann"] asked ["plex" "anidb"] used ["anidb"] offered ["plex=" "anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -4481,7 +4445,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -4515,7 +4478,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -4674,7 +4636,7 @@ field Studio order ["anidb" "tvdb" "tmdb" "mal" "ann" "plex"] asked ["anidb" "tv
 field Crew order ["anidb" "tvdb" "tmdb" "ann" "plex"] asked ["anidb" "tvdb" "tmdb" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "ann=Directors: ANN Director"]
 field Content rating order ["anidb" "tvdb" "tmdb" "mal" "ann" "plex"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["anidb" "tvdb" "tmdb" "mal" "ann" "plex"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -4701,7 +4663,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -4737,7 +4698,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -4791,7 +4751,6 @@ ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -4825,7 +4784,6 @@ ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -4984,7 +4942,7 @@ field Studio order ["ann" "plex" "mal" "tmdb" "tvdb" "anidb"] asked ["ann"] used
 field Crew order ["ann" "plex" "tmdb" "tvdb" "anidb"] asked ["ann"] used ["ann"] offered ["ann=Directors: ANN Director"]
 field Content rating order ["ann" "plex" "mal" "tmdb" "tvdb" "anidb"] asked ["ann"] used ["ann"] offered ["ann=Teens and Adults"]
 field First aired order ["ann" "plex" "mal" "tmdb" "tvdb" "anidb"] asked ["ann"] used ["ann"] offered ["ann=2009-04-01"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -5011,7 +4969,6 @@ ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -5047,7 +5004,6 @@ ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -5766,7 +5722,7 @@ field Studio order ["plex"] asked ["plex"] used ["plex"] offered ["plex=Movie St
 field Crew order ["tvdb" "plex"] asked ["tvdb" "plex"] used [] offered ["tvdb=" "plex="]
 field Content rating order ["mal" "plex" "tmdb"] asked ["mal"] used ["mal"] offered ["mal=PG-13"]
 field First aired order ["ann" "tvdb"] asked ["ann"] used ["ann"] offered ["ann=2009-04-01"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -6153,7 +6109,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -6185,7 +6140,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -6338,7 +6292,7 @@ field Studio order [] asked [] used [] offered []
 field Crew order [] asked [] used [] offered []
 field Content rating order [] asked [] used [] offered []
 field First aired order [] asked [] used [] offered []
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -6363,7 +6317,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -6397,7 +6350,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -6448,7 +6400,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -6479,7 +6430,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -6632,7 +6582,7 @@ field Studio order [] asked [] used [] offered []
 field Crew order [] asked [] used [] offered []
 field Content rating order [] asked [] used [] offered []
 field First aired order [] asked [] used [] offered []
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -6656,7 +6606,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -6689,7 +6638,6 @@ ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
 ask api4.thetvdb.com/v4/series/500/extended?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -6938,7 +6886,7 @@ field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tv
 field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
 field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -7055,7 +7003,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -7071,7 +7018,7 @@ date "2009-04-01"
 posters ["https://artworks.thetvdb.com/poster.jpg"]
 backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
 logos ["https://artworks.thetvdb.com/logo.png"]
-complete false
+complete true
 == plex fails / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
@@ -7089,7 +7036,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -7105,7 +7051,7 @@ date "2009-04-01"
 posters ["https://artworks.thetvdb.com/poster.jpg"]
 backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
 logos ["https://artworks.thetvdb.com/logo.png"]
-complete false
+complete true
 field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Test"]
 field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=From AniDB."]
 field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TVDB Genre"]
@@ -7248,7 +7194,7 @@ field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tv
 field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
 field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -7275,7 +7221,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -7311,7 +7256,6 @@ ask api4.thetvdb.com/v4/series/500/extended?
 ask api4.thetvdb.com/v4/series/500/translations/eng?
 ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
 ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
 ask metadata.provider.plex.tv/library/metadata/p500s0/children?
 ask metadata.provider.plex.tv/library/metadata/p500s1/children?
 ask metadata.provider.plex.tv/library/metadata/p500s2/children?
@@ -7558,7 +7502,7 @@ field Studio order ["plex" "anidb" "tvdb" "tmdb" "mal" "ann"] asked ["plex"] use
 field Crew order ["plex" "anidb" "tvdb" "tmdb" "ann"] asked ["plex" "anidb" "tvdb" "tmdb" "ann"] used ["ann"] offered ["plex=" "anidb=" "tvdb=" "tmdb=" "ann=Directors: ANN Director"]
 field Content rating order ["plex" "anidb" "tvdb" "tmdb" "mal" "ann"] asked ["plex" "anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["plex=" "anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["plex" "anidb" "tvdb" "tmdb" "mal" "ann"] asked ["plex" "anidb"] used ["anidb"] offered ["plex=" "anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -7870,7 +7814,7 @@ field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tv
 field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
 field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
 field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
@@ -8582,898 +8526,6 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] o
 field Season 2 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
 field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-== scores imdb / anidb-100 / reports false
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-== scores imdb / anidb-100 / reports true
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Test"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=From AniDB."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TVDB Genre"]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=3: Yamadera Kouichi as Spike, Ishizuka Unshou as Jet, Hayashibara Megumi as Faye"]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Studio"]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=Directors: TVDB Show Director"]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TV-14"]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2009-04-01"]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-== scores imdb / anidb-200 / reports false
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Two"
-summary "Plex season two."
-genres []
-cast []
-studio ""
-directors []
-writers []
-rating ""
-date ""
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-== scores imdb / anidb-200 / reports true
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Two"
-summary "Plex season two."
-genres []
-cast []
-studio ""
-directors []
-writers []
-rating ""
-date ""
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Two"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex"] used ["plex"] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=Plex season two."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann="]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann="]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-== scores imdb / anidb-300 / reports false
-ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-ask metadata.provider.plex.tv/library/metadata/p900?
-title "Kizuna Film"
-summary "From MAL."
-genres ["MAL Genre"]
-cast ["Kouichi Yamadera|Spike|"]
-studio "MAL Studio"
-directors ["ANN Director"]
-writers []
-rating "PG-13"
-date "2022-08-06"
-posters ["https://mal/p.jpg"]
-backgrounds []
-logos []
-complete true
-== scores imdb / anidb-300 / reports true
-ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-ask metadata.provider.plex.tv/library/metadata/p900?
-title "Kizuna Film"
-summary "From MAL."
-genres ["MAL Genre"]
-cast ["Kouichi Yamadera|Spike|"]
-studio "MAL Studio"
-directors ["ANN Director"]
-writers []
-rating "PG-13"
-date "2022-08-06"
-posters ["https://mal/p.jpg"]
-backgrounds []
-logos []
-complete true
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Film"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=From MAL."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Genre"]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=1: Kouichi Yamadera as Spike"]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Studio"]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["imdb"] asked ["imdb"] used ["imdb"] offered ["imdb=7.2"]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-== scores imdb / tvdb-500 / reports false
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/episodes/14/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-== scores imdb / tvdb-500 / reports true
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/episodes/14/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Test"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=From AniDB."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TVDB Genre"]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=3: Yamadera Kouichi as Spike, Ishizuka Unshou as Jet, Hayashibara Megumi as Faye"]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Studio"]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=Directors: TVDB Show Director"]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TV-14"]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2009-04-01"]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 backgrounds"]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Specials posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Specials backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Specials logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 2 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-== scores imdb, no plex key / anidb-100 / reports false
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-== scores imdb, no plex key / anidb-100 / reports true
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Test"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=From AniDB."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TVDB Genre"]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=3: Yamadera Kouichi as Spike, Ishizuka Unshou as Jet, Hayashibara Megumi as Faye"]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Studio"]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=Directors: TVDB Show Director"]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TV-14"]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2009-04-01"]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-== scores imdb, no plex key / anidb-200 / reports false
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
-title "Kizuna Two"
-summary ""
-genres []
-cast []
-studio ""
-directors []
-writers []
-rating ""
-date ""
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-== scores imdb, no plex key / anidb-200 / reports true
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
-title "Kizuna Two"
-summary ""
-genres []
-cast []
-studio ""
-directors []
-writers []
-rating ""
-date ""
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Two"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann="]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann="]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-== scores imdb, no plex key / anidb-300 / reports false
-ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-title "Kizuna Film"
-summary "From MAL."
-genres ["MAL Genre"]
-cast ["Kouichi Yamadera|Spike|"]
-studio "MAL Studio"
-directors ["ANN Director"]
-writers []
-rating "PG-13"
-date "2022-08-06"
-posters ["https://mal/p.jpg"]
-backgrounds []
-logos []
-complete true
-== scores imdb, no plex key / anidb-300 / reports true
-ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-title "Kizuna Film"
-summary "From MAL."
-genres ["MAL Genre"]
-cast ["Kouichi Yamadera|Spike|"]
-studio "MAL Studio"
-directors ["ANN Director"]
-writers []
-rating "PG-13"
-date "2022-08-06"
-posters ["https://mal/p.jpg"]
-backgrounds []
-logos []
-complete true
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Film"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=From MAL."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Genre"]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=1: Kouichi Yamadera as Spike"]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Studio"]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-== scores imdb, no plex key / tvdb-500 / reports false
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/episodes/14/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-== scores imdb, no plex key / tvdb-500 / reports true
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/episodes/14/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Test"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=From AniDB."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TVDB Genre"]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=3: Yamadera Kouichi as Spike, Ishizuka Unshou as Jet, Hayashibara Megumi as Faye"]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Studio"]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=Directors: TVDB Show Director"]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TV-14"]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2009-04-01"]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 backgrounds"]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Specials posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Specials backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Specials logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 2 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-== scores imdb, plex fails / anidb-100 / reports false
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete false
-== scores imdb, plex fails / anidb-100 / reports true
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete false
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Test"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=From AniDB."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TVDB Genre"]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=3: Yamadera Kouichi as Spike, Ishizuka Unshou as Jet, Hayashibara Megumi as Faye"]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Studio"]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=Directors: TVDB Show Director"]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TV-14"]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2009-04-01"]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-== scores imdb, plex fails / anidb-200 / reports false
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Two"
-summary "Plex season two."
-genres []
-cast []
-studio ""
-directors []
-writers []
-rating ""
-date ""
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-== scores imdb, plex fails / anidb-200 / reports true
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=8
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Two"
-summary "Plex season two."
-genres []
-cast []
-studio ""
-directors []
-writers []
-rating ""
-date ""
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-complete true
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Two"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex"] used ["plex"] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=Plex season two."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann="]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann="]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] used [] offered ["anidb=" "tvdb=" "tmdb=" "mal=" "plex=" "ann="]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-== scores imdb, plex fails / anidb-300 / reports false
-ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-ask metadata.provider.plex.tv/library/metadata/p900?
-title "Kizuna Film"
-summary "From MAL."
-genres ["MAL Genre"]
-cast ["Kouichi Yamadera|Spike|"]
-studio "MAL Studio"
-directors ["ANN Director"]
-writers []
-rating "PG-13"
-date "2022-08-06"
-posters ["https://mal/p.jpg"]
-backgrounds []
-logos []
-complete true
-== scores imdb, plex fails / anidb-300 / reports true
-ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
-ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
-ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
-ask metadata.provider.plex.tv/library/metadata/p900?
-title "Kizuna Film"
-summary "From MAL."
-genres ["MAL Genre"]
-cast ["Kouichi Yamadera|Spike|"]
-studio "MAL Studio"
-directors ["ANN Director"]
-writers []
-rating "PG-13"
-date "2022-08-06"
-posters ["https://mal/p.jpg"]
-backgrounds []
-logos []
-complete true
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Film"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=From MAL."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Genre"]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=1: Kouichi Yamadera as Spike"]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Studio"]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=PG-13"]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["imdb"] asked ["imdb"] used ["imdb"] offered ["imdb=7.2"]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
-== scores imdb, plex fails / tvdb-500 / reports false
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/episodes/14/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-== scores imdb, plex fails / tvdb-500 / reports true
-ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
-ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
-ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&append_to_response=aggregate_credits%2Ccontent_ratings&language=en-US
-ask api.themoviedb.org/3/tv/77?api_key=key&language=en-US
-ask api4.thetvdb.com/v4/episodes/11/extended?
-ask api4.thetvdb.com/v4/episodes/12/extended?
-ask api4.thetvdb.com/v4/episodes/13/extended?
-ask api4.thetvdb.com/v4/episodes/14/extended?
-ask api4.thetvdb.com/v4/login?
-ask api4.thetvdb.com/v4/series/500/artworks?
-ask api4.thetvdb.com/v4/series/500/episodes/official/eng?page=0
-ask api4.thetvdb.com/v4/series/500/extended?
-ask api4.thetvdb.com/v4/series/500/translations/eng?
-ask metadata.provider.plex.tv/library/metadata/matches/2/tvdb://500?
-ask metadata.provider.plex.tv/library/metadata/p500/children?
-ask metadata.provider.plex.tv/library/metadata/p500?
-ask metadata.provider.plex.tv/library/metadata/p500s0/children?
-ask metadata.provider.plex.tv/library/metadata/p500s1/children?
-ask metadata.provider.plex.tv/library/metadata/p500s2/children?
-title "Kizuna Test"
-summary "From AniDB."
-genres ["TVDB Genre"]
-cast ["Yamadera Kouichi|Spike|https://cdn.anidb.net/images/main/yamadera.jpg" "Ishizuka Unshou|Jet|https://cdn.anidb.net/images/main/ishizuka.jpg" "Hayashibara Megumi|Faye|"]
-studio "MAL Studio"
-directors ["TVDB Show Director"]
-writers []
-rating "TV-14"
-date "2009-04-01"
-posters ["https://artworks.thetvdb.com/poster.jpg"]
-backgrounds ["https://artworks.thetvdb.com/bg.jpg"]
-logos ["https://artworks.thetvdb.com/logo.png"]
-field Title order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=Kizuna Test"]
-field Summary order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=From AniDB."]
-field Genres order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TVDB Genre"]
-field Cast order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=3: Yamadera Kouichi as Spike, Ishizuka Unshou as Jet, Hayashibara Megumi as Faye"]
-field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "mal"] used ["mal"] offered ["anidb=" "tvdb=" "tmdb=" "mal=MAL Studio"]
-field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=Directors: TVDB Show Director"]
-field Content rating order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tvdb"] used ["tvdb"] offered ["anidb=" "tvdb=TV-14"]
-field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2009-04-01"]
-field Score order ["imdb"] asked ["imdb"] used [] offered ["imdb="]
-field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 posters"]
-field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 backgrounds"]
-field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Specials posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Specials backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Specials logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 1 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
-field Season 2 posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 posters"]
-field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=series: 1 backgrounds"]
-field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == rating of another country / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
@@ -9684,7 +8736,7 @@ field Studio order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb" "tv
 field Crew order ["anidb" "tvdb" "tmdb" "plex" "ann"] asked ["anidb" "tvdb" "tmdb" "plex" "ann"] used ["ann"] offered ["anidb=" "tvdb=" "tmdb=" "plex=" "ann=Directors: ANN Director"]
 field Content rating order ["anidb" "tvdb" "plex"] asked ["anidb" "tvdb" "plex"] used [] offered ["anidb=" "tvdb=" "plex="]
 field First aired order ["anidb" "tvdb" "tmdb" "mal" "plex" "ann"] asked ["anidb"] used ["anidb"] offered ["anidb=2022-08-06"]
-field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used ["imdb"] offered ["tmdb=" "imdb=7.2"]
+field Score order ["tmdb" "imdb"] asked ["tmdb" "imdb"] used [] offered ["tmdb=" "imdb="]
 field Posters order ["tvdb" "tmdb" "anidb" "mal" "plex" "ann"] asked ["tvdb" "tmdb" "anidb" "mal"] used ["mal"] offered ["tvdb=" "tmdb=" "anidb=" "mal=1 posters"]
 field Backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 field Logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]

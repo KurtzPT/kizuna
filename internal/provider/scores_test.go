@@ -19,8 +19,8 @@ import (
 )
 
 // The audience scores (SCORE_SOURCES), through the answers Plex gets: the
-// fakes are testSeries' TheMovieDb (series 7.66, episodes 8.04, 6.25 and 9)
-// and plexService's Plex (series 6.94, episodes 8.1, 8.2, 8.1 and 8.1).
+// fake is testSeries' TheMovieDb (series 7.66, episodes 8.04, 6.25 and 9).
+// imdb is listed and usable, and gives no score yet.
 
 // scoreNet is a provider with every source answering from answer, Plex set
 // up (plexService(testSeries) answers for it and the others).
@@ -65,20 +65,20 @@ func servedScores(t *testing.T, p *Provider, mode, root string) (show string, se
 	return show, seasons, episodes
 }
 
-// A show and an episode carry TheMovieDb's entry and IMDb's, in that order,
-// out of 10 with one decimal (6.25 rounds away from zero: 6.3); a season
-// carries none. A special has no TheMovieDb episode. In both modes.
+// A show and an episode carry TheMovieDb's entry, out of 10 with one decimal
+// (6.25 rounds away from zero: 6.3); a season carries none. A special has no
+// TheMovieDb episode. In both modes.
 func TestScoresServed(t *testing.T) {
 	for _, mode := range []string{"anidb", "tvdb"} {
 		p, _ := scoreNet(t, plexService(testSeries))
 		root := map[string]string{"anidb": "anidb-100", "tvdb": "tvdb-500"}[mode]
 		show, seasons, episodes := servedScores(t, p, mode, root)
-		if want := "themoviedb 7.7, imdb 6.9"; show != want {
+		if want := "themoviedb 7.7"; show != want {
 			t.Errorf("%s: show carries %q, want %q", mode, show, want)
 		}
-		want := map[string]string{"S01E01": "themoviedb 8, imdb 8.1", "S01E02": "themoviedb 6.3, imdb 8.2"}
+		want := map[string]string{"S01E01": "themoviedb 8", "S01E02": "themoviedb 6.3"}
 		if mode == "tvdb" {
-			want["S02E03"], want["S00E01"] = "themoviedb 9, imdb 8.1", "imdb 8.1"
+			want["S02E03"], want["S00E01"] = "themoviedb 9", ""
 		}
 		if !maps.Equal(episodes, want) {
 			t.Errorf("%s: episodes carry %v, want %v", mode, episodes, want)
@@ -96,25 +96,23 @@ func TestScoresServed(t *testing.T) {
 func TestScoresJSON(t *testing.T) {
 	p, _ := scoreNet(t, plexService(testSeries))
 	rec := plexRequest(context.Background(), p, "GET", "/tvdb/library/metadata/tvdb-500", "")
-	want := `"Rating":[{"image":"themoviedb://image.rating","type":"audience","value":7.7},` +
-		`{"image":"imdb://image.rating","type":"audience","value":6.9}]`
+	want := `"Rating":[{"image":"themoviedb://image.rating","type":"audience","value":7.7}]`
 	if !strings.Contains(rec.Body.String(), want) {
 		t.Errorf("show JSON %s, want it to hold %s", rec.Body, want)
 	}
 }
 
-// audienceRating is IMDb's score, else TheMovieDb's, with its image, on the
-// show and on an episode: from the served JSON. With no score the keys are
-// not sent.
+// audienceRating is TheMovieDb's score with its image, on the show and on an
+// episode, from the served JSON. With no score the keys are not sent.
 func TestScoresAudienceRating(t *testing.T) {
 	for _, c := range []struct {
 		name, list string
 		answer     func(string, map[string][]string) (int, string)
 		show, ep   string // "value image"; "" = neither key
 	}{
-		{"both scores", "tmdb,imdb", plexService(testSeries), "6.9 imdb://image.rating", "8.1 imdb://image.rating"},
-		{"only TheMovieDb's", "tmdb,imdb", plexWithoutIMDb, "7.7 themoviedb://image.rating", "8 themoviedb://image.rating"},
+		{"default list", "tmdb,imdb", plexService(testSeries), "7.7 themoviedb://image.rating", "8 themoviedb://image.rating"},
 		{"only TheMovieDb's listed", "tmdb", plexService(testSeries), "7.7 themoviedb://image.rating", "8 themoviedb://image.rating"},
+		{"only imdb listed", "imdb", plexService(testSeries), "", ""},
 		{"none", "none", plexService(testSeries), "", ""},
 	} {
 		for _, root := range []string{"tvdb-500", "anidb-100"} {
@@ -148,58 +146,49 @@ func TestScoresAudienceRating(t *testing.T) {
 	}
 }
 
-// SCORE_SOURCES=imdb without a Plex token sends no score at all: IMDb's is
-// Plex's, and TheMovieDb's isn't listed. A source that is listed but not
-// set up (TheMovieDb without its key) gives nothing either.
+// A source that isn't listed gives no score: imdb alone sends none, and
+// tmdb alone or with imdb sends TheMovieDb's. imdb needs no Plex token.
 func TestScoresNeedTheirSource(t *testing.T) {
-	for _, c := range []struct {
-		name, list string
-		plex       bool
-		want       string
-	}{
-		{"imdb, no Plex token", "imdb", false, ""},
-		{"imdb, Plex token", "imdb", true, "imdb 6.9"},
-		{"tmdb, no Plex token", "tmdb", false, "themoviedb 7.7"},
-		{"both, no Plex token", "tmdb,imdb", false, "themoviedb 7.7"},
-		{"none", "none", true, ""},
+	for _, c := range []struct{ name, list, want string }{
+		{"imdb", "imdb", ""},
+		{"tmdb", "tmdb", "themoviedb 7.7"},
+		{"both", "tmdb,imdb", "themoviedb 7.7"},
+		{"none", "none", ""},
 	} {
 		defaultLists(t)
 		t.Setenv("SCORE_SOURCES", c.list)
-		net := &fakeNet{answer: plexService(testSeries)}
-		p := newTestProvider(t, net)
-		if c.plex {
-			withPlex(t, p, net)
-		}
+		p := newTestProvider(t, &fakeNet{answer: testSeries})
 		for _, root := range []string{"tvdb-500", "anidb-100"} {
 			mode, _, _ := strings.Cut(root, "-")
 			show, _, episodes := servedScores(t, p, mode, root)
 			if show != c.want {
 				t.Errorf("%s, %s: show carries %q, want %q", c.name, root, show, c.want)
 			}
-			if got := episodes["S01E01"]; strings.Contains(got, "imdb") != strings.Contains(c.want, "imdb") ||
-				strings.Contains(got, "themoviedb") != strings.Contains(c.want, "themoviedb") {
+			if got := episodes["S01E01"]; strings.Contains(got, "themoviedb") != strings.Contains(c.want, "themoviedb") {
 				t.Errorf("%s, %s: S01E01 carries %q, the show %q", c.name, root, got, c.want)
 			}
 		}
 	}
 }
 
-// plexWithoutIMDb answers like plexService, but Plex's show has only a
-// TheMovieDb and a Rotten Tomatoes entry, and its season no score at all.
-func plexWithoutIMDb(path string, q map[string][]string) (int, string) {
-	switch strings.TrimPrefix(path, plexHost) {
-	case "/library/metadata/p500":
-		return 200, plexList(`{"title":"Plex Name","contentRating":"TV-14","Rating":[{"image":"themoviedb://image.rating","type":"audience","value":7.1},
-			{"image":"rottentomatoes://image.rating.ripe","type":"critic","value":9.1}]}`)
-	case "/library/metadata/p500s1/children":
-		return 200, plexList(`{"index":1,"title":"Plex One"}`, `{"index":2,"title":"Plex Two"}`) // no score at all
+// audience prefers IMDb's score to TheMovieDb's, and falls back to it.
+func TestScoresAudiencePrefersIMDb(t *testing.T) {
+	var sc scores
+	sc.note(scoreTMDB, 7.66)
+	if got := sc.audience(); got.Value != 7.7 || got.Image != "themoviedb://image.rating" {
+		t.Errorf("TheMovieDb's only: audience %+v", got)
 	}
-	return plexService(testSeries)(path, q)
+	sc.note(scoreIMDb, 6.94)
+	if got := sc.audience(); got.Value != 6.9 || got.Image != "imdb://image.rating" {
+		t.Errorf("both: audience %+v, want IMDb's 6.9", got)
+	}
+	if got := (scores{}).audience(); got != (Rating{}) {
+		t.Errorf("none: audience %+v", got)
+	}
 }
 
-// A source with no score leaves the other's entry alone: TheMovieDb's series
-// without votes (whatever its average says), Plex's item with only
-// TheMovieDb's and Rotten Tomatoes' entries (no IMDb one).
+// A TheMovieDb series without votes has no show score, whatever its average
+// says; its episodes keep their own.
 func TestScoresOneSourceHasNone(t *testing.T) {
 	noVotes := func(path string, q map[string][]string) (int, string) {
 		if path == "api.themoviedb.org/3/tv/77" && len(q["append_to_response"]) == 0 {
@@ -207,34 +196,25 @@ func TestScoresOneSourceHasNone(t *testing.T) {
 		}
 		return testSeries(path, q)
 	}
-	for _, c := range []struct {
-		name         string
-		answer       func(string, map[string][]string) (int, string)
-		show, ep1, e string // the show's entries, S01E01's, S02E03's (/tvdb: the absolute number)
-	}{
-		{"TheMovieDb's votes 0", plexService(noVotes), "imdb 6.9", "themoviedb 8, imdb 8.1", "themoviedb 9, imdb 8.1"},
-		{"no IMDb entry on Plex's items", plexWithoutIMDb, "themoviedb 7.7", "themoviedb 8", "themoviedb 9, imdb 8.1"},
-	} {
-		defaultLists(t)
-		net := &fakeNet{answer: c.answer}
-		p := newTestProvider(t, net)
-		withPlex(t, p, net)
-		for _, root := range []string{"tvdb-500", "anidb-100"} {
-			mode, _, _ := strings.Cut(root, "-")
-			show, _, episodes := servedScores(t, p, mode, root)
-			if show != c.show || episodes["S01E01"] != c.ep1 {
-				t.Errorf("%s, %s: show carries %q, S01E01 %q; want %q, %q", c.name, root, show, episodes["S01E01"], c.show, c.ep1)
-			}
-			if root == "tvdb-500" && episodes["S02E03"] != c.e {
-				t.Errorf("%s, %s: S02E03 carries %q, want %q", c.name, root, episodes["S02E03"], c.e)
-			}
+	defaultLists(t)
+	net := &fakeNet{answer: plexService(noVotes)}
+	p := newTestProvider(t, net)
+	withPlex(t, p, net)
+	for _, root := range []string{"tvdb-500", "anidb-100"} {
+		mode, _, _ := strings.Cut(root, "-")
+		show, _, episodes := servedScores(t, p, mode, root)
+		if show != "" || episodes["S01E01"] != "themoviedb 8" {
+			t.Errorf("%s: show carries %q, S01E01 %q; want none, %q", root, show, episodes["S01E01"], "themoviedb 8")
+		}
+		if root == "tvdb-500" && episodes["S02E03"] != "themoviedb 9" {
+			t.Errorf("%s: S02E03 carries %q, want %q", root, episodes["S02E03"], "themoviedb 9")
 		}
 	}
 }
 
 // A later AniDB entry of a series gets no show score from a site that has
-// the series' first entry: TheMovieDb's and Plex's describe the whole
-// series, as their titles do. Its episodes keep their own scores.
+// the series' first entry: TheMovieDb's describes the whole series, as its
+// title does. Its episodes keep their own scores.
 func TestScoresLaterEntry(t *testing.T) {
 	answer := func(path string, q map[string][]string) (int, string) {
 		if path == "api.anidb.net/httpapi" && strings.Join(q["aid"], "") == "200" {
@@ -254,8 +234,8 @@ func TestScoresLaterEntry(t *testing.T) {
 		t.Fatal("premise: entry 100 starts the series on both sites, entry 200 doesn't")
 	}
 	for root, want := range map[string]struct{ show, ep string }{
-		"anidb-100": {"themoviedb 7.7, imdb 6.9", "themoviedb 8, imdb 8.1"},
-		"anidb-200": {"", "themoviedb 9, imdb 8.1"},
+		"anidb-100": {"themoviedb 7.7", "themoviedb 8"},
+		"anidb-200": {"", "themoviedb 9"},
 	} {
 		show, _, episodes := servedScores(t, p, "anidb", root)
 		if show != want.show || episodes["S01E01"] != want.ep {
@@ -279,16 +259,17 @@ func TestScoresMovie(t *testing.T) {
 	p.titles.SetForTest(map[int][]anidb.Title{300: {{Type: "main", Lang: "x-jat", Text: "Kizuna Film"}}})
 	p.lists.SetForTest(map[int]mapping.Entry{300: {AID: 300, TMDBMovie: 900, IMDB: "tt900"}})
 	show, _, episodes := servedScores(t, p, "anidb", "anidb-300")
-	const want = "themoviedb 7.5, imdb 7.2" // 7.45 rounds up
+	const want = "themoviedb 7.5" // 7.45 rounds up
 	if show != want || len(episodes) != 1 || episodes["S01E01"] != want {
 		t.Errorf("movie: show carries %q, episodes %v; want %q on both", show, episodes, want)
 	}
 }
 
-// The episode lists are fetched for the scores alone: with tmdb gone from
-// EPISODE_TITLES and EPISODE_CREW_SOURCES (and, in /tvdb, POSTER_SOURCES),
-// and likewise plex from its lists, the episodes still get both scores. With
-// the source out of SCORE_SOURCES as well, its list isn't fetched.
+// TheMovieDb's episode list is fetched for the scores alone: with tmdb gone
+// from EPISODE_TITLES and EPISODE_CREW_SOURCES (and, in /tvdb,
+// POSTER_SOURCES), the episodes still get its scores. With tmdb out of
+// SCORE_SOURCES as well, its list isn't fetched. Plex's list is never read
+// for a score.
 func TestScoresFetchTheEpisodeLists(t *testing.T) {
 	for _, root := range []string{"tvdb-500", "anidb-100"} {
 		mode, _, _ := strings.Cut(root, "-")
@@ -299,15 +280,15 @@ func TestScoresFetchTheEpisodeLists(t *testing.T) {
 			p.cfg.CrewPhotosFromPlex = false
 			p.cfg.ScoreSources = scoreListOf(list)
 			_, _, episodes := servedScores(t, p, mode, root)
-			want := map[string]string{"tmdb,imdb": "themoviedb 8, imdb 8.1", "imdb": "imdb 8.1", "tmdb": "themoviedb 8", "none": ""}[list]
+			want := map[string]string{"tmdb,imdb": "themoviedb 8", "imdb": "", "tmdb": "themoviedb 8", "none": ""}[list]
 			if episodes["S01E01"] != want {
 				t.Errorf("%s, SCORE_SOURCES=%s: S01E01 carries %q, want %q", root, list, episodes["S01E01"], want)
 			}
 			if got, want := net.count(tmdbSeason1) > 0, slices.Contains(p.cfg.ScoreSources, "tmdb"); got != want {
 				t.Errorf("%s, SCORE_SOURCES=%s: TheMovieDb's season fetched %v, want %v", root, list, got, want)
 			}
-			if got, want := plexAsked(net, "s1/children") > 0, slices.Contains(p.cfg.ScoreSources, "imdb"); got != want {
-				t.Errorf("%s, SCORE_SOURCES=%s: Plex's episode list fetched %v, want %v", root, list, got, want)
+			if plexAsked(net, "s1/children") > 0 {
+				t.Errorf("%s, SCORE_SOURCES=%s: Plex's episode list fetched, want no", root, list)
 			}
 		}
 	}
@@ -349,7 +330,7 @@ func servedWithoutScores(t *testing.T, p *Provider, mode, root string) []string 
 }
 
 // An episode list that is read for the scores alone gives nothing else: with
-// SCORE_SOURCES=tmdb,imdb every episode has the titles (sent and offered),
+// the default SCORE_SOURCES every episode has the titles (sent and offered),
 // summary, picture, date, runtime and crew, and the show the same items, that
 // it has with the scores off. Across lists that put Plex first, leave it out,
 // leave TheMovieDb out, or leave Plex nothing to add.
@@ -447,8 +428,9 @@ func TestScoresReportAndDebugLine(t *testing.T) {
 		offered   map[string]string
 		debugWant string
 	}{
-		{"tmdb,imdb", []string{"tmdb", "imdb"}, map[string]string{"tmdb": "7.7", "imdb": "6.9"}, "score=tmdb,imdb"},
-		{"imdb", []string{"imdb"}, map[string]string{"imdb": "6.9"}, "score=imdb"},
+		{"tmdb,imdb", []string{"tmdb"}, map[string]string{"tmdb": "7.7"}, "score=tmdb "},
+		{"tmdb", []string{"tmdb"}, map[string]string{"tmdb": "7.7"}, "score=tmdb "},
+		{"imdb", nil, nil, ""},
 	} {
 		p, _ := scoreNet(t, plexService(testSeries))
 		p.cfg.ScoreSources = scoreListOf(c.list)
@@ -477,21 +459,23 @@ func TestScoresReportAndDebugLine(t *testing.T) {
 				t.Errorf("%s: %s offered %q, want %q", c.list, src, field.Offered[src], want)
 			}
 		}
-		if !strings.Contains(logs.String(), "show fields: source used") || !strings.Contains(logs.String(), c.debugWant+" ") {
+		if c.debugWant == "" {
+			continue
+		}
+		if !strings.Contains(logs.String(), "show fields: source used") || !strings.Contains(logs.String(), c.debugWant) {
 			t.Errorf("%s: the debug line has no %q: %s", c.list, c.debugWant, logs.String())
 		}
 	}
 }
 
 // What a score reads that fails makes the show incomplete (rebuilt soon),
-// like any value a field needs: Plex's show for IMDb's, TheMovieDb's series
-// for its own. With no score listed, the same failure leaves it complete
+// like any value a field needs: TheMovieDb's series for its own. With no
+// score listed, the same failure leaves it complete
 // (every field list is left empty, so nothing else reads the source).
 func TestScoresFailedReadIsIncomplete(t *testing.T) {
 	for _, c := range []struct {
 		name, list, fail string
 	}{
-		{"Plex's show", "imdb", plexItemPath},
 		{"TheMovieDb's series", "tmdb", "api.themoviedb.org/3/tv/77"},
 	} {
 		for _, root := range []string{"tvdb-500", "anidb-100"} {

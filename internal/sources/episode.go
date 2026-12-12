@@ -27,7 +27,7 @@ type Episode struct {
 	Minutes  int
 	ID       int // TheTVDB episode id (0 from other sources' lists); EpisodeCrew takes v4's
 	// Score: the source's audience score, out of 10 (0 = none). TheMovieDb's
-	// list carries its own, Plex's list IMDb's; TheTVDB's has none.
+	// list carries its own; the others have none.
 	Score float64
 	// Crew: TheTVDB v3, TheMovieDb and Plex lists carry it; a TheTVDB v4
 	// list doesn't (see EpisodeCrew).

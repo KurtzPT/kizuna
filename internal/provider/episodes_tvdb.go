@@ -135,8 +135,8 @@ func (b *tvdbBuild) startTMDB(ctx context.Context, p *Provider, tmdbShow func() 
 }
 
 // start starts what the build needs whatever AniDB answers, once TheTVDB's
-// list is in: Plex's list, when it is read whole (plexReadWhole), and
-// TheTVDB's crew records for every episode, when tvdb is first in
+// list is in: Plex's list, when it is read for episode crew (plexCrewRead),
+// and TheTVDB's crew records for every episode, when tvdb is first in
 // EPISODE_CREW_SOURCES. Otherwise the records are asked at crew time, only
 // for the episodes the sources before tvdb left a gap in (tvdbCrew). s has
 // the list's episodes already (episodesFromList): their dates set how long
@@ -147,8 +147,7 @@ func (b *tvdbBuild) start(ctx context.Context, p *Provider, s *Show) {
 		b.plex.x.from(missPlexEpisodes, b.tvdbID, true, func() (episodeIndex[tvdbSite], error) {
 			return p.plexEpisodeIndex(ctx, b.tvdbID)
 		})
-		b.plex.crew = p.plexCrewRead(b.tvdbID)
-		if p.plexReadWhole(b.tvdbID) {
+		if b.plex.crew = p.plexCrewRead(b.tvdbID); b.plex.crew {
 			b.plex.x.start(&b.started)
 		}
 	}
@@ -288,14 +287,10 @@ func (p *Provider) tvdbEpisodeTitles(ctx context.Context, s *Show, b *tvdbBuild)
 // episode (Ep.tvdbEp). The list failing or coming back partial is recorded
 // in b.miss.
 func (p *Provider) tvdbPlexTitles(ctx context.Context, s *Show, b *tvdbBuild) {
-	if !b.plex.x.fetches() {
-		return
-	}
-	titled, sc := p.plexListNeeded(s, !b.partial, false, b.plex.on), p.scoreFor(scoreIMDb)
-	if !titled && sc == noScore {
+	if !b.plex.x.fetches() || !p.plexListNeeded(s, !b.partial, false, b.plex.on) {
 		return
 	}
 	b.plex.read(&b.miss)
 	record := report.RecorderFrom(ctx) != nil
-	s.eachEpisode(func(ep *Ep) { b.plex.list.give(ep, "plex", titled, sc, record) })
+	s.eachEpisode(func(ep *Ep) { b.plex.list.give(ep, "plex", true, noScore, record) })
 }

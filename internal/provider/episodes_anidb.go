@@ -21,8 +21,8 @@ type episodeLists struct {
 	tmdb lazy[episodeIndex[tmdbSite]]
 	plex plexEpisodes
 	// plexEarly: Plex's list is read anyway, so it starts with the others:
-	// whole (plexReadWhole), or as the main one for titles or fill values
-	// (TheTVDB's isn't fetched).
+	// for episode crew (plexCrewRead), or as the main one for titles or fill
+	// values (TheTVDB's isn't fetched).
 	plexEarly bool
 	// miss: what fillEpisodes read that did not come. Its goroutine is the
 	// one writer.
@@ -43,7 +43,7 @@ func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry) *episo
 			return p.plexEpisodeIndex(ctx, entry.TVDB.ID)
 		})
 		l.plex.crew = p.plexCrewRead(entry.TVDB.ID)
-		l.plexEarly = p.plexReadWhole(entry.TVDB.ID) ||
+		l.plexEarly = l.plex.crew ||
 			!tvdbOn && (slices.Contains(p.cfg.EpisodeTitles, "plex") || slices.Contains(p.cfg.EpisodeFillSources, "plex"))
 	}
 	return l
@@ -100,14 +100,14 @@ func anidbTMDBList(tm episodeIndex[tmdbSite], es entrySpots) pairedList[tmdbSite
 
 // plexEpisodesListed: Plex's episode list may be read for a series (by its
 // TheTVDB id): Plex is set up, and listed in EPISODE_TITLES or (fill, in
-// /anidb) EPISODE_FILL_SOURCES, or the list is read whole (plexReadWhole).
+// /anidb) EPISODE_FILL_SOURCES, or read for episode crew (plexCrewRead).
 func (p *Provider) plexEpisodesListed(tvdb int, fill bool) bool {
-	return p.plexReadWhole(tvdb) || tvdb > 0 && p.plex.Enabled() && (slices.Contains(p.cfg.EpisodeTitles, "plex") ||
+	return p.plexCrewRead(tvdb) || tvdb > 0 && p.plex.Enabled() && (slices.Contains(p.cfg.EpisodeTitles, "plex") ||
 		fill && slices.Contains(p.cfg.EpisodeFillSources, "plex"))
 }
 
 // plexEpisodes is Plex's episode list in a show build, in both modes: read
-// whole, at most once, for titles, fill values (/anidb), crew or scores. at places
+// whole, at most once, for titles, fill values (/anidb) or crew. at places
 // each of the show's episodes on it: its order is TheTVDB's.
 type plexEpisodes struct {
 	x    lazy[episodeIndex[tvdbSite]] // no f: not to be read (plexEpisodesListed)
@@ -270,9 +270,8 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 		case "tvdb":
 			fillFrom(tvList, srcTVDB)
 		case "plex":
-			if px.read(p, s) {
-				fillFrom(lists.plex.list, srcPlex)
-			}
+			px.read(p, s)
+			fillFrom(lists.plex.list, srcPlex)
 		}
 	}
 	px.read(p, s) // for its titles, when plex isn't in EPISODE_FILL_SOURCES
@@ -296,29 +295,24 @@ type plexFill struct {
 }
 
 // read reads the list the first time it is called, if it can add something
-// to what the sources before it filled (plexListNeeded) or its scores are
-// wanted, and gives its titles and scores. It returns whether the gap test
-// asked for the list: only then are its titles and fill values taken. Later
-// calls do nothing: the decision is made once. Read for crew (episodeCrew),
-// the list gives no titles and no fill values: those were decided here
-// before.
-func (px *plexFill) read(p *Provider, s *Show) (titled bool) {
+// to what the sources before it filled (plexListNeeded), and gives its
+// titles. Later calls do nothing: the decision is made once. Read for crew
+// (episodeCrew), the list gives no titles and no fill values: those were
+// decided here before.
+func (px *plexFill) read(p *Provider, s *Show) {
 	if !px.l.x.fetches() || px.asked {
-		return false
+		return
 	}
 	px.asked = true
-	titled = p.plexListNeeded(s, px.tvdbOK, true, px.l.on)
-	sc := p.scoreFor(scoreIMDb)
-	if !titled && sc == noScore {
-		return false
+	if !p.plexListNeeded(s, px.tvdbOK, true, px.l.on) {
+		return
 	}
 	px.l.read(px.miss)
 	eachAniDBEpisode(s, func(ep *Ep) {
-		if _, ok := px.l.list.give(ep, "plex", titled, sc, px.record); ok && titled {
+		if _, ok := px.l.list.give(ep, "plex", true, noScore, px.record); ok {
 			px.paired++
 		}
 	})
-	return titled
 }
 
 // eachAniDBEpisode: an /anidb show's regular episodes, then its specials:
