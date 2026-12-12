@@ -30,6 +30,7 @@ import (
 	"kizuna/internal/anidb"
 	"kizuna/internal/config"
 	"kizuna/internal/fetch"
+	"kizuna/internal/imdb"
 	"kizuna/internal/logfile"
 	"kizuna/internal/mapping"
 	"kizuna/internal/plex"
@@ -158,17 +159,84 @@ func setup(ctx context.Context, cfg config.Config) (p *provider.Provider, tvdb *
 	titles, lists := &anidb.Titles{}, &mapping.Lists{}
 	ad := sources.NewAniDB(f, cfg.DataDir, cfg.AniDBClient, cfg.AniDBClientVer)
 	tvdb = sources.NewTVDB(f, cfg.TVDBKey, cfg.TVDBPin, cfg.TVDBLegacyKey)
+	useIMDb := slices.Contains(cfg.ScoreSources, "imdb")
+	scores := imdb.New(f, useIMDb)
 	p = provider.New(cfg, titles, ad, lists, provider.Sources{TVDB: tvdb,
 		TMDB: sources.NewTMDB(f, cfg.TMDBKey), MAL: sources.NewMAL(f, cfg.MALClientID), ANN: sources.NewANN(f),
-		Plex: sources.NewPlex(f, cfg.PlexToken)})
+		Plex: sources.NewPlex(f, cfg.PlexToken), IMDb: scores})
+	refreshIMDb := keepIMDb(ctx, useIMDb, scores, lists)
 	load := func() {
 		loadErr(ctx, "AniDB title list", titles.Load(ctx, f))
 		loadErr(ctx, "anime mapping", lists.Load(ctx, f, cfg.DataDir))
+		refreshIMDb() // after the mapping: its IMDb ids are what the index is built for
 	}
 	keepLoaded = func(firstDone func(titles bool)) {
 		keepFresh(ctx, load, func() (bool, []string) { return titles.Ready(), lists.Missing() }, firstDone)
 	}
 	return p, tvdb, keepLoaded
+}
+
+// imdbRetry is how soon keepIMDb tries again when IMDb's files failed and no
+// index exists yet. Once there is one, the mapping's daily reload asks again.
+const imdbRetry = time.Hour
+
+// keepIMDb refreshes IMDb's files and index each time the returned function
+// is called, when SCORE_SOURCES lists imdb (enabled; otherwise it starts
+// nothing). The mapping calls it after each load, so the files are asked
+// daily and the index is built again for a changed mapping. The work, a
+// download of about 65 MB the first time and an index build over it, runs on
+// a goroutine of its own: it delays neither the ready line nor a show build,
+// and shows are built without IMDb's scores until the first index is swapped
+// in. The returned function never blocks; a call while a refresh runs makes
+// it run once more.
+func keepIMDb(ctx context.Context, enabled bool, s *imdb.Store, lists *mapping.Lists) (refresh func()) {
+	if !enabled {
+		return func() {}
+	}
+	kicks := make(chan struct{}, 1)
+	go imdbLoop(ctx, func() bool { return refreshIMDb(ctx, s, lists) }, kicks) //lint:allow goroutine: lives as long as the process: each refresh recovers on its own, in refreshIMDb, and the loop goes on
+	return func() {
+		select {
+		case kicks <- struct{}{}:
+		default: // one is waiting already
+		}
+	}
+}
+
+// imdbLoop runs refresh once for each kick, and again after imdbRetry when
+// it said it failed with no index (false). It returns when ctx ends.
+func imdbLoop(ctx context.Context, refresh func() (done bool), kicks <-chan struct{}) {
+	var retry <-chan time.Time
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-kicks:
+		case <-retry:
+		}
+		retry = nil
+		if !refresh() {
+			retry = after(imdbRetry)
+		}
+	}
+}
+
+// refreshIMDb runs one refresh with the mapping's IMDb ids. done is false
+// when it failed with no index to show for it: the caller asks again soon.
+// A panic is logged and ends only this refresh.
+func refreshIMDb(ctx context.Context, s *imdb.Store, lists *mapping.Lists) (done bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			fetch.LogPanic("imdb: refresh panicked", r)
+			done = true // the next load tries again; a retry could panic every hour
+		}
+	}()
+	if !lists.Ready() { // custom entries alone: the lists' ids aren't in yet (keepFresh loads again soon)
+		return true
+	}
+	err := s.Refresh(ctx, lists.IMDbIDs())
+	loadErr(ctx, "IMDb files", err)
+	return err == nil || s.Index() != nil
 }
 
 // loadErr logs a list that failed to load, unless Kizuna is stopping (the

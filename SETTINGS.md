@@ -85,7 +85,7 @@ field allows. The first that has a value wins; `none` turns the field off ([more
 | `DATE_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | First aired or release date |
 | `RATING_SOURCES` | `anidb,tvdb,tmdb,mal,plex,ann` | Content rating. AniDB only marks 18+, as `X`; MAL uses US ratings |
 | `RATING_COUNTRY` | `US` | Rating country order, e.g. `DE` or `GB,US`. Non-US ratings are written the Plex way: `de/12` |
-| `SCORE_SOURCES` | `tmdb,imdb` | The audience score Plex shows on shows and episodes, out of 10 (not the content rating: that is `RATING_SOURCES`). Unlike the other lists here it is a set, not an order: every listed source that has a score sends it, so the default shows both on the details page. Plex's lists show no score for shows from a custom provider such as Kizuna. `tmdb` is TheMovieDb's. `imdb` is IMDb's own score and needs no key. `none` turns it off |
+| `SCORE_SOURCES` | `tmdb,imdb` | The audience score Plex shows on shows and episodes, out of 10 (not the content rating: that is `RATING_SOURCES`). Unlike the other lists here it is a set, not an order: every listed source that has a score sends it, so the default shows both on the details page. Plex's lists show no score for shows from a custom provider such as Kizuna. `tmdb` is TheMovieDb's. `imdb` is IMDb's own score for the show and for every episode it rates, with no key or token needed ([details](#imdb-scores)). `none` turns it off |
 | `POSTER_SOURCES` | `tvdb,tmdb,anidb,mal,plex,ann` | Posters |
 | `BACKGROUND_SOURCES` | `tvdb,tmdb,plex` | Backgrounds |
 | `LOGO_SOURCES` | `tvdb,tmdb,plex` | Clear logos |
@@ -95,6 +95,21 @@ field allows. The first that has a value wins; `none` turns the field off ([more
 | `EPISODE_FILL_SOURCES` | `tvdb,plex` | `/anidb` only: episode thumbnails, plus the summaries, dates and runtimes AniDB lacks. `tvdb`, `plex` or `none` |
 | `EPISODE_CREW_SOURCES` | `tvdb,tmdb,plex` | [Episode directors, writers and producers](#episode-directors-and-writers), with their photos. `tvdb`, `tmdb`, `plex` or `none` |
 | `CREW_PHOTOS_FROM_PLEX` | `false` | `true`: an episode's directors, writers and producers get Plex's photo of them first, when Plex has one; a person Plex has no photo of gets one from `EPISODE_CREW_SOURCES`. The people themselves still come from `EPISODE_CREW_SOURCES`. Needs `PLEX_TOKEN`, and does nothing with `EPISODE_CREW_SOURCES=none`. Shows already in Plex get the new photos when you refresh their metadata |
+
+#### IMDb scores
+
+`imdb` reads IMDb's own data files: about 65 MB the first time and on a day IMDb's files changed, kept in the cache
+folder and checked daily. Shows get their IMDb score once the files are in, a little after the first start (a show
+built before that gets it when Plex asks for it again). An episode gets IMDb's score of the same episode:
+TheTVDB's episodes are matched with IMDb's, by the IMDb ids TheTVDB (and Plex, when it is asked for episodes
+anyway) lists, and by order between them. An episode that can't be matched safely gets no score.
+
+> [!NOTE]
+> Matching needs TheTVDB's record of each episode. With `tvdb` first in `EPISODE_CREW_SOURCES` (the default)
+> Kizuna reads them already. Otherwise `imdb` makes it read every episode's record, one request each the first
+> time, so a long show takes a while to fill in.
+
+Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
 ### 🎵 Opening and ending titles
 
