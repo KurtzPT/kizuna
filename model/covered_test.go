@@ -116,7 +116,11 @@ func funcHash(dir, name string) (string, error) {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
 		}
-		f, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		src, err := os.ReadFile(path)
+		if err != nil {
+			return "", err
+		}
+		f, err := parser.ParseFile(fset, path, src, parser.SkipObjectResolution)
 		if err != nil {
 			return "", err
 		}
@@ -124,10 +128,6 @@ func funcHash(dir, name string) (string, error) {
 			fn, ok := d.(*ast.FuncDecl)
 			if !ok || declName(fn) != name {
 				continue
-			}
-			src, err := os.ReadFile(path)
-			if err != nil {
-				return "", err
 			}
 			from, to := fset.Position(fn.Pos()).Offset, fset.Position(fn.End()).Offset
 			sum := sha256.Sum256(tokens(src[from:to]))
