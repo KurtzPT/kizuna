@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -146,6 +147,27 @@ func TestPlaceholderEpisodes(t *testing.T) {
 	s.Placeholders = false
 	if s.Episode(1, 12) != nil {
 		t.Error("no placeholders on a complete show")
+	}
+}
+
+// A season or show with no children sends them as an empty list: Plex fails
+// the whole answer on "Metadata": null ("array expected"), and the files of a
+// placeholder season stayed unmatched.
+func TestEmptyChildrenIsList(t *testing.T) {
+	s := &Show{Root: "anidb-1", Episodes: map[int][]Ep{1: nil}, Placeholders: true}
+	p := &Provider{}
+	items := map[string]*Item{"specials": p.seasonItem(Modes["anidb"], s, 0, true), "season 1": p.seasonItem(Modes["anidb"], s, 1, true)}
+	s.Episodes = map[int][]Ep{}
+	show := p.showItem(Modes["anidb"], s, true)
+	items["show"] = &show
+	for name, it := range items {
+		b, err := json.Marshal(it)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(b), `"Children":{"size":0,"Metadata":[]}`) {
+			t.Errorf("%s: got %s, want its Children as an empty list", name, b)
+		}
 	}
 }
 

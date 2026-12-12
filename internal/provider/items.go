@@ -50,8 +50,9 @@ func (p *Provider) showItem(mode Mode, s *Show, withChildren bool) Item {
 		it.Art = s.Art.Backgrounds[0]
 	}
 	if withChildren {
-		var seasons []Item
-		for _, n := range s.Seasons() {
+		ns := s.Seasons()
+		seasons := make([]Item, 0, len(ns)) // never nil: Plex fails on "Metadata": null
+		for _, n := range ns {
 			seasons = append(seasons, *p.seasonItem(mode, s, n, false))
 		}
 		it.Children = &Children{Size: len(seasons), Metadata: seasons}
@@ -166,7 +167,7 @@ func (p *Provider) seasonItem(mode Mode, s *Show, n int, withChildren bool) *Ite
 		}
 	}
 	if withChildren {
-		var children []Item
+		children := make([]Item, 0, len(eps)) // never nil: Plex fails on "Metadata": null
 		for i := range eps {
 			children = append(children, p.episodeItem(mode, s, &eps[i]))
 		}
