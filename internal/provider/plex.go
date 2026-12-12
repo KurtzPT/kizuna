@@ -86,7 +86,7 @@ type Image struct {
 
 type Children struct {
 	Size     int    `json:"size"`
-	Metadata []Item `json:"Metadata"`
+	Metadata []Item `json:"Metadata"` // never nil: Plex rejects the whole answer on "Metadata": null
 }
 
 // MediaProvider is the answer to GET /<mode>.

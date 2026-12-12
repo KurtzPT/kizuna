@@ -51,7 +51,7 @@ func (p *Provider) showItem(mode Mode, s *Show, withChildren bool) Item {
 	}
 	if withChildren {
 		ns := s.Seasons()
-		seasons := make([]Item, 0, len(ns)) // never nil: Plex fails on "Metadata": null
+		seasons := make([]Item, 0, len(ns))
 		for _, n := range ns {
 			seasons = append(seasons, *p.seasonItem(mode, s, n, false))
 		}
@@ -167,7 +167,7 @@ func (p *Provider) seasonItem(mode Mode, s *Show, n int, withChildren bool) *Ite
 		}
 	}
 	if withChildren {
-		children := make([]Item, 0, len(eps)) // never nil: Plex fails on "Metadata": null
+		children := make([]Item, 0, len(eps))
 		for i := range eps {
 			children = append(children, p.episodeItem(mode, s, &eps[i]))
 		}
