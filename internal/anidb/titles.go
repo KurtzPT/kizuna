@@ -54,30 +54,35 @@ func newIndex(byAID map[int][]Title) index {
 	var all, words strings.Builder
 	var x index
 	ids := map[string]int{}
+	add := func(n string, aid int) {
+		k := int32(len(x.aids))
+		x.starts = append(x.starts, all.Len())
+		x.aids = append(x.aids, aid)
+		all.WriteString(n)
+		all.WriteByte(0)
+		for _, w := range strings.Split(n, " ") {
+			id, ok := ids[w]
+			if !ok {
+				id = len(x.posts)
+				ids[w] = id
+				x.wstart = append(x.wstart, words.Len())
+				words.WriteString(w)
+				words.WriteByte(0)
+				x.posts = append(x.posts, nil)
+			}
+			if p := x.posts[id]; len(p) == 0 || p[len(p)-1] != k {
+				x.posts[id] = append(p, k)
+			}
+		}
+	}
 	for _, aid := range slices.Sorted(maps.Keys(byAID)) {
 		for _, ti := range byAID[aid] {
 			n := normalize(ti.Text)
-			if n == "" {
-				continue
+			if n != "" {
+				add(n, aid)
 			}
-			k := int32(len(x.aids))
-			x.starts = append(x.starts, all.Len())
-			x.aids = append(x.aids, aid)
-			all.WriteString(n)
-			all.WriteByte(0)
-			for _, w := range strings.Split(n, " ") {
-				id, ok := ids[w]
-				if !ok {
-					id = len(x.posts)
-					ids[w] = id
-					x.wstart = append(x.wstart, words.Len())
-					words.WriteString(w)
-					words.WriteByte(0)
-					x.posts = append(x.posts, nil)
-				}
-				if p := x.posts[id]; len(p) == 0 || p[len(p)-1] != k {
-					x.posts[id] = append(p, k)
-				}
+			if kept := keptForm(ti.Text, n); kept != "" {
+				add(kept, aid)
 			}
 		}
 	}
@@ -219,15 +224,17 @@ func (t *Titles) Of(aid int) []Title {
 }
 
 // Search returns the best matches for a folder/show name, best first.
-// Scores: 100 exact, 98 equal after normalizing, otherwise edit similarity
-// (only for titles sharing at least one meaningful word, to stay fast).
+// Scores: 100 exact, 98 equal after normalizing (a title with a bracketed
+// part counts both without that part and with its words kept), otherwise
+// edit similarity (only for titles sharing at least one meaningful word, to
+// stay fast).
 //
 // year (0 = unknown; a "(2011)" in the query counts too) separates remakes
 // that share a name: AniDB writes the year into the remake's title
 // ("Hunter x Hunter (2011)"), so an entry whose title is the query plus that
 // year scores 100 and a plain exact match of another entry drops to 99.
 func (t *Titles) Search(query string, year, limit int) []Match {
-	q := normalize(query)
+	q := normalizeQuery(query)
 	if q == "" {
 		return nil
 	}
@@ -311,7 +318,7 @@ func (t *Titles) Search(query string, year, limit int) []Match {
 // 97), but without the index or the year: for comparing a few known entries.
 // 0 when either side is empty.
 func Score(query string, titles []Title) int {
-	q := normalize(query)
+	q := normalizeQuery(query)
 	if q == "" {
 		return 0
 	}
@@ -319,19 +326,51 @@ func Score(query string, titles []Title) int {
 	qr := []rune(q)
 	best := 0
 	for _, ti := range titles {
-		norm := normalize(ti.Text)
-		switch {
-		case norm == "":
-		case strings.EqualFold(ti.Text, strings.TrimSpace(query)):
+		if strings.EqualFold(ti.Text, strings.TrimSpace(query)) {
 			return 100
-		case norm == q:
-			best = max(best, 98)
-		default:
-			best = max(best, sim.score(qr, norm))
+		}
+		norm := normalize(ti.Text)
+		for _, form := range [2]string{norm, keptForm(ti.Text, norm)} {
+			switch {
+			case form == "":
+			case form == q:
+				best = max(best, 98)
+			default:
+				best = max(best, sim.score(qr, form))
+			}
 		}
 	}
 	return best
 }
+
+// keptForm is the second form a title with a bracketed part is searched
+// by: its bracketed words kept, as Plex sends the folder "Boruto Naruto Next
+// Generations (Part 2)" as "... Part 2" ("[Oshi No Ko]" has nothing outside
+// its brackets at all). A "(2011)" still goes, since Plex sends it as the
+// year. "" when that is norm again.
+func keptForm(text, norm string) string {
+	if !strings.ContainsAny(text, "([{") {
+		return ""
+	}
+	if kept := normalizeYearless(text); kept != norm {
+		return kept
+	}
+	return ""
+}
+
+// normalizeQuery is normalize, except that a name wholly in brackets
+// ("[Oshi No Ko]") keeps their text instead of coming out empty.
+func normalizeQuery(query string) string {
+	if q := normalize(query); q != "" {
+		return q
+	}
+	return normalizeYearless(query)
+}
+
+// normalizeYearless is normalize that keeps the text inside brackets but not
+// a "(2011)", which the year rule compares without: "Boruto: Naruto Next
+// Generations (Part 2)" -> "boruto naruto next generations part 2".
+func normalizeYearless(s string) string { return squeeze(fold(queryYearRe.ReplaceAllString(s, " "))) }
 
 var queryYearRe = regexp.MustCompile(`\(((?:19|20)\d\d)\)`)
 
