@@ -1,0 +1,36 @@
+# The Go functions AniDBCalls.tla stands for, each with a hash of its code (comments and
+# formatting left out). TestCovered (covered_test.go) fails when one changes: walk the change
+# against the model, run bash scripts/model.sh, then update the hashes with
+#   go test ./model -run TestCovered -update
+# A new function the model should stand for gets a line here with any hash, then -update.
+
+# Allowed, Before (sending), Response (answered), Done (result), Stop
+internal/sources AniDB.allowed 826e76b7931a114e
+internal/sources AniDB.paused f840b013946163e9
+internal/sources AniDB.admit c5e70ffd03c2029b
+internal/sources AniDB.sending ea32841afd7a0ecb
+internal/sources AniDB.sendingLocked 59a3dbfe84864e53
+internal/sources AniDB.answered bcee5be79c887d8a
+internal/sources AniDB.uncount b397dfe65867884a
+internal/sources AniDB.result 257c1aaeab04ae67
+internal/sources AniDB.validate 5f0b9bbd0b4c655e
+internal/sources AniDB.ask 29359c7203faf700
+internal/sources AniDB.Stop b6bedd68a2a1ac3e
+
+# Download, Leave, Close, Returns, Before, Response
+internal/fetch Client.Get 14073d2573b627ee
+internal/fetch Client.download 1ea9369e29bd5438
+internal/fetch Client.enqueue 57eaec1d9549d583
+internal/fetch Client.run bd250743e8156ca7
+internal/fetch Client.fetchSafe b558947a2527ceeb
+internal/fetch Client.do a29d484ac27f6aca
+internal/fetch before 56f04ab646c2dee6
+
+# Wait, Before (ticket.sent), GapPasses
+internal/fetch hostLimit.enqueue c77ecb60523454c3
+internal/fetch hostLimit.sentAt ae117278bd10c764
+internal/fetch hostLimit.signal 31b077bdce8692f4
+internal/fetch hostLimit.head ac23b3af96722255
+internal/fetch ticket.promote e480229db3818713
+internal/fetch ticket.wait 268d0ddc8cbfc7bc
+internal/fetch ticket.sent 8eb592d7d9a74879

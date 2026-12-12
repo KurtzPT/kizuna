@@ -152,6 +152,7 @@ scripts/ghcr-cleanup.sh         deletes old image builds from the registry (run 
 scripts/dev-image.sh            whether a push to dev publishes :dev (run by ci and docker)
 tools/                          the versions of the tools CI runs (staticcheck, govulncheck, actionlint, zizmor)
 model/AniDBCalls.tla            TLA+ model of an AniDB call, from the fair use check to its outcome
+model/covered.sum               the Go functions the model stands for, hashed: covered_test.go fails when one changes
 scripts/model.sh                checks it with TLC: today's code passes; past bugs (model/replay), dropped defences
                                 (model/defence) and open findings (model/findings) fail
 .dockerignore                   what goes into the image: an allowlist, also read by dev-image.sh
@@ -162,7 +163,7 @@ scripts/model.sh                checks it with TLC: today's code passes; past bu
 | a setting | `internal/config`, then [`.env.sample`](.env.sample) (a test checks that it lists every setting) and [SETTINGS.md](SETTINGS.md) |
 | a matching or metadata rule | `internal/provider`, then [README.md](README.md) (the summary), [GUIDE.md](GUIDE.md) (matching in detail, what a user sees), [MAPPING.md](MAPPING.md#-how-episodes-are-paired) (pairing) or [SETTINGS.md](SETTINGS.md) (what a user sets) |
 | a metadata source | `internal/sources`, then the per-field source order in `internal/provider/fields.go` (a score source: `internal/provider/scores.go`; IMDb's episodes: `internal/imdb` and `internal/provider/imdb_match.go`) |
-| a change to when AniDB is called | `internal/sources/anidb_fairuse.go`, then the action that stands for that code in `model/AniDBCalls.tla` (`bash scripts/model.sh`) |
+| a change to when AniDB is called | `internal/sources/anidb_fairuse.go`, then the action that stands for that code in `model/AniDBCalls.tla` (`bash scripts/model.sh`), then `go test ./model -run TestCovered -update` |
 | an id prefix like `[anidb-…]` | `internal/provider/match.go` |
 | something to the match reports | what is recorded: `internal/provider/report.go` (the source of an episode's values is noted where they are set, an image's in `art.go`, a show item value's at the end of the build); the page: `internal/report/page.html`, one file with its styles and script, tested by `scripts/report-page_test.js` |
 | a migration rule | `scripts/kizuna-migrate.sh`, then [MIGRATION.md](MIGRATION.md) |
