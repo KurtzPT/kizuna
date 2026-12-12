@@ -83,8 +83,13 @@ func (p *Provider) withMode(h modeHandler) http.HandlerFunc {
 		h(rec, r, mode)
 		took := time.Since(start)
 		if debug {
-			slog.Debug("plex request", "method", r.Method, "url", uri, "status", rec.status,
-				"bytes", rec.bytes, "took", took.Round(time.Millisecond))
+			args := []any{"method", r.Method, "url", uri, "status", rec.status,
+				"bytes", rec.bytes, "took", took.Round(time.Millisecond)}
+			pageStart, pageSize := r.Header.Get("X-Plex-Container-Start"), r.Header.Get("X-Plex-Container-Size")
+			if pageStart != "" || pageSize != "" { // paging in the query is in the URL already
+				args = append(args, "page_start", pageStart, "page_size", pageSize)
+			}
+			slog.Debug("plex request", args...)
 		}
 		if rq != nil {
 			rq.Status, rq.Bytes, rq.TookMS = rec.status, rec.bytes, float64(took.Microseconds())/1000

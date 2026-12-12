@@ -523,8 +523,9 @@ func TestExtras(t *testing.T) {
 }
 
 // The request log (at debug) and the match report note each answer's status
-// and size; with both off the answer is written straight to Plex. Either way
-// Plex gets the same answer: a show, and a 404.
+// and size, and the log the paging Plex sends as headers, which the URL
+// doesn't show; with both off the answer is written straight to Plex. Either
+// way Plex gets the same answer: a show, and a 404.
 func TestRequestNotesTheAnswer(t *testing.T) {
 	defaultLists(t)
 	p := newTestProvider(t, &fakeNet{answer: testSeries})
@@ -540,7 +541,21 @@ func TestRequestNotesTheAnswer(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	debug := plexRequest(context.Background(), p, "GET", show, "")
 	debugMissing := plexRequest(context.Background(), p, "GET", missing, "")
+	paged := httptest.NewRequestWithContext(context.Background(), "GET", "/tvdb/library/metadata/tvdb-500/children", nil)
+	paged.RemoteAddr, paged.Host = "127.0.0.1:1234", "kizuna:32600"
+	paged.Header.Set("X-Plex-Container-Start", "20")
+	paged.Header.Set("X-Plex-Container-Size", "20")
+	p.Handler().ServeHTTP(httptest.NewRecorder(), paged)
 	restore()
+	for _, l := range strings.Split(logs.String(), "\n") {
+		if !strings.Contains(l, `msg="plex request"`) {
+			continue
+		}
+		paged := strings.Contains(l, "url=/tvdb/library/metadata/tvdb-500/children ")
+		if got := strings.Contains(l, "page_start=20 page_size=20"); got != paged {
+			t.Errorf("paging logged %v, want %v: %s", got, paged, l)
+		}
+	}
 	if debug.Code != off.Code || debug.Body.String() != off.Body.String() || debugMissing.Code != offMissing.Code ||
 		debugMissing.Body.String() != offMissing.Body.String() {
 		t.Errorf("debug: answers %d %d, want those sent with the log off", debug.Code, debugMissing.Code)
