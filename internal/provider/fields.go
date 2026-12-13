@@ -117,23 +117,23 @@ func (p *Provider) newSources(ctx context.Context, aid int, entry mapping.Entry,
 		ss.tvdbSeasonIDs = ids
 		return d, err
 	})
-	ss.tmdbDetails.from(missTMDBDetails, tmdb, p.tmdb.Enabled(), func() (sources.Details, error) { return p.tmdb.Details(ctx, tmdb, movie) })
+	ss.tmdbDetails.from(missTMDBDetails, tmdb, p.tmdb.Enabled(), func() (sources.Details, error) { return p.tmdb.Details(ctx, tmdb, movie, ph) })
 	ss.tvdbText.from(missTVDBText, tvdb, p.tvdb.Enabled(), func() (text, error) {
 		n, o, err := p.tvdb.Overview(ctx, tvdb, ph)
 		return text{title: n, summary: o}, err
 	})
 	ss.tmdbText.from(missTMDBText, tmdb, p.tmdb.Enabled(), func() (text, error) {
-		n, o, score, err := p.tmdb.Text(ctx, tmdb, movie)
+		n, o, score, err := p.tmdb.Text(ctx, tmdb, movie, ph)
 		return text{n, o, score}, err
 	})
 	ss.seasonSummaries(ctx, entry)
 	ss.tvdbArt.from(missTVDBArt, tvdb, p.tvdb.Enabled(), func() (sources.Art, error) { return p.tvdb.Art(ctx, tvdb, ph) })
-	ss.tmdbArt.from(missTMDBArt, tmdb, p.tmdb.Enabled(), func() (sources.Art, error) { return p.tmdb.Art(ctx, tmdb, movie) })
+	ss.tmdbArt.from(missTMDBArt, tmdb, p.tmdb.Enabled(), func() (sources.Art, error) { return p.tmdb.Art(ctx, tmdb, movie, ph) })
 	ss.seasonArtOf = func(src string, n, sid int) (sources.Art, error) {
 		if src == "tvdb" {
 			return p.tvdb.SeasonArt(ctx, tvdb, n, sid, ph)
 		}
-		return p.tmdb.SeasonArt(ctx, tmdb, n)
+		return p.tmdb.SeasonArt(ctx, tmdb, n, ph)
 	}
 	ss.plexSeasonAt = noSeason
 	if p.plex.Enabled() { // the closures only when used: they allocate
@@ -159,12 +159,12 @@ func (ss *showSources) setPlex(ctx context.Context, r sources.PlexRef) {
 	}
 	ss.plexRef = r
 	ss.plexShow, ss.plexSeasonList, ss.plexImages = lazy[sources.PlexShow]{}, lazy[[]sources.PlexSeason]{}, lazy[sources.PlexImages]{}
-	ss.plexShow.from(missPlexShow, 1, true, func() (sources.PlexShow, error) { return p.plex.Show(ctx, r) })
+	ss.plexShow.from(missPlexShow, 1, true, func() (sources.PlexShow, error) { return p.plex.Show(ctx, r, ss.phase) })
 	if !r.Movie {
-		ss.plexSeasonList.from(missPlexSeasons, 1, true, func() ([]sources.PlexSeason, error) { return p.plex.Seasons(ctx, r) })
+		ss.plexSeasonList.from(missPlexSeasons, 1, true, func() ([]sources.PlexSeason, error) { return p.plex.Seasons(ctx, r, ss.phase) })
 	}
 	if p.cfg.ArtAllSources {
-		ss.plexImages.from(missPlexImages, 1, true, func() (sources.PlexImages, error) { return p.plex.Images(ctx, r) })
+		ss.plexImages.from(missPlexImages, 1, true, func() (sources.PlexImages, error) { return p.plex.Images(ctx, r, ss.phase) })
 	}
 }
 
@@ -188,10 +188,10 @@ func (ss *showSources) setAniDB(ctx context.Context, a *sources.AniDBAnime, entr
 		malID = a.MALIDs[0]
 	}
 	if annID != 0 { // the closures only when used: they allocate
-		ss.ann.from(missANN, annID, true, func() (sources.ANNAnime, error) { return p.ann.Anime(ctx, annID) })
+		ss.ann.from(missANN, annID, true, func() (sources.ANNAnime, error) { return p.ann.Anime(ctx, annID, ss.phase) })
 	}
 	if malID != 0 {
-		ss.mal.from(missMAL, malID, p.mal.Enabled(), func() (sources.MALAnime, error) { return p.mal.Anime(ctx, malID) })
+		ss.mal.from(missMAL, malID, p.mal.Enabled(), func() (sources.MALAnime, error) { return p.mal.Anime(ctx, malID, ss.phase) })
 	}
 	// A movie only AniDB's type says is one (no TheMovieDb movie id) is
 	// asked for as a movie, by its IMDb id: known only now. Not in a /tvdb
@@ -210,7 +210,7 @@ func (ss *showSources) seasonSummaries(ctx context.Context, entry mapping.Entry)
 		ss.tvdbSeason.from(missTVDBSeason, ss.tvdb, p.tvdb.Enabled(), func() (string, error) { return p.tvdb.SeasonOverview(ctx, ss.tvdb, n, ss.phase) })
 	}
 	if n, ok := mappedSeason(entry.TMDB); ok && !ss.first.tmdb && !ss.movie {
-		ss.tmdbSeason.from(missTMDBSeason, ss.tmdb, p.tmdb.Enabled(), func() (string, error) { return p.tmdb.SeasonOverview(ctx, ss.tmdb, n) })
+		ss.tmdbSeason.from(missTMDBSeason, ss.tmdb, p.tmdb.Enabled(), func() (string, error) { return p.tmdb.SeasonOverview(ctx, ss.tmdb, n, ss.phase) })
 	}
 }
 

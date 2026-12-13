@@ -250,8 +250,9 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, erro
 	lists := p.episodeLists(ctx, entry, x)
 	var early group
 	defer early.Wait()
-	if p.listsEarly(aid, entry) {
-		lists.start(&early)
+	ahead, cached := p.listsEarly(aid, entry)
+	if ahead {
+		lists.start(&early, cached)
 	}
 	d := p.anidbDetailsOf(ctx, aid)
 	a := d.a
@@ -261,6 +262,7 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, erro
 	}
 	var m misses
 	s := &Show{Root: fmt.Sprintf("anidb-%d", aid), Episodes: map[int][]Ep{}, anidbBlocked: d.blocked, phase: a.Phase(p.now())}
+	lists.settle(s.phase)
 	s.Title, s.OriginalTitle = p.showTitle(titles), p.originalTitle(titles)
 	// movie: TheMovieDb's movie, by the mapping alone (mapping.Entry.Movie),
 	// so the GUIDs and TheMovieDb id are the same with and without AniDB

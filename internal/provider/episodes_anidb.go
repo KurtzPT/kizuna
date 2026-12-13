@@ -10,6 +10,7 @@ import (
 	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/report"
+	"kizuna/internal/sources"
 )
 
 // episodeLists: an /anidb show's TheTVDB, TheMovieDb and Plex episode
@@ -43,6 +44,11 @@ type episodeLists struct {
 	// miss: what fillEpisodes read that did not come. Its goroutine is the
 	// one writer.
 	miss misses
+	// ahead: start ran, before AniDB's answer (listsEarly). tmdbPhase,
+	// plexPhase: the phase each list's requests take: the cached AniDB
+	// entry's for a list start started, else the build's (settle).
+	ahead                bool
+	tmdbPhase, plexPhase sources.Phase
 }
 
 func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry, x *imdb.Index) *episodeLists {
@@ -53,11 +59,11 @@ func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry, x *imd
 		return p.tvdbEpisodeIndex(ctx, entry.TVDB.ID)
 	})
 	l.tmdb.from(missTMDBEpisodes, entry.TMDB.ID, p.tmdbEpisodesListed(false) && entry.TMDB.ID > 0, func() (episodeIndex[tmdbSite], error) {
-		return p.tmdbEpisodeIndex(ctx, entry.TMDB.ID)
+		return p.tmdbEpisodeIndex(ctx, entry.TMDB.ID, l.tmdbPhase)
 	})
 	if p.plexEpisodesListed(entry.TVDB.ID, true) {
 		l.plex.x.from(missPlexEpisodes, entry.TVDB.ID, true, func() (episodeIndex[tvdbSite], error) {
-			return p.plexEpisodeIndex(ctx, entry.TVDB.ID)
+			return p.plexEpisodeIndex(ctx, entry.TVDB.ID, l.plexPhase)
 		})
 		l.plex.crew = p.plexCrewRead(entry.TVDB.ID)
 		l.plexEarly = l.plex.crew ||
@@ -90,12 +96,26 @@ func (p *Provider) tmdbEpisodesListed(tvdbMode bool) bool {
 }
 
 // start fetches the lists ahead, in g: Plex's only when it is read anyway
-// (plexEarly).
-func (l *episodeLists) start(g *group) {
+// (plexEarly). cached: the cached AniDB entry's phase, which the lists it
+// starts take.
+func (l *episodeLists) start(g *group, cached sources.Phase) {
+	l.ahead, l.tmdbPhase = true, cached
 	l.tvdb.start(g)
 	l.tmdb.start(g)
 	if l.plexEarly {
+		l.plexPhase = cached
 		l.plex.x.start(g)
+	}
+}
+
+// settle gives the lists start didn't start the build's phase ph, once
+// AniDB's answer is in. None of them has started, so no goroutine reads it.
+func (l *episodeLists) settle(ph sources.Phase) {
+	if !l.ahead {
+		l.tmdbPhase = ph
+	}
+	if !l.ahead || !l.plexEarly {
+		l.plexPhase = ph
 	}
 }
 
@@ -207,22 +227,24 @@ func blank(v string) bool { return strings.TrimSpace(v) == "" }
 // decides: a movie isn't paired. With no answer to come (the anime's 24 h
 // block, a backoff, the daily limit, a ban...: Anime fails at once), the
 // show is built without details, and only a special-only one is paired
-// (finishSpecial).
-func (p *Provider) listsEarly(aid int, entry mapping.Entry) bool {
+// (finishSpecial). cached: the phase of the cached entry, whatever its age
+// (none: Airing), for the lists that start ahead.
+func (p *Provider) listsEarly(aid int, entry mapping.Entry) (ahead bool, cached sources.Phase) {
 	if !p.anidb.Enabled() {
-		return false // the answer is at hand: no details
+		return false, sources.Airing // the answer is at hand: no details
 	}
 	a, fresh := p.anidb.Peek(aid)
+	cached = a.Phase(p.now())
 	if a != nil && fresh {
-		return !a.IsMovie() || entry.SpecialOnly()
+		return !a.IsMovie() || entry.SpecialOnly(), cached
 	}
 	if !p.anidb.Askable(aid) {
 		if a != nil { // Anime gives this copy
-			return !a.IsMovie() || entry.SpecialOnly()
+			return !a.IsMovie() || entry.SpecialOnly(), cached
 		}
-		return entry.SpecialOnly()
+		return entry.SpecialOnly(), cached
 	}
-	return entry.SpecialOnly() || entry.TMDB.ID > 0 || entry.TMDBMovie == 0
+	return entry.SpecialOnly() || entry.TMDB.ID > 0 || entry.TMDBMovie == 0, cached
 }
 
 // fillEpisodes pairs an /anidb show's episodes with its TVDB (and TMDB, and

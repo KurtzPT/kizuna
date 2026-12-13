@@ -11,6 +11,9 @@ import (
 	"kizuna/internal/fetch"
 )
 
+// malTTL: how long an airing show's entry is kept.
+const malTTL = 30 * 24 * time.Hour
+
 const malAPI = "https://api.myanimelist.net/v2"
 
 // MAL reads public MyAnimeList data through the official API v2.
@@ -55,7 +58,8 @@ type MALAnime struct {
 // malRatings maps MAL's rating codes to the usual (US) labels.
 var malRatings = map[string]string{"g": "G", "pg": "PG", "pg_13": "PG-13", "r": "R", "r+": "R+", "rx": "X"}
 
-func (m *MAL) Anime(ctx context.Context, id int) (MALAnime, error) {
+// Anime: ph is the show's phase (Phase.Life).
+func (m *MAL) Anime(ctx context.Context, id int, ph Phase) (MALAnime, error) {
 	if !m.Enabled() {
 		return MALAnime{}, fmt.Errorf("mal: no client id")
 	}
@@ -74,10 +78,11 @@ func (m *MAL) Anime(ctx context.Context, id int) (MALAnime, error) {
 		Start  string `json:"start_date"`
 		Rating string `json:"rating"`
 	}
+	key := fmt.Sprintf("mal/v2-%d-full.json", id)
 	err := m.keys.getJSON(ctx, m.f, fetch.Request{
 		URL:     fmt.Sprintf("%s/anime/%d?fields=synopsis,main_picture,genres,studios,start_date,rating", malAPI, id),
-		Key:     fmt.Sprintf("mal/v2-%d-full.json", id),
-		TTL:     30 * 24 * time.Hour,
+		Key:     key,
+		TTL:     ph.Life(malTTL, key),
 		Headers: map[string]string{"X-MAL-CLIENT-ID": m.clientID},
 		// Go carries a header like this one to whatever host a redirect
 		// names (it drops only its own auth headers there).

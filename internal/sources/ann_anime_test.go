@@ -30,7 +30,7 @@ func TestANNAnime(t *testing.T) {
 	ctx := context.Background()
 
 	for range 2 {
-		a, err := ann.Anime(ctx, 13)
+		a, err := ann.Anime(ctx, 13, Airing)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -47,7 +47,7 @@ func TestANNAnime(t *testing.T) {
 	}
 
 	for range 2 {
-		a, err := ann.Anime(ctx, 9)
+		a, err := ann.Anime(ctx, 9, Airing)
 		if err != nil || a.Title != "" || a.Summary != "" || a.Poster != "" {
 			t.Errorf("no result: %+v %v, want an empty entry and no error", a, err)
 		}
@@ -56,14 +56,14 @@ func TestANNAnime(t *testing.T) {
 		t.Errorf("no result asked %d times, want 1 (then the cache)", c)
 	}
 
-	if a, err := ann.Anime(ctx, 5); err == nil {
+	if a, err := ann.Anime(ctx, 5, Airing); err == nil {
 		t.Errorf("an error page: %+v, want an error", a)
 	}
 	if _, _, ok := f.Cached("ann/5.xml"); ok {
 		t.Error("an error page was cached")
 	}
 
-	if _, err := ann.Anime(ctx, 0); err == nil {
+	if _, err := ann.Anime(ctx, 0, Airing); err == nil {
 		t.Error("id 0: want an error")
 	}
 	if c := n.count(annURL + "0"); c != 0 {
@@ -85,14 +85,14 @@ func TestANNBrokenXMLNotCached(t *testing.T) {
 	f.ThrottleAll(0)
 	ctx := context.Background()
 
-	if a, err := ann.Anime(ctx, 13); err == nil {
+	if a, err := ann.Anime(ctx, 13, Airing); err == nil {
 		t.Fatalf("truncated XML: got %+v, want an error", a)
 	}
 	if _, _, ok := f.Cached("ann/13.xml"); ok {
 		t.Error("truncated XML was cached")
 	}
 
-	if a, err := ann.Anime(ctx, 14); err == nil {
+	if a, err := ann.Anime(ctx, 14, Airing); err == nil {
 		t.Fatalf("malformed XML: got %+v, want an error", a)
 	}
 	if _, _, ok := f.Cached("ann/14.xml"); ok {
@@ -100,7 +100,7 @@ func TestANNBrokenXMLNotCached(t *testing.T) {
 	}
 
 	n.answers[annURL+"13"] = annSample
-	a, err := ann.Anime(ctx, 13)
+	a, err := ann.Anime(ctx, 13, Airing)
 	if err != nil {
 		t.Fatalf("retry after truncated XML: %v", err)
 	}
@@ -125,7 +125,7 @@ func TestANNBrokenRefreshKeepsExpiredCache(t *testing.T) {
 	f.ThrottleAll(0)
 	ctx := context.Background()
 
-	a, err := ann.Anime(ctx, 13)
+	a, err := ann.Anime(ctx, 13, Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestANNBrokenRefreshKeepsExpiredCache(t *testing.T) {
 	}
 	n.answers[annURL+"13"] = `<ann><anime id="13"><info type="Main title">Cut`
 
-	a, err = ann.Anime(ctx, 13)
+	a, err = ann.Anime(ctx, 13, Airing)
 	if err != nil {
 		t.Fatalf("refresh with truncated XML: %v", err)
 	}

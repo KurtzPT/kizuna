@@ -22,7 +22,6 @@ import (
 // series, which still airs.
 func TestTVDBRecordsTakeTheBuildsPhase(t *testing.T) {
 	defaultLists(t)
-	const day = 24 * time.Hour
 	recent := time.Now().Add(-3 * day).Format("2006-01-02")
 	records := []string{
 		"api4.thetvdb.com/v4/series/500/extended",
@@ -94,6 +93,8 @@ func TestTVDBRecordsTakeTheBuildsPhase(t *testing.T) {
 	})
 }
 
+const day = 24 * time.Hour
+
 // lifeProvider is a provider whose TheTVDB series 500 has its episodes aired
 // on aired and whose AniDB entry 100 ends on end (as in
 // TestTVDBRecordsTakeTheBuildsPhase), with TheTVDB's cache in dir.
@@ -150,5 +151,152 @@ func backdateTree(t *testing.T, dir string, age time.Duration) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Plex's answers about a show (its record, pictures, season list and
+// episode pages) live by the phase of the build that asks, in both modes.
+// /anidb's episode list starts before AniDB's answer, with the cached AniDB
+// entry's phase; /tvdb's starts once TheTVDB's list is in, with its phase.
+// Cached 10 days ago, they cost a finished show nothing and an airing one a
+// download; 41 days old, both are asked again.
+func TestPlexAnswersTakeTheBuildsPhase(t *testing.T) {
+	defaultLists(t)
+	recent := time.Now().Add(-3 * day).Format("2006-01-02")
+	pages := []string{"/library/metadata/p500", "/library/metadata/p500/images", "/library/metadata/p500/children",
+		"/library/metadata/p500s0/children", "/library/metadata/p500s1/children", "/library/metadata/p500s2/children"}
+	for _, c := range []struct {
+		name  string
+		root  string
+		aired string // TheTVDB's episodes' date
+		end   string // the AniDB entry's end date; "": the fixture's (2009), "none": none
+		age   time.Duration
+		asked bool
+	}{
+		{"/tvdb, finished, 10 days", "tvdb-500", "1999-10-20", "", 10 * day, false},
+		{"/tvdb, airing, 10 days", "tvdb-500", recent, "", 10 * day, true},
+		{"/tvdb, finished, 41 days", "tvdb-500", "1999-10-20", "", 41 * day, true},
+		{"/anidb, finished, 10 days", "anidb-100", "1999-10-20", "", 10 * day, false},
+		{"/anidb, airing, 10 days", "anidb-100", "1999-10-20", "none", 10 * day, true},
+		{"/anidb, finished, 41 days", "anidb-100", "1999-10-20", "", 41 * day, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p, n, dir := lifeProvider(t, c.aired, c.end)
+			n.answer = plexService(n.answer)
+			plexDir := t.TempDir()
+			f := fetch.New(plexDir)
+			f.SetTransport(n)
+			p.plex = sources.NewPlex(f, "token")
+			f.ThrottleAll(0)
+			p.cfg.ArtAllSources = true
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			for _, u := range pages {
+				if n.count(plexHost+u) != 1 {
+					t.Fatalf("first build: %s asked %d times, want 1 (the test needs it asked)", u, n.count(plexHost+u))
+				}
+			}
+			backdateTree(t, dir, c.age)
+			backdateTree(t, plexDir, c.age)
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			want := 1
+			if c.asked {
+				want = 2
+			}
+			for _, u := range pages {
+				if got := n.count(plexHost + u); got != want {
+					t.Errorf("%s asked %d times in two builds, want %d", u, got, want)
+				}
+			}
+		})
+	}
+}
+
+// TheMovieDb's records live by the phase of the build that asks for them, in
+// both modes, and in both the lists that start before the build's phase is
+// known: /anidb's start from the cached AniDB entry's phase, /tvdb's from the
+// cached TheTVDB list's (CachedPhase). Cached 10 days ago, they cost a
+// finished show nothing and an airing one a download.
+func TestTMDBRecordsTakeTheBuildsPhase(t *testing.T) {
+	defaultLists(t)
+	recent := time.Now().Add(-3 * day).Format("2006-01-02")
+	records := []string{
+		"api.themoviedb.org/3/tv/77",          // the season list (and details, text)
+		"api.themoviedb.org/3/tv/77/season/1", // the episode list
+		"api.themoviedb.org/3/tv/77/images",
+	}
+	for _, c := range []struct {
+		name  string
+		root  string
+		aired string // TheTVDB's episodes' date
+		end   string // the AniDB entry's end date; "": the fixture's (2009), "none": none
+		asked bool
+	}{
+		{"/tvdb, finished", "tvdb-500", "1999-10-20", "", false},
+		{"/tvdb, airing", "tvdb-500", recent, "", true},
+		{"/anidb, finished", "anidb-100", "1999-10-20", "", false},
+		{"/anidb, entry with no end date", "anidb-100", "1999-10-20", "none", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p, n, dir := lifeProvider(t, c.aired, c.end)
+			f := fetch.New(dir)
+			f.SetTransport(n)
+			p.tmdb = sources.NewTMDB(f, "key")
+			f.ThrottleAll(0)
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			before := make([]int, len(records))
+			for i, u := range records {
+				if before[i] = n.count(u); before[i] == 0 {
+					t.Fatalf("first build: %s not asked (the test needs it asked)", u)
+				}
+			}
+			backdateTree(t, dir, 10*day)
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			for i, u := range records {
+				got := n.count(u)
+				// asked: each record behind u (tv-77.json and its details
+				// share a path) asked again, so twice what the first build asked.
+				if c.asked && got != 2*before[i] || !c.asked && got != before[i] {
+					t.Errorf("%s asked %d times, then %d after 10 days; asked again: want %v", u, before[i], got, c.asked)
+				}
+			}
+		})
+	}
+}
+
+// /anidb's episode lists: one that starts ahead of AniDB's answer takes the
+// cached entry's phase; one that doesn't (Plex's, when it isn't read anyway,
+// or every list when none starts ahead) takes the build's, once it is known.
+func TestEpisodeListsPhases(t *testing.T) {
+	for _, c := range []struct {
+		name                 string
+		ahead, plexEarly     bool
+		tmdbPhase, plexPhase sources.Phase
+	}{
+		{"none ahead", false, false, sources.Finished, sources.Finished},
+		{"ahead, Plex's list not read early", true, false, sources.Airing, sources.Finished},
+		{"ahead, Plex's list too", true, true, sources.Airing, sources.Airing},
+	} {
+		l := episodeLists{plexEarly: c.plexEarly}
+		var g group
+		if c.ahead {
+			l.start(&g, sources.Airing) // no cached entry
+		}
+		g.Wait()
+		l.settle(sources.Finished) // AniDB's answer: finished
+		if l.tmdbPhase != c.tmdbPhase || l.plexPhase != c.plexPhase {
+			t.Errorf("%s: TheMovieDb's list %v, Plex's %v; want %v, %v", c.name, l.tmdbPhase, l.plexPhase, c.tmdbPhase, c.plexPhase)
+		}
 	}
 }
