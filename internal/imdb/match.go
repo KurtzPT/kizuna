@@ -342,7 +342,7 @@ func (m *matcher) set(slot, ep int, how How) {
 
 func (m *matcher) fail(rLo, rHi int32, how How) {
 	for x := rLo; x < rHi; x++ {
-		m.res[m.rs[x]] = Result{Score: 0, How: how}
+		m.res[m.rs[x]] = Result{How: how}
 	}
 }
 
