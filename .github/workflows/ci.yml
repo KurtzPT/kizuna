@@ -160,16 +160,25 @@ jobs:
           GOTOOLCHAIN: local
         run: go tool -modfile=tools/go.mod govulncheck ./...
 
+      # go test's own -timeout defaults to 10m, the job's limit: 3m on each of
+      # the steps below names a hanging test before the job is cancelled.
+
       # TestReportsOffAllocs skips itself under -race (the race detector
-      # allocates on its own), so it runs here without it
+      # allocates on its own), so it runs here without it, with the whole
+      # package: after the package's other tests it counts one more than
+      # alone (#137), as in the last step. -v puts its counts in the log, for
+      # setting a budget (zerocost_test.go); the log keeps them and the results.
       - name: allocation budgets (not measurable under -race)
-        run: go test -count=1 -run '^TestReportsOffAllocs$' ./internal/provider
+        shell: bash # with pipefail: a failed test fails the step through the grep
+        run: |
+          go test -count=1 -v -timeout 3m ./internal/provider 2>&1 |
+            grep -E '_test\.go:[0-9]+:|^(--- FAIL|FAIL|ok|panic)'
 
       - name: go test (race detector)
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 -timeout 3m ./...
 
       - name: go test (every setting set to an odd value)
-        run: bash scripts/hostile-env.sh go test -count=1 ./...
+        run: bash scripts/hostile-env.sh go test -count=1 -timeout 3m ./...
 
   # go test fuzzes only one target at a time, so each target gets its own
   # job (and runner): every target still fuzzes for 20 s on all the cores

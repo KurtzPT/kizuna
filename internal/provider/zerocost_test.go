@@ -21,7 +21,9 @@ import (
 // below finds it) and take its counts. Everything is cached (a download's
 // timers vary) and the GC is off (it empties the sync.Pools): the counts are
 // steady, except that a build's parallel fetches now and then cost one more.
-// Take the highest count of a few hundred runs (-count); -v prints each.
+// Take the highest count of a few hundred runs of the whole package (-count;
+// -v prints each), and of CI's allocation budget step, which runs it so:
+// after the package's other tests this test counts one more than alone.
 func TestReportsOffAllocs(t *testing.T) {
 	defaultLists(t)
 	if raceEnabled {
