@@ -160,16 +160,19 @@ jobs:
           GOTOOLCHAIN: local
         run: go tool -modfile=tools/go.mod govulncheck ./...
 
-      # TestReportsOffAllocs skips itself under -race (the race detector
-      # allocates on its own), so it runs here without it, verbose: its
-      # counts are in the log on every run, plain and with odd settings, for
-      # setting a budget. -timeout on every go test step stays under the
-      # job's limit, so a test that hangs is named before the job is cancelled.
-      - name: allocation budgets (not measurable under -race)
-        run: go test -count=1 -v -timeout 3m -run '^TestReportsOffAllocs$' ./internal/provider
+      # go test's own -timeout defaults to 10m, the job's limit: 3m on each of
+      # the steps below names a hanging test before the job is cancelled.
 
-      - name: allocation budgets (every setting set to an odd value)
-        run: bash scripts/hostile-env.sh go test -count=1 -v -timeout 3m -run '^TestReportsOffAllocs$' ./internal/provider
+      # TestReportsOffAllocs skips itself under -race (the race detector
+      # allocates on its own), so it runs here without it, with the whole
+      # package: after the package's other tests it counts one more than
+      # alone (#137), as in the last step. -v puts its counts in the log, for
+      # setting a budget (zerocost_test.go); the log keeps them and the results.
+      - name: allocation budgets (not measurable under -race)
+        shell: bash # with pipefail: a failed test fails the step through the grep
+        run: |
+          go test -count=1 -v -timeout 3m ./internal/provider 2>&1 |
+            grep -E '_test\.go:[0-9]+:|^(--- FAIL|FAIL|ok|panic)'
 
       - name: go test (race detector)
         run: go test -race -count=1 -timeout 3m ./...
