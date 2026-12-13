@@ -117,13 +117,13 @@ func TestTVDBEpisodesIncomplete(t *testing.T) {
 		page1: `500 {"status":"failure"}`,
 	}
 	dir := t.TempDir()
-	tv, n := lifeTVDB(dir, answers, "v4key", "")
+	tv, _ := lifeTVDB(dir, answers, "v4key", "")
 	eps, ph, err := tv.Episodes(context.Background(), 9)
 	if !errors.Is(err, ErrIncomplete) || len(eps) != 1 || ph != Airing {
 		t.Fatalf("%d episodes, %v, %v; want 1, airing, incomplete", len(eps), ph, err)
 	}
 	backdateAll(t, dir, 3*day)
-	tv, n = lifeTVDB(dir, answers, "v4key", "")
+	tv, n := lifeTVDB(dir, answers, "v4key", "")
 	if _, _, err := tv.Episodes(context.Background(), 9); !errors.Is(err, ErrIncomplete) {
 		t.Fatalf("err %v, want incomplete", err)
 	}
