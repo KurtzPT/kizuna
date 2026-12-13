@@ -266,8 +266,8 @@ Kizuna keeps what the sources answer, so a change on a site reaches Plex a while
 | MyAnimeList | 30 days |
 | AniDB's title list · the mapping lists | 1 day |
 
-For a show that ended at least 60 days ago, what every source says about it is kept 30 to 40 days instead, each answer
-on a day of its own, so a library isn't downloaded again all at once.
+For a show that ended at least 60 days ago, a change on any of these sites but the lists in the last row shows in Plex
+after at most 40 days.
 
 The cache has no size limit of its own. When free space drops below `CACHE_MIN_FREE`, Kizuna deletes the oldest
 cached answers until `CACHE_FREE_TARGET` is free, AniDB's last: they are the slowest to get back. If that isn't

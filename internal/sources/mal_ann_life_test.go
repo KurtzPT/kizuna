@@ -54,16 +54,11 @@ func TestANNAnimeLife(t *testing.T) {
 // stagger: kept past 30 days, until the life the key's hash gives.
 func TestMALAnimeLife(t *testing.T) {
 	url := func(id int) string { return fmt.Sprintf(malURL, id) }
-	id := 0
-	for i := 1; i < 1000 && id == 0; i++ { // an entry whose stagger is over 2 days
-		if Finished.Life(malTTL, fmt.Sprintf("mal/v2-%d-full.json", i)) > malTTL+2*day {
-			id = i
-		}
-	}
-	if id == 0 {
-		t.Fatal("no id with a stagger over 2 days")
-	}
+	const id = 2 // its key's stagger: 5 days
 	life := Finished.Life(malTTL, fmt.Sprintf("mal/v2-%d-full.json", id))
+	if life < malTTL+2*day {
+		t.Fatalf("finished life %v: the test needs a stagger over 2 days", life)
+	}
 	whole := life.Truncate(day) // backdate adds an hour: whole days stay clear of the edge
 	for _, c := range []struct {
 		name  string

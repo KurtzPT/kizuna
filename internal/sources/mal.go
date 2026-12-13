@@ -58,8 +58,7 @@ type MALAnime struct {
 // malRatings maps MAL's rating codes to the usual (US) labels.
 var malRatings = map[string]string{"g": "G", "pg": "PG", "pg_13": "PG-13", "r": "R", "r+": "R+", "rx": "X"}
 
-// Anime: ph is the phase of the show asked for: a finished one's entry is kept
-// 30 days plus the stagger, an airing one's 30 days.
+// Anime: ph is the show's phase (Phase.Life).
 func (m *MAL) Anime(ctx context.Context, id int, ph Phase) (MALAnime, error) {
 	if !m.Enabled() {
 		return MALAnime{}, fmt.Errorf("mal: no client id")

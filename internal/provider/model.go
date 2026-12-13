@@ -252,8 +252,7 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, erro
 	defer early.Wait()
 	ahead, cached := p.listsEarly(aid, entry)
 	if ahead {
-		lists.phase = cached
-		lists.start(&early)
+		lists.start(&early, cached)
 	}
 	d := p.anidbDetailsOf(ctx, aid)
 	a := d.a
@@ -263,9 +262,7 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, erro
 	}
 	var m misses
 	s := &Show{Root: fmt.Sprintf("anidb-%d", aid), Episodes: map[int][]Ep{}, anidbBlocked: d.blocked, phase: a.Phase(p.now())}
-	if !ahead {
-		lists.phase = s.phase // none of the lists started yet
-	}
+	lists.settle(s.phase)
 	s.Title, s.OriginalTitle = p.showTitle(titles), p.originalTitle(titles)
 	// movie: TheMovieDb's movie, by the mapping alone (mapping.Entry.Movie),
 	// so the GUIDs and TheMovieDb id are the same with and without AniDB
@@ -498,8 +495,8 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, misses, er
 	x := p.imdbIndex() // once: the show's IMDb score and its episodes' come from one index
 	series, _ := p.imdbTitles(entry)
 	b.imdbEps = x.Episodes(series)
-	b.startTMDB(ctx, p, tmdbShow, p.tvdb.CachedPhase(tvdbID)) // while TheTVDB's episode list downloads
-	defer b.started.Wait()                                    // a failed build too: nothing it started outlives it
+	b.startTMDB(ctx, p, tmdbShow) // while TheTVDB's episode list downloads
+	defer b.started.Wait()        // a failed build too: nothing it started outlives it
 
 	var wg group
 	defer wg.Wait() // a failed build too: AniDB's answer is cached for the next

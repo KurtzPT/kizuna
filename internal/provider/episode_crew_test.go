@@ -714,7 +714,6 @@ func TestWarmedTMDBFailureOnlyWhenNeeded(t *testing.T) {
 // that ended lately, is airing.
 func TestCrewRecordLifeBySeriesEnd(t *testing.T) {
 	defaultLists(t)
-	const day = 24 * time.Hour
 	now := time.Now()
 	date := func(ago time.Duration) string { return now.Add(-ago).Format("2006-01-02") }
 	airing := [...]string{date(30 * day), date(23 * day), date(3 * day)} // TheTVDB 11, 12, 13

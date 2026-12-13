@@ -341,7 +341,8 @@ func (p *Plex) item(ctx context.Context, r PlexRef, ph Phase) (plexItem, error) 
 }
 
 // Show returns a show's or a movie's title, summary, details and pictures,
-// all from one request (and one cached file), kept by the show's phase ph.
+// all from one request (and one cached file). ph: the show's phase
+// (Phase.Life).
 // Plex not having it is no error: everything is empty.
 func (p *Plex) Show(ctx context.Context, r PlexRef, ph Phase) (PlexShow, error) {
 	it, err := p.item(ctx, r, ph)
@@ -422,8 +423,8 @@ func plexArt(images []plexImage) Art {
 }
 
 // Images returns every poster and background Plex lists for a show or a
-// movie, each with the site it is from (ART_ALL_SOURCES), kept by the show's
-// phase ph.
+// movie, each with the site it is from (ART_ALL_SOURCES). ph: the show's
+// phase (Phase.Life).
 func (p *Plex) Images(ctx context.Context, r PlexRef, ph Phase) (PlexImages, error) {
 	id, err := p.match(ctx, r)
 	if id == "" {
@@ -451,7 +452,7 @@ func (p *Plex) Images(ctx context.Context, r PlexRef, ph Phase) (PlexImages, err
 // none). It isn't paged: no show has more seasons than a page holds. If one
 // ever does, the seasons that came are returned with ErrIncomplete. An empty
 // list whose totalSize says there are seasons is refused (cutShort), like an
-// episode page: kept, every rebuild for 2 days would read it again.
+// episode page: kept, every rebuild would read it again for its life.
 func (p *Plex) seasonItems(ctx context.Context, r PlexRef, ph Phase) ([]plexItem, error) {
 	if r.Movie {
 		return nil, nil
@@ -470,17 +471,19 @@ func (p *Plex) seasonItems(ctx context.Context, r PlexRef, ph Phase) ([]plexItem
 
 // children reads one page of an item's children (a show's seasons, a
 // season's episodes), from the one numbered start, plexPage at once.
-// validate, if set, refuses an answer that must not be kept. Each page is
-// kept by the phase ph, with a life of its own key.
+// validate, if set, refuses an answer that must not be kept. ph: the show's
+// phase (Phase.Life): every page of a list takes the first page's life, so
+// they expire together and no page is stitched to one much older.
 func (p *Plex) children(ctx context.Context, id string, start int, ph Phase, validate func([]byte) error) (plexContainer, error) {
-	key := "plex/children-" + id + ".json"
+	first := "plex/children-" + id + ".json"
+	key := first
 	h := map[string]string{"X-Plex-Container-Size": strconv.Itoa(plexPage)}
 	if start > 0 {
 		key = "plex/children-" + id + "-" + strconv.Itoa(start) + ".json"
 		h["X-Plex-Container-Start"] = strconv.Itoa(start)
 	}
 	var c plexContainer
-	err := p.get(ctx, fetch.Request{URL: plexAPI + "/library/metadata/" + id + "/children", Key: key, TTL: ph.Life(plexChildrenTTL, key),
+	err := p.get(ctx, fetch.Request{URL: plexAPI + "/library/metadata/" + id + "/children", Key: key, TTL: ph.Life(plexChildrenTTL, first),
 		Headers: h, Validate: validate}, &c)
 	return c, err
 }
@@ -503,7 +506,7 @@ func (s *plexPageSize) UnmarshalJSON(data []byte) error {
 // cutShort refuses a page (of a season's episodes, or a show's season list)
 // that has no items while its totalSize says there are more from start on:
 // Plex cut the list short. Kept, it would answer every rebuild for the
-// page's 2 days, and the list would stay incomplete with no request to Plex.
+// page's life, and the list would stay incomplete with no request to Plex.
 // Refused, nothing is written and the next build asks again. An empty page
 // with nothing after it (a season without episodes, the page past the last
 // one) is kept like any other.
@@ -523,7 +526,8 @@ func cutShort(id string, start int) func([]byte) error {
 }
 
 // Seasons returns each season's summary and pictures (Specials is 0), from
-// the season list: one request for every season. ph: the show's phase.
+// the season list: one request for every season. ph: the show's phase
+// (Phase.Life).
 func (p *Plex) Seasons(ctx context.Context, r PlexRef, ph Phase) ([]PlexSeason, error) {
 	items, err := p.seasonItems(ctx, r, ph)
 	if err != nil && !errors.Is(err, ErrIncomplete) {
@@ -541,7 +545,7 @@ func (p *Plex) Seasons(ctx context.Context, r PlexRef, ph Phase) ([]PlexSeason, 
 // page. Not /grandchildren, which sends at most 20 a page. The seasons are
 // read one after the other: the host's throttle spaces the requests anyway.
 // Like the other sources' lists, a season that failed makes the list
-// ErrIncomplete. ph: the show's phase, which sets how long the pages are kept.
+// ErrIncomplete. ph: the show's phase (Phase.Life).
 func (p *Plex) Episodes(ctx context.Context, r PlexRef, ph Phase) ([]Episode, error) {
 	seasons, listErr := p.seasonItems(ctx, r, ph) // ErrIncomplete: the seasons that came are still read
 	if listErr != nil && !errors.Is(listErr, ErrIncomplete) {

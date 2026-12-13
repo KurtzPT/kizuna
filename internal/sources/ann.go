@@ -17,8 +17,9 @@ import (
 var annAPI = "https://cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=%d"
 
 // ANN reads the Anime News Network encyclopedia (public XML API, no key).
-// ANN's rules: at most 1 request per second, cache for about a week, and
-// credit ANN with a link to its encyclopedia. Data from the Anime News
+// ANN's rules: at most 1 request per second, fetch only as needed and cache
+// (ANN suggests a week; a finished show's entry is kept longer, which asks
+// less), and credit ANN with a link to its encyclopedia. Data from the Anime News
 // Network encyclopedia, https://www.animenewsnetwork.com/encyclopedia/ (the
 // credit is here and in the README's footer). Like AniDB, ANN has
 // one entry per season or movie.
@@ -40,11 +41,13 @@ type ANNAnime struct {
 // annRatings: ANN's "Objectionable content" codes.
 var annRatings = map[string]string{"AA": "All Ages", "OC": "Older Children", "TA": "Teens and Adults", "MA": "Mature"}
 
+// annTTL: how long an airing show's entry is kept.
+const annTTL = 7 * 24 * time.Hour
+
 // annDate finds the first date in a "Vintage" line ("1998-04-03 to ... (first run)").
 var annDate = regexp.MustCompile(`^\d{4}(-\d{2}(-\d{2})?)?`)
 
-// Anime: ph is the phase of the show asked for: an airing one's entry is kept
-// 7 days, a finished one's 30 days plus the stagger.
+// Anime: ph is the show's phase (Phase.Life).
 func (n *ANN) Anime(ctx context.Context, id int, ph Phase) (ANNAnime, error) {
 	if id <= 0 {
 		return ANNAnime{}, errors.New("ann: no id")
@@ -54,7 +57,7 @@ func (n *ANN) Anime(ctx context.Context, id int, ph Phase) (ANNAnime, error) {
 	checked := &fetch.Checked[ANNAnime]{Parse: parseANN}
 	key := fmt.Sprintf("ann/%d.xml", id)
 	data, err := n.f.Get(ctx, fetch.Request{URL: fmt.Sprintf(annAPI, id), Key: key,
-		TTL: ph.Life(7*24*time.Hour, key), Validate: func(b []byte) error {
+		TTL: ph.Life(annTTL, key), Validate: func(b []byte) error {
 			if !inHead(b, "<ann") {
 				return errors.New("not an ANN answer")
 			}

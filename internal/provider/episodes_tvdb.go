@@ -130,12 +130,17 @@ type episodeRecords struct {
 // startTMDB looks up TheMovieDb's show (tmdbShow: tmdbShowOf's) and
 // fetches its episode list into b.tmdbEps, as soon as the build starts: it
 // needs only the show's id, not TheTVDB's list, and both can take a while
-// on a long show. ph: the cached TheTVDB list's phase (CachedPhase), as the
-// build's isn't known yet.
-func (b *tvdbBuild) startTMDB(ctx context.Context, p *Provider, tmdbShow func() (int, error), ph sources.Phase) {
+// on a long show. The list takes the cached TheTVDB list's phase
+// (CachedPhase), as the build's isn't known yet: read here, before
+// TheTVDB's list downloads, so no page is read half-written.
+func (b *tvdbBuild) startTMDB(ctx context.Context, p *Provider, tmdbShow func() (int, error)) {
 	b.tmdbListed = p.tmdbEpisodesListed(true)
-	b.tmdbEps.from(missTMDBEpisodes, 1, true, func() (episodeIndex[tmdbSite], error) {
-		if id, _ := tmdbShow(); id > 0 && b.tmdbListed { // tmdbOn, once the build has set tmdbID from the same lookup
+	var ph sources.Phase
+	if b.tmdbListed { // the pages are read only for a list that will be fetched
+		ph = p.tvdb.CachedPhase(b.tvdbID)
+	}
+	b.tmdbEps.from(missTMDBEpisodes, 1, b.tmdbListed, func() (episodeIndex[tmdbSite], error) {
+		if id, _ := tmdbShow(); id > 0 { // tmdbOn, once the build has set tmdbID from the same lookup
 			return p.tmdbEpisodeIndex(ctx, id, ph)
 		}
 		return episodeIndex[tmdbSite]{}, nil

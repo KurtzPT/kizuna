@@ -190,7 +190,7 @@ func TestTMDBMissingRecordStaleCopy(t *testing.T) {
 	if name, _, _, err := tm.Text(ctx, 99, true, Airing); err != nil || name != "Movie" {
 		t.Fatalf("text %q %v", name, err)
 	}
-	backdate(t, filepath.Join(dir, "tmdb", "movie-99-details.json"), detailsShortLife)
+	backdate(t, filepath.Join(dir, "tmdb", "movie-99-details.json"), tmdbDetailsTTL)
 	n.mu.Lock()
 	delete(n.answers, movie) // deleted on TheMovieDb: 404
 	n.mu.Unlock()

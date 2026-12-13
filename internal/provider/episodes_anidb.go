@@ -44,10 +44,11 @@ type episodeLists struct {
 	// miss: what fillEpisodes read that did not come. Its goroutine is the
 	// one writer.
 	miss misses
-	// phase: the lists' requests' (sources.Phase): the cached AniDB entry's
-	// when they start ahead of AniDB's answer (listsEarly), else the build's.
-	// Set before any list starts.
-	phase sources.Phase
+	// ahead: start ran, before AniDB's answer (listsEarly). tmdbPhase,
+	// plexPhase: the phase each list's requests take: the cached AniDB
+	// entry's for a list start started, else the build's (settle).
+	ahead                bool
+	tmdbPhase, plexPhase sources.Phase
 }
 
 func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry, x *imdb.Index) *episodeLists {
@@ -58,11 +59,11 @@ func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry, x *imd
 		return p.tvdbEpisodeIndex(ctx, entry.TVDB.ID)
 	})
 	l.tmdb.from(missTMDBEpisodes, entry.TMDB.ID, p.tmdbEpisodesListed(false) && entry.TMDB.ID > 0, func() (episodeIndex[tmdbSite], error) {
-		return p.tmdbEpisodeIndex(ctx, entry.TMDB.ID, l.phase)
+		return p.tmdbEpisodeIndex(ctx, entry.TMDB.ID, l.tmdbPhase)
 	})
 	if p.plexEpisodesListed(entry.TVDB.ID, true) {
 		l.plex.x.from(missPlexEpisodes, entry.TVDB.ID, true, func() (episodeIndex[tvdbSite], error) {
-			return p.plexEpisodeIndex(ctx, entry.TVDB.ID, l.phase)
+			return p.plexEpisodeIndex(ctx, entry.TVDB.ID, l.plexPhase)
 		})
 		l.plex.crew = p.plexCrewRead(entry.TVDB.ID)
 		l.plexEarly = l.plex.crew ||
@@ -95,12 +96,26 @@ func (p *Provider) tmdbEpisodesListed(tvdbMode bool) bool {
 }
 
 // start fetches the lists ahead, in g: Plex's only when it is read anyway
-// (plexEarly).
-func (l *episodeLists) start(g *group) {
+// (plexEarly). cached: the cached AniDB entry's phase, which the lists it
+// starts take.
+func (l *episodeLists) start(g *group, cached sources.Phase) {
+	l.ahead, l.tmdbPhase = true, cached
 	l.tvdb.start(g)
 	l.tmdb.start(g)
 	if l.plexEarly {
+		l.plexPhase = cached
 		l.plex.x.start(g)
+	}
+}
+
+// settle gives the lists start didn't start the build's phase ph, once
+// AniDB's answer is in. None of them has started, so no goroutine reads it.
+func (l *episodeLists) settle(ph sources.Phase) {
+	if !l.ahead {
+		l.tmdbPhase = ph
+	}
+	if !l.ahead || !l.plexEarly {
+		l.plexPhase = ph
 	}
 }
 

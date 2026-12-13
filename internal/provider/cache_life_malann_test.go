@@ -14,12 +14,13 @@ import (
 // build that asks for them, as TheTVDB's records do: /anidb's by the AniDB
 // entry's end date, /tvdb's by TheTVDB's episode list. Cached 10 days ago, an
 // entry costs a finished show nothing; an airing show asks ANN again (its
-// week is over) and keeps MyAnimeList's (30 days). 41 days old, both are
-// asked in every case.
+// week is over) and keeps MyAnimeList's (30 days). 31 days old, a finished
+// show keeps both (MyAnimeList's entry 5 and ANN's 7 have a stagger of
+// almost 8 days) and an airing one asks both. 41 days old, both are asked in
+// every case.
 func TestMALANNEntriesTakeTheBuildsPhase(t *testing.T) {
 	defaultLists(t)
 	t.Setenv("SUMMARY_SOURCES", "mal,ann") // both are read, so both are asked
-	const day = 24 * time.Hour
 	const mal, ann = "api.myanimelist.net/v2/anime/5", "cdn.animenewsnetwork.com/encyclopedia/api.xml"
 	recent := time.Now().Add(-3 * day).Format("2006-01-02")
 	for _, c := range []struct {
@@ -33,10 +34,14 @@ func TestMALANNEntriesTakeTheBuildsPhase(t *testing.T) {
 	}{
 		{name: "/tvdb, finished, 10 days", root: "tvdb-500", aired: "1999-10-20", age: 10 * day},
 		{name: "/tvdb, airing, 10 days", root: "tvdb-500", aired: recent, age: 10 * day, askANN: true},
+		{name: "/tvdb, finished, 31 days", root: "tvdb-500", aired: "1999-10-20", age: 31 * day},
+		{name: "/tvdb, airing, 31 days", root: "tvdb-500", aired: recent, age: 31 * day, askMAL: true, askANN: true},
 		{name: "/tvdb, finished, 41 days", root: "tvdb-500", aired: "1999-10-20", age: 41 * day, askMAL: true, askANN: true},
 		{name: "/tvdb, airing, 41 days", root: "tvdb-500", aired: recent, age: 41 * day, askMAL: true, askANN: true},
 		{name: "/anidb, finished, 10 days", root: "anidb-100", aired: "1999-10-20", age: 10 * day},
 		{name: "/anidb, airing, 10 days", root: "anidb-100", aired: "1999-10-20", end: recent, age: 10 * day, askANN: true},
+		{name: "/anidb, finished, 31 days", root: "anidb-100", aired: "1999-10-20", age: 31 * day},
+		{name: "/anidb, airing, 31 days", root: "anidb-100", aired: "1999-10-20", end: recent, age: 31 * day, askMAL: true, askANN: true},
 		{name: "/anidb, finished, 41 days", root: "anidb-100", aired: "1999-10-20", age: 41 * day, askMAL: true, askANN: true},
 		{name: "/anidb, airing, 41 days", root: "anidb-100", aired: "1999-10-20", end: recent, age: 41 * day, askMAL: true, askANN: true},
 	} {
