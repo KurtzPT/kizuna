@@ -43,15 +43,18 @@ var annRatings = map[string]string{"AA": "All Ages", "OC": "Older Children", "TA
 // annDate finds the first date in a "Vintage" line ("1998-04-03 to ... (first run)").
 var annDate = regexp.MustCompile(`^\d{4}(-\d{2}(-\d{2})?)?`)
 
-func (n *ANN) Anime(ctx context.Context, id int) (ANNAnime, error) {
+// Anime: ph is the phase of the show asked for: an airing one's entry is kept
+// 7 days, a finished one's 30 days plus the stagger.
+func (n *ANN) Anime(ctx context.Context, id int, ph Phase) (ANNAnime, error) {
 	if id <= 0 {
 		return ANNAnime{}, errors.New("ann: no id")
 	}
 	// Parse in Validate so truncated or broken XML never enters the cache
 	// (or overwrites a good expired copy); reuse that parse when Get returns it.
 	checked := &fetch.Checked[ANNAnime]{Parse: parseANN}
-	data, err := n.f.Get(ctx, fetch.Request{URL: fmt.Sprintf(annAPI, id), Key: fmt.Sprintf("ann/%d.xml", id),
-		TTL: 7 * 24 * time.Hour, Validate: func(b []byte) error {
+	key := fmt.Sprintf("ann/%d.xml", id)
+	data, err := n.f.Get(ctx, fetch.Request{URL: fmt.Sprintf(annAPI, id), Key: key,
+		TTL: ph.Life(7*24*time.Hour, key), Validate: func(b []byte) error {
 			if !inHead(b, "<ann") {
 				return errors.New("not an ANN answer")
 			}

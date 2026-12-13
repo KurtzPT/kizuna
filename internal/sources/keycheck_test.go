@@ -72,7 +72,7 @@ func TestMALRejectedClientRemembered(t *testing.T) {
 	m := NewMAL(f, "client")
 	ctx := context.Background()
 	for id := 1; id <= 2; id++ {
-		if _, err := m.Anime(ctx, id); err == nil {
+		if _, err := m.Anime(ctx, id, Airing); err == nil {
 			t.Errorf("anime %d: no error, want the 400", id)
 		}
 	}
@@ -94,7 +94,7 @@ func TestMALOtherBadRequestNotRemembered(t *testing.T) {
 	m := NewMAL(f, "client")
 	ctx := context.Background()
 	for id := 1; id <= 2; id++ {
-		if _, err := m.Anime(ctx, id); err == nil {
+		if _, err := m.Anime(ctx, id, Airing); err == nil {
 			t.Errorf("anime %d: no error, want the 400", id)
 		}
 	}

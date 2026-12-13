@@ -188,10 +188,10 @@ func (ss *showSources) setAniDB(ctx context.Context, a *sources.AniDBAnime, entr
 		malID = a.MALIDs[0]
 	}
 	if annID != 0 { // the closures only when used: they allocate
-		ss.ann.from(missANN, annID, true, func() (sources.ANNAnime, error) { return p.ann.Anime(ctx, annID) })
+		ss.ann.from(missANN, annID, true, func() (sources.ANNAnime, error) { return p.ann.Anime(ctx, annID, ss.phase) })
 	}
 	if malID != 0 {
-		ss.mal.from(missMAL, malID, p.mal.Enabled(), func() (sources.MALAnime, error) { return p.mal.Anime(ctx, malID) })
+		ss.mal.from(missMAL, malID, p.mal.Enabled(), func() (sources.MALAnime, error) { return p.mal.Anime(ctx, malID, ss.phase) })
 	}
 	// A movie only AniDB's type says is one (no TheMovieDb movie id) is
 	// asked for as a movie, by its IMDb id: known only now. Not in a /tvdb

@@ -33,7 +33,7 @@ func TestMALAnime(t *testing.T) {
 	}})
 	m := NewMAL(f, "client")
 	ctx := context.Background()
-	a, err := m.Anime(ctx, 52991)
+	a, err := m.Anime(ctx, 52991, Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestMALAnime(t *testing.T) {
 		t.Errorf("details %+v", d)
 	}
 
-	b, err := m.Anime(ctx, 1)
+	b, err := m.Anime(ctx, 1, Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestMALAnime(t *testing.T) {
 		b.Details.Date != "1998-04" || b.Details.Studio != "" || len(b.Details.Ratings) != 0 {
 		t.Errorf("medium poster, unknown rating: %+v", b)
 	}
-	if _, err := NewMAL(f, "").Anime(ctx, 1); err == nil {
+	if _, err := NewMAL(f, "").Anime(ctx, 1, Airing); err == nil {
 		t.Error("no client id: want an error")
 	}
 }
@@ -77,7 +77,7 @@ func TestMALNoRedirect(t *testing.T) {
 	}))
 	m := NewMAL(f, "client-secret")
 	f.ThrottleAll(0)
-	if a, err := m.Anime(context.Background(), 1); err == nil {
+	if a, err := m.Anime(context.Background(), 1, Airing); err == nil {
 		t.Errorf("%+v, want the redirect as an error", a)
 	}
 	mu.Lock()
