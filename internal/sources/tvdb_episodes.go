@@ -19,7 +19,7 @@ func (t *TVDB) Episodes(ctx context.Context, id int) ([]Episode, Phase, error) {
 	keys := make([]string, 0, 2)
 	key0 := pageKey(&keys, id, 0)
 	ph := t.cachedPhase(t.isLegacy(), id, &keys)
-	life := ph.Life(episodesTTL, key0)
+	life := t.renewedLife(id, ph.Life(episodesTTL, key0))
 	eps, err := t.episodeList(ctx, t.useLegacy(ctx, key0, life), id, life, ph, &keys)
 	if err != nil {
 		return eps, Airing, err

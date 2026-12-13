@@ -139,11 +139,18 @@ func seasonTitle(n int) string {
 	return fmt.Sprintf("Season %d", n)
 }
 
+// hasSeason: season n is in the built show (a placeholder show has season 0
+// whether or not it has specials).
+func hasSeason(s *Show, n int) bool {
+	_, ok := s.Episodes[n]
+	return ok || (s.Placeholders && n == 0)
+}
+
 func (p *Provider) seasonItem(mode Mode, s *Show, n int, withChildren bool) *Item {
-	eps, ok := s.Episodes[n]
-	if !ok && !(s.Placeholders && n == 0) {
+	if !hasSeason(s, n) {
 		return nil
 	}
+	eps := s.Episodes[n]
 	it := base(mode, "season", seasonKey(s, n), seasonTitle(n))
 	it.Index = intp(n)
 	it.ParentRatingKey, it.ParentKey = s.Root, metadataPath+"/"+s.Root

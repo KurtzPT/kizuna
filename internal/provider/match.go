@@ -129,7 +129,11 @@ func (p *Provider) Match(ctx context.Context, mode Mode, r MatchRequest) (items 
 	withChildren := r.IncludeChildren == 1
 	switch r.Type {
 	case 3:
-		it = p.seasonItem(mode, s, deref(r.Index, 1), withChildren)
+		n := deref(r.Index, 1)
+		if !hasSeason(s, n) {
+			s = p.renewSeason(ctx, root, s, n)
+		}
+		it = p.seasonItem(mode, s, n, withChildren)
 	case 4:
 		if ep := s.Episode(deref(r.ParentIndex, 1), deref(r.Index, 0)); ep != nil {
 			e := p.episodeItem(mode, s, ep)
@@ -159,6 +163,31 @@ func (p *Provider) Match(ctx context.Context, mode Mode, r MatchRequest) (items 
 	// item: until then the title still has no match in Plex.
 	p.reports.Matched(d.title)
 	return []Item{*it}, nil
+}
+
+// renewSeason is for a season match whose show lacks the season. A finished
+// TheTVDB series can get a new season (a sequel) that its cached data lacks
+// for weeks, so the series is downloaded again, at most once a day per
+// series (TVDB.Renew), and the show built again. It gives the new show, or
+// old when the root isn't a TheTVDB series, a download was made lately, or
+// the build fails: the old model keeps answering.
+func (p *Provider) renewSeason(ctx context.Context, root string, old *Show, season int) *Show {
+	site, id, ok := parseRoot(root)
+	if !ok || site != "tvdb" || !p.tvdb.Enabled() || !p.tvdb.Renew(id) {
+		return old
+	}
+	slog.Info("match: season not in the cached series, downloading it again", "root", root, "season", season)
+	p.mu.Lock()
+	if c, ok := p.shows[root]; ok && c.show == old {
+		delete(p.shows, root)
+	}
+	p.mu.Unlock()
+	s, err := p.show(ctx, root)
+	if err != nil {
+		slog.Warn("match: the series could not be downloaded again", "root", root, "err", err)
+		return old
+	}
+	return s
 }
 
 // idTags returns the different id tags in texts (tagRe submatches), in
