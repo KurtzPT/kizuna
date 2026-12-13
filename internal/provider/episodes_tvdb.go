@@ -147,9 +147,9 @@ func (b *tvdbBuild) startTMDB(ctx context.Context, p *Provider, tmdbShow func() 
 // and TheTVDB's crew records for every episode, when tvdb is first in
 // EPISODE_CREW_SOURCES or IMDb's episodes are matched (their IMDb ids are
 // the anchors). Otherwise the records are asked at crew time, only for the
-// episodes the sources before tvdb left a gap in (tvdbCrew). s.phase, set
-// from the list, sets how long the records are kept.
-func (b *tvdbBuild) start(ctx context.Context, p *Provider, s *Show) {
+// episodes the sources before tvdb left a gap in (tvdbCrew). ph: the build's
+// phase, which sets how long the records are kept.
+func (b *tvdbBuild) start(ctx context.Context, p *Provider, ph sources.Phase) {
 	if p.plexEpisodesListed(b.tvdbID, false) { // the closure only when used: it allocates
 		b.plex.at = func(ep *Ep) (tvdbSpot, bool) { return ep.listed, true } // each at its own TheTVDB spot
 		b.plex.x.from(missPlexEpisodes, b.tvdbID, true, func() (episodeIndex[tvdbSite], error) {
@@ -168,7 +168,6 @@ func (b *tvdbBuild) start(ctx context.Context, p *Provider, s *Show) {
 			ids = append(ids, e.ID)
 		}
 	}
-	ph := s.phase // here: the goroutine mustn't read s while the build writes it
 	b.crew.from(missCrewRecords, 1, true, func() (episodeRecords, error) {
 		records, pending := p.tvdb.EpisodeRecords(ctx, ids, ph)
 		return episodeRecords{records, pending}, nil

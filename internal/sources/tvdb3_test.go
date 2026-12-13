@@ -81,7 +81,7 @@ func TestTVDBLegacyKey(t *testing.T) {
 		t.Fatalf("API %q enabled %v, want v3", tv.API(), tv.Enabled())
 	}
 
-	eps, err := tv.Episodes(ctx, 9)
+	eps, _, err := tv.Episodes(ctx, 9)
 	if err != nil {
 		t.Fatal(err)
 	}

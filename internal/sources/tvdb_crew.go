@@ -26,6 +26,11 @@ var crewBudget = 8 * time.Second
 
 func crewKey(id int) string { return fmt.Sprintf("episodes/%d.json", id) }
 
+// crewLife is how long the record at key is kept for a show in phase ph: the
+// one life EpisodeRecords's stale test and fetchCrew share, so a record
+// queued as stale is downloaded.
+func crewLife(ph Phase, key string) time.Duration { return ph.Life(crewTTL, key) }
+
 // episodeAnswer is the part of TheTVDB's answer for one v4 extended episode
 // record that is kept here.
 type episodeAnswer struct {
@@ -136,7 +141,7 @@ func (t *TVDB) EpisodeRecords(ctx context.Context, ids []int, ph Phase) (records
 			var r episodeAnswer
 			if json.Unmarshal(data, &r) == nil {
 				records[id] = r.record()
-				if age >= ph.Life(crewTTL, key) {
+				if age >= crewLife(ph, key) {
 					stale = append(stale, id)
 				}
 				continue
@@ -223,16 +228,14 @@ func (t *TVDB) crewJob(ctx context.Context, id int, ph Phase, records map[int]Ep
 	}
 }
 
-// fetchCrew gets an episode record, kept for ph.Life(crewTTL, its key): the
-// same as EpisodeRecords's stale test, so a record queued as stale is
-// downloaded.
+// fetchCrew gets an episode record, kept for crewLife.
 // background: a fetch nobody waits for. It gives way to the requests builds
 // wait for, and its failure must show (a stale copy would hide it, and the
 // record would be asked again at every build).
 func (t *TVDB) fetchCrew(ctx context.Context, id int, ph Phase, background bool) (EpisodeRecord, error) {
 	var r episodeAnswer
 	key := crewKey(id)
-	err := t.getAs(ctx, false, getOpts{noStale: background, background: background}, fmt.Sprintf("/episodes/%d/extended", id), key, ph.Life(crewTTL, key), &r)
+	err := t.getAs(ctx, false, getOpts{noStale: background, background: background}, fmt.Sprintf("/episodes/%d/extended", id), key, crewLife(ph, key), &r)
 	return r.record(), err
 }
 

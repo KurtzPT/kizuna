@@ -31,7 +31,7 @@ type showSources struct {
 	tvdb  int
 	tmdb  int
 	movie bool          // tmdb is a movie id
-	phase sources.Phase // the build's (Show.phase): how long its records are kept
+	phase sources.Phase // the build's (Show.phase)
 	// first: the show is the first AniDB entry of its series on TheTVDB and
 	// on TheMovieDb (both true in /tvdb mode, tmdb for a movie). A site's
 	// series-level data is only used when it is there.

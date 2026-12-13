@@ -101,11 +101,12 @@ const (
 	tvdb3TokenValid = 23 * time.Hour
 )
 
-// seriesFilesTTL: how long the series text and artwork are cached.
+// seriesFilesTTL: how long the series text and artwork are kept while the
+// show airs (Phase.Life).
 const seriesFilesTTL = 7 * 24 * time.Hour
 
-// seasonTTL: how long a season's text (or its lack of one) and its
-// artwork are kept.
+// seasonTTL: how long a season's text and artwork are kept while the show
+// airs (Phase.Life), and how long a missing translation is remembered.
 const seasonTTL = 7 * 24 * time.Hour
 
 // tvdbLoginPause: how long a failed login is remembered when the key wasn't
@@ -174,6 +175,14 @@ func (t *TVDB) v4Fresh(key string, ttl time.Duration) bool {
 	}
 	at, ok := t.f.CachedAt(cacheFolder(false) + key)
 	return ok && time.Since(at) < ttl
+}
+
+// lifeOf is how long the v4 cache file key is kept for a show in phase ph
+// (short: while it airs), and which API the call uses (useLegacy, by that
+// same life).
+func (t *TVDB) lifeOf(ctx context.Context, key string, short time.Duration, ph Phase) (life time.Duration, legacy bool) {
+	life = ph.Life(short, key)
+	return life, t.useLegacy(ctx, key, life)
 }
 
 func apiBase(legacy bool) string {
@@ -503,140 +512,13 @@ func (t *TVDB) dropToken(token string) {
 	t.mu.Unlock()
 }
 
-// Episodes returns all episodes in aired ("official") order with English
-// titles, sorted by season and number. The list judges its own life: it is
-// read from the cache whatever its age, and its dates say whether the series
-// is finished (EpisodesPhase); only then are the pages that life says expired
-// downloaded. A page read in the first pass is not parsed again.
-func (t *TVDB) Episodes(ctx context.Context, id int) ([]Episode, error) {
-	keys := make([]string, 0, 2) // the pages' cache keys, built once for both passes
-	key0 := pageKey(&keys, id, 0)
-	// Any age: no login while page 0 is cached, and only missing pages are
-	// downloaded. Finished: v3's series record is kept its longest too.
-	eps, err := t.episodeList(ctx, t.useLegacy(ctx, key0, cachedAnyAge), id, cachedAnyAge, Finished, &keys)
-	if err != nil {
-		return eps, err
-	}
-	ph := EpisodesPhase(eps, time.Now())
-	life := ph.Life(episodesTTL, key0)
-	return t.episodeList(ctx, t.useLegacy(ctx, key0, life), id, life, ph, &keys)
-}
-
-// cachedAnyAge: a life no cached copy outlives, for a request that takes the
-// cache whatever its age.
-const cachedAnyAge = time.Duration(1<<63 - 1)
-
-// pageKey is episodesKey(id, page), built once per call of Episodes (keys).
-func pageKey(keys *[]string, id, page int) string {
-	if page < len(*keys) {
-		return (*keys)[page]
-	}
-	k := episodesKey(id, page)
-	*keys = append(*keys, k)
-	return k
-}
-
-// EpisodesPhase is a TheTVDB series' phase by its episode list: finished
-// once its latest dated episode, one still to come included, aired endedFor
-// ago; no dated episode: Airing.
-func EpisodesPhase(eps []Episode, now time.Time) Phase {
-	var last time.Time
-	for i := range eps {
-		if d, ok := LastDay(eps[i].Aired); ok && d.After(last) {
-			last = d
-		}
-	}
-	return PhaseAt(last, now)
-}
-
-// episodeList reads the list through legacy's API, its pages kept for ttl
-// (keys: v4's page keys, as pageKey builds them); ph is for v3's series
-// record.
-func (t *TVDB) episodeList(ctx context.Context, legacy bool, id int, ttl time.Duration, ph Phase, keys *[]string) ([]Episode, error) {
-	if legacy {
-		return t.episodes3(ctx, id, ttl, ph)
-	}
-	var out []Episode
-	err := episodePages(id, 0, func(page int) (bool, error) {
-		path := fmt.Sprintf("/series/%d/episodes/official/eng?page=%d", id, page)
-		r, err := tvdbShared(ctx, t, t.pages, false, path, pageKey(keys, id, page), ttl)
-		if err != nil {
-			return false, err
-		}
-		eps := r.Data.Episodes
-		if len(eps) == 0 { // the translated list nests episodes under data.series
-			eps = r.Data.Series.Episodes
-		}
-		for _, e := range eps {
-			if e.Season == nil || e.Number == nil {
-				continue
-			}
-			out = append(out, Episode{ID: e.ID, Season: *e.Season, Number: *e.Number, Absolute: e.Absolute, Title: e.Name,
-				Summary: e.Overview, Aired: e.Aired, Thumb: artURL(e.Image), Minutes: e.Runtime})
-		}
-		return r.Links.Next != nil && *r.Links.Next != "", nil
-	})
-	sortEpisodes(out)
-	return out, err
-}
-
-// tvdbEpisodePage is one page of a v4 episode list, as Episodes reads it.
-type tvdbEpisodePage struct {
-	Data struct {
-		Episodes []tvdbEpisode `json:"episodes"`
-		Series   struct {
-			Episodes []tvdbEpisode `json:"episodes"`
-		} `json:"series"`
-	} `json:"data"`
-	Links struct {
-		Next *string `json:"next"`
-	} `json:"links"`
-}
-
-type tvdbEpisode struct {
-	ID       int    `json:"id"`
-	Season   *int   `json:"seasonNumber"`
-	Number   *int   `json:"number"`
-	Absolute int    `json:"absoluteNumber"`
-	Name     string `json:"name"`
-	Overview string `json:"overview"`
-	Aired    string `json:"aired"`
-	Image    string `json:"image"`
-	Runtime  int    `json:"runtime"`
-}
-
-const episodesTTL = 2 * 24 * time.Hour
-
-func episodesKey(id, page int) string { return fmt.Sprintf("%d/episodes-%d.json", id, page) }
-
-// episodePages reads a paged TheTVDB episode list, at most 50 pages from
-// first (v4 counts from 0, v3 from 1). read fetches one page and says whether
-// there's another. The first page's error is the list's; past it a 404 just
-// ends the list, and other errors leave it incomplete.
-func episodePages(id, first int, read func(page int) (more bool, err error)) error {
-	for page := first; page < first+50; page++ {
-		more, err := read(page)
-		switch {
-		case err != nil && page == first:
-			return err
-		case fetch.IsNotFound(err): // past the last page
-			return nil
-		case err != nil:
-			return fmt.Errorf("%w: tvdb %d page %d: %v", ErrIncomplete, id, page, err)
-		case !more:
-			return nil
-		}
-	}
-	return nil
-}
-
 // Overview returns the English series name and summary. A series with no
 // English text (TheTVDB answers 400 "language not found", as for seasons)
 // gives "" and no error, and isn't asked again for seasonTTL.
 func (t *TVDB) Overview(ctx context.Context, id int, ph Phase) (name, overview string, err error) {
 	key := fmt.Sprintf("%d/eng.json", id)
-	life := ph.Life(seriesFilesTTL, key)
-	if t.useLegacy(ctx, key, life) {
+	life, legacy := t.lifeOf(ctx, key, seriesFilesTTL, ph)
+	if legacy {
 		return t.overview3(ctx, id, ph)
 	}
 	var r struct {
@@ -670,8 +552,8 @@ func (t *TVDB) SeasonOverview(ctx context.Context, id, season int, ph Phase) (st
 		return "", nil
 	}
 	skey := seriesKey(id)
-	slife := ph.Life(seriesTTL, skey)
-	if t.useLegacy(ctx, skey, slife) {
+	slife, legacy := t.lifeOf(ctx, skey, seriesTTL, ph)
+	if legacy {
 		return "", nil
 	}
 	sid, err := t.seasonID(ctx, id, season, skey, slife)
@@ -706,7 +588,7 @@ func worthWarning(ctx context.Context, err error) bool {
 }
 
 // seasonID finds a season's aired-order id in the extended series record
-// (0 if it isn't listed), as seriesRecord reads it.
+// (0 if it isn't listed).
 func (t *TVDB) seasonID(ctx context.Context, id, season int, key string, life time.Duration) (int, error) {
 	r, err := t.seriesRecord(ctx, id, key, life)
 	if err != nil {
@@ -741,8 +623,8 @@ func noLanguage(err error) bool {
 // number.
 func (t *TVDB) DetailsAndSeasons(ctx context.Context, id int, ph Phase) (Details, map[int]int, error) {
 	key := seriesKey(id)
-	life := ph.Life(seriesTTL, key)
-	if t.useLegacy(ctx, key, life) {
+	life, legacy := t.lifeOf(ctx, key, seriesTTL, ph)
+	if legacy {
 		d, err := t.details3(ctx, id, ph)
 		return d, nil, err
 	}
@@ -849,8 +731,8 @@ func byScore(arts []tvdbArtwork) {
 // no-language first, highest score first.
 func (t *TVDB) Art(ctx context.Context, id int, ph Phase) (Art, error) {
 	key := fmt.Sprintf("%d/artworks.json", id)
-	life := ph.Life(seriesFilesTTL, key)
-	if t.useLegacy(ctx, key, life) {
+	life, legacy := t.lifeOf(ctx, key, seriesFilesTTL, ph)
+	if legacy {
 		return t.art3(ctx, id, ph)
 	}
 	var r struct {
@@ -895,8 +777,8 @@ func (t *TVDB) SeasonArt(ctx context.Context, id, season, sid int, ph Phase) (Ar
 		return Art{}, nil
 	}
 	key := fmt.Sprintf("%d/season-%d-extended.json", id, sid)
-	life := ph.Life(seasonTTL, key)
-	if t.useLegacy(ctx, key, life) {
+	life, legacy := t.lifeOf(ctx, key, seasonTTL, ph)
+	if legacy {
 		return t.seasonArt3(ctx, id, season, ph)
 	}
 	if sid == 0 {

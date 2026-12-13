@@ -424,8 +424,7 @@ func anidbTTL(key, endDate string, now time.Time) time.Duration {
 	return endPhase(endDate, now).Life(6*24*time.Hour, key)
 }
 
-// Phase is the entry's phase by its end date, the one every record of an
-// /anidb build takes; nil (no details): Airing.
+// Phase is the entry's phase by its end date; nil (no details): Airing.
 func (a *AniDBAnime) Phase(now time.Time) Phase {
 	if a == nil {
 		return Airing

@@ -105,7 +105,7 @@ func TestTVDBV4DocumentedAnswers(t *testing.T) {
 	}, "v4key", "", "")
 	ctx := context.Background()
 
-	eps, err := tv.Episodes(ctx, 79796)
+	eps, _, err := tv.Episodes(ctx, 79796)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -62,9 +62,9 @@ type Show struct {
 	// anime is in its 24 h block after an AniDB error (zero = not): complete
 	// all the same, as no build before then can get them.
 	anidbBlocked time.Time
-	// phase: whether the show still changes, which sets how long the records
-	// the build asks for are kept: by the AniDB entry in /anidb, by TheTVDB's
-	// episode list in /tvdb. Set before the build asks for any of them.
+	// phase: the build's, which sets how long the records it asks for are
+	// kept: the AniDB entry's in /anidb, TheTVDB's episode list's in /tvdb
+	// (set once the list is in: what starts before then can't read it).
 	phase sources.Phase
 	// episodeGuids: each episode paired with a TheTVDB episode carries its
 	// tvdb:// GUID (a special-only show, whose show has none of TheTVDB's).
@@ -505,7 +505,7 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, misses, er
 			d.logMissing(aid, &tvdbShowMissing)
 		})
 	}
-	eps, epsErr := p.tvdb.Episodes(ctx, tvdbID)
+	eps, phase, epsErr := p.tvdb.Episodes(ctx, tvdbID)
 	tmdbID, findErr := tmdbShow()
 	if findErr != nil && !fetch.IsNotFound(findErr) {
 		m.add(missTMDBLookup)
@@ -527,13 +527,13 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, misses, er
 	sources.FillAbsolute(eps)
 	p.warnSharedAbsolute(tvdbID, eps, own)
 	b.tmdbID, b.eps, b.partial = tmdbID, eps, errors.Is(epsErr, sources.ErrIncomplete)
-	s.phase = sources.EpisodesPhase(eps, p.now())
+	s.phase = phase
 	episodesFromList(s, b)
 	// What doesn't depend on AniDB's answer starts before it is in, as that
 	// can take seconds (its fair-use gap): TheTVDB's crew records (with tvdb
 	// first in EPISODE_CREW_SOURCES), and TheTVDB's and TheMovieDb's show
 	// fields and art (TheMovieDb's episode list is on its way).
-	b.start(ctx, p, s)
+	b.start(ctx, p, s.phase)
 	ss := p.newSources(ctx, aid, entry, tvdbID, tmdbID, false, firstEntry{true, true}, s.phase)
 	ss.imdb = x
 	ss.tvdbTargets(plexSeasons(s))

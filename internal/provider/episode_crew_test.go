@@ -747,14 +747,7 @@ func TestCrewRecordLifeBySeriesEnd(t *testing.T) {
 	for _, root := range []string{"tvdb-500", "anidb-100"} {
 		for _, c := range cases[root] {
 			name := root + ", " + c.name
-			anidbAnswer := anidbXML
-			switch c.end {
-			case "":
-			case "none":
-				anidbAnswer = strings.Replace(anidbAnswer, "<enddate>2009-06-01</enddate>", "", 1)
-			default:
-				anidbAnswer = strings.Replace(anidbAnswer, "2009-06-01", c.end, 1)
-			}
+			anidbAnswer := anidbWithEnd(c.end)
 			net := &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
 				if path == "api.anidb.net/httpapi" {
 					return 200, anidbAnswer

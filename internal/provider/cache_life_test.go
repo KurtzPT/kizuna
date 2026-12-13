@@ -99,14 +99,7 @@ func TestTVDBRecordsTakeTheBuildsPhase(t *testing.T) {
 // TestTVDBRecordsTakeTheBuildsPhase), with TheTVDB's cache in dir.
 func lifeProvider(t *testing.T, aired, end string) (*Provider, *fakeNet, string) {
 	t.Helper()
-	anidbAnswer := anidbXML
-	switch end {
-	case "":
-	case "none":
-		anidbAnswer = strings.Replace(anidbAnswer, "<enddate>2009-06-01</enddate>", "", 1)
-	default:
-		anidbAnswer = strings.Replace(anidbAnswer, "2009-06-01", end, 1)
-	}
+	anidbAnswer := anidbWithEnd(end)
 	n := &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
 		switch path {
 		case "api.anidb.net/httpapi":
@@ -131,6 +124,18 @@ func lifeProvider(t *testing.T, aired, end string) (*Provider, *fakeNet, string)
 	p.tvdb = sources.NewTVDB(f, "key", "", "")
 	f.ThrottleAll(0) // after NewTVDB: it sets its host's gap
 	return p, n, dir
+}
+
+// anidbWithEnd is anidbXML ending on end: "" keeps its 2009 end date,
+// "none" drops it.
+func anidbWithEnd(end string) string {
+	switch end {
+	case "":
+		return anidbXML
+	case "none":
+		return strings.Replace(anidbXML, "<enddate>2009-06-01</enddate>", "", 1)
+	}
+	return strings.Replace(anidbXML, "2009-06-01", end, 1)
 }
 
 // backdateTree makes every file under dir age old, an hour more.
