@@ -42,6 +42,11 @@ func TestReadMatch(t *testing.T) {
 		{"JSON includeChildren", "", `{"type":3,"parentTitle":"Show","includeChildren":1}`,
 			MatchRequest{Type: 3, ParentTitle: "Show", IncludeChildren: 1}},
 		{"query includeChildren", "?includeChildren=1", "type=2&title=Show", MatchRequest{Type: 2, Title: "Show", IncludeChildren: 1}},
+		{"season by its show's GUID", "", `{"type":3,"parentTitle":"Show","parentGuid":"p"}`,
+			MatchRequest{Type: 3, ParentTitle: "Show", GUID: "p"}},
+		{"season's own GUID first", "", `{"type":3,"parentTitle":"Show","guid":"g","parentGuid":"p"}`,
+			MatchRequest{Type: 3, ParentTitle: "Show", GUID: "g"}},
+		{"show ignores parentGuid", "", `{"type":2,"title":"Show","parentGuid":"p"}`, MatchRequest{Type: 2, Title: "Show"}},
 		{"garbage numbers", "", `{"title":"Show","year":"soon","index":"x"}`, MatchRequest{Type: 2, Title: "Show"}},
 	}
 	for _, c := range cases {

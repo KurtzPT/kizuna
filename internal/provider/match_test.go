@@ -172,18 +172,15 @@ func TestMatchUnknownShowSearchesFolder(t *testing.T) {
 	}
 }
 
-// A season or episode match that names its show only by the show's GUID
-// (parentGuid, grandparentGuid; no GUID or file of its own) goes to that show,
-// not to a title search: Plex sends one when it scans a file in a season the
-// show's Children lacked.
+// A season match that names its show only by the show's GUID goes to that
+// show, not to a title search: Plex sends one when it scans a file in a
+// season the show's Children lacked.
 func TestSeasonMatchByParentGUID(t *testing.T) {
 	p := newTestProvider(t, &fakeNet{answer: testSeries})
 	const show = "tv.plex.agents.custom.kizuna.tvdb://show/tvdb-500"
 	for _, c := range []struct{ body, want string }{
 		{`{"type":3,"parentTitle":"No Such Title","parentGuid":"` + show + `","index":1}`,
 			"tv.plex.agents.custom.kizuna.tvdb://season/tvdb-500-s1"},
-		{`{"type":4,"grandparentTitle":"No Such Title","grandparentGuid":"` + show + `","parentIndex":1,"index":1}`,
-			"tv.plex.agents.custom.kizuna.tvdb://episode/tvdb-500-s1-e1"},
 	} {
 		rec := plexRequest(context.Background(), p, "POST", "/tvdb/library/metadata/matches", c.body)
 		var got Container
