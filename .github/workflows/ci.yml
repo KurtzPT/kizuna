@@ -168,6 +168,9 @@ jobs:
       - name: go test (race detector)
         run: go test -race -count=1 ./...
 
+      - name: go test (every setting set to an odd value)
+        run: bash scripts/hostile-env.sh go test -count=1 ./...
+
   # go test fuzzes only one target at a time, so each target gets its own
   # job (and runner): every target still fuzzes for 20 s on all the cores
   # of a runner, side by side instead of one after the other. The seeds of

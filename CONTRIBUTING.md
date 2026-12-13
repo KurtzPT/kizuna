@@ -75,6 +75,7 @@ docker build -t kizuna .
 | 🧪 | **Tests stay offline**: fixtures and `httptest`, never a real API | CI and contributors have no keys |
 | 🧯 | **Every goroutine recovers its own panic**, through the helpers the `internal/lint` failure names | a panic on any goroutine ends Kizuna for every show |
 | 💾 | **Files are written through `fetch.WriteFile` / `fetch.Rename`**, as the `internal/lint` failure names | a crash or a reader mid-write leaves half a file |
+| 🎛️ | **Tests set every setting they read** (`t.Setenv`), or clear them all in `TestMain`: a machine's settings must not change a result | the suite passes on every machine, and CI runs it again with every setting at an odd value |
 | 📖 | **Docs and code change together.** Update the doc that describes what you change ([where](#%EF%B8%8F-code-map)) | the docs are the only manual |
 | 🔢 | **Leave the Go version alone.** Upgrades to `go.mod` and the `Dockerfile` are automated | keeps your pull request to one change |
 
@@ -96,6 +97,7 @@ GOOS=darwin go vet ./...
 go tool -modfile=tools/go.mod staticcheck ./...   # the version CI runs
 go tool -modfile=tools/go.mod govulncheck ./...
 go test -race -count=1 ./...
+bash scripts/hostile-env.sh go test -count=1 ./...   # the same tests with every setting at an odd value
 # allocation budgets (skipped under -race):
 go test -count=1 -run '^TestReportsOffAllocs$' ./internal/provider
 for f in scripts/*.sh; do bash -n "$f"; done
@@ -150,6 +152,7 @@ scripts/kizuna-migrate.sh       .plexmatch hints for existing libraries (not in 
 scripts/kizuna-migrate_test.sh  its behaviour tests: sources it, runs it on a fixture library
 scripts/ghcr-cleanup.sh         deletes old image builds from the registry (run by a workflow)
 scripts/dev-image.sh            whether a push to dev publishes :dev (run by ci and docker)
+scripts/hostile-env.sh          runs a command with every setting at an odd value (ci runs the tests with it)
 tools/                          the versions of the tools CI runs (staticcheck, govulncheck, actionlint, zizmor)
 model/AniDBCalls.tla            TLA+ model of an AniDB call, from the fair use check to its outcome
 model/covered.sum               the Go code the model stands for, hashed: covered_test.go fails when any of it changes
