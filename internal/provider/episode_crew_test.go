@@ -702,18 +702,16 @@ func TestWarmedTMDBFailureOnlyWhenNeeded(t *testing.T) {
 	}
 }
 
-// TheTVDB's crew records of a series whose latest episode aired 60 days ago
-// or more are kept 30 days, else 7, in both modes: a record 8 days old is
-// refreshed for a series still airing and not for one finished long ago,
-// one 31 days old for both. The dates are the episode list's (/anidb: the
-// entry's episodes, filled from it).
+// TheTVDB's crew records are kept 7 days while the build's show airs, and 30
+// days plus a stagger (under 40) once it is finished: a record 8 days old is
+// refreshed for a show still airing and not for a finished one, one 41 days
+// old for both.
 //
-// The latest date decides, whatever its season: a series whose season 1
-// ended long ago and whose season 2 aired days ago is still airing in
-// /tvdb, and so is its mirror (season 1 aired days ago, season 2 long ago).
-// In /anidb the entry is season 1 alone: with only season 2 recent it has
-// ended (a finished entry of a franchise still airing gets 30 days there).
-// AniDB's own air dates win over TheTVDB's in /anidb, in both directions.
+// In /tvdb the episode list's latest date decides, whatever its season: a
+// series whose season 1 ended long ago and whose season 2 aired days ago is
+// still airing, and so is its mirror. In /anidb the AniDB entry's end date
+// decides, whatever TheTVDB's dates say: an entry with no end date, or one
+// that ended lately, is airing.
 func TestCrewRecordLifeBySeriesEnd(t *testing.T) {
 	defaultLists(t)
 	const day = 24 * time.Hour
@@ -724,37 +722,38 @@ func TestCrewRecordLifeBySeriesEnd(t *testing.T) {
 	type lifeCase struct {
 		name      string
 		aired     [3]string
-		anidb     [2]string // AniDB's air dates of its episodes 1 and 2; blank: none
+		end       string // the AniDB entry's end date in its answer; "": the fixture's (2009), "none": no end date
 		age       time.Duration
 		refreshed bool
 	}
-	cases := map[string][]lifeCase{}
-	for _, root := range []string{"tvdb-500", "anidb-100"} {
-		cases[root] = []lifeCase{
+	cases := map[string][]lifeCase{
+		"tvdb-500": {
 			{name: "airing, 8 days old", aired: airing, age: 8 * day, refreshed: true},
 			{name: "ended long ago, 8 days old", aired: ended, age: 8 * day},
-			{name: "airing, 31 days old", aired: airing, age: 31 * day, refreshed: true},
-			{name: "ended long ago, 31 days old", aired: ended, age: 31 * day, refreshed: true},
+			{name: "airing, 41 days old", aired: airing, age: 41 * day, refreshed: true},
+			{name: "ended long ago, 41 days old", aired: ended, age: 41 * day, refreshed: true},
 			{name: "season 1 ended long ago, season 2 airing, 8 days old",
-				aired: [3]string{ended[0], ended[1], airing[2]}, age: 8 * day, refreshed: root == "tvdb-500"},
+				aired: [3]string{ended[0], ended[1], airing[2]}, age: 8 * day, refreshed: true},
 			{name: "season 1 airing, season 2 ended long ago, 8 days old",
 				aired: [3]string{ended[0], airing[2], ended[2]}, age: 8 * day, refreshed: true},
-		}
+		},
+		"anidb-100": {
+			{name: "entry ended, TheTVDB's dates airing, 8 days old", aired: airing, age: 8 * day},
+			{name: "entry ended, 41 days old", aired: ended, age: 41 * day, refreshed: true},
+			{name: "entry with no end date, TheTVDB's dates ended, 8 days old", aired: ended, end: "none", age: 8 * day, refreshed: true},
+			{name: "entry ended 10 days ago, 8 days old", aired: ended, end: date(10 * day), age: 8 * day, refreshed: true},
+		},
 	}
-	cases["anidb-100"] = append(cases["anidb-100"],
-		lifeCase{name: "AniDB's dates ended, TheTVDB's airing, 8 days old", aired: airing,
-			anidb: [2]string{ended[0], ended[1]}, age: 8 * day},
-		lifeCase{name: "AniDB's dates airing, TheTVDB's ended, 8 days old", aired: ended,
-			anidb: [2]string{airing[0], airing[2]}, age: 8 * day, refreshed: true})
 	for _, root := range []string{"tvdb-500", "anidb-100"} {
 		for _, c := range cases[root] {
 			name := root + ", " + c.name
 			anidbAnswer := anidbXML
-			for i, d := range c.anidb {
-				if d != "" {
-					epno := fmt.Sprintf(`<epno type="1">%d</epno>`, i+1)
-					anidbAnswer = strings.Replace(anidbAnswer, epno, epno+"<airdate>"+d+"</airdate>", 1)
-				}
+			switch c.end {
+			case "":
+			case "none":
+				anidbAnswer = strings.Replace(anidbAnswer, "<enddate>2009-06-01</enddate>", "", 1)
+			default:
+				anidbAnswer = strings.Replace(anidbAnswer, "2009-06-01", c.end, 1)
 			}
 			net := &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
 				if path == "api.anidb.net/httpapi" {

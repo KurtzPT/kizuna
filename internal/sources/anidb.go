@@ -421,6 +421,19 @@ func newAniDBMemo() *fetch.Memo[int, anidbMemo] {
 func anidbKey(aid int) string { return fmt.Sprintf("anidb/anime/%d.xml", aid) }
 
 func anidbTTL(key, endDate string, now time.Time) time.Duration {
+	return endPhase(endDate, now).Life(6*24*time.Hour, key)
+}
+
+// Phase is the entry's phase by its end date, the one every record of an
+// /anidb build takes; nil (no details): Airing.
+func (a *AniDBAnime) Phase(now time.Time) Phase {
+	if a == nil {
+		return Airing
+	}
+	return endPhase(a.EndDate, now)
+}
+
+func endPhase(endDate string, now time.Time) Phase {
 	end, _ := LastDay(endDate)
-	return PhaseAt(end, now).Life(6*24*time.Hour, key)
+	return PhaseAt(end, now)
 }

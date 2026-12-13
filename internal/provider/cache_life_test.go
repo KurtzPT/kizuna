@@ -1,0 +1,149 @@
+package provider
+
+import (
+	"context"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"kizuna/internal/fetch"
+	"kizuna/internal/sources"
+)
+
+// TheTVDB's show records (series text, artwork, the series record) live by
+// the phase of the build that asks for them: /anidb's by the AniDB entry's
+// end date, /tvdb's by TheTVDB's episode list. Cached 10 days ago, they cost
+// a finished show nothing and an airing one a download. The phase is never
+// stored with a file: the series record both builds share is fresh for the
+// /anidb build of a finished entry and asked again by the /tvdb build of the
+// series, which still airs.
+func TestTVDBRecordsTakeTheBuildsPhase(t *testing.T) {
+	defaultLists(t)
+	const day = 24 * time.Hour
+	recent := time.Now().Add(-3 * day).Format("2006-01-02")
+	records := []string{
+		"api4.thetvdb.com/v4/series/500/extended",
+		"api4.thetvdb.com/v4/series/500/artworks",
+		"api4.thetvdb.com/v4/series/500/translations/eng",
+	}
+	for _, c := range []struct {
+		name  string
+		root  string
+		aired string // TheTVDB's episodes' date
+		end   string // the AniDB entry's end date; "": the fixture's (2009), "none": none
+		asked bool
+	}{
+		{"/tvdb, finished", "tvdb-500", "1999-10-20", "", false},
+		{"/tvdb, airing", "tvdb-500", recent, "", true},
+		{"/anidb, finished", "anidb-100", "1999-10-20", "", false},
+		{"/anidb, entry with no end date", "anidb-100", "1999-10-20", "none", true},
+		{"/anidb, entry finished, TheTVDB's series airing", "anidb-100", recent, "", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p, n, dir := lifeProvider(t, c.aired, c.end)
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			for _, u := range records {
+				if n.count(u) != 1 {
+					t.Fatalf("first build: %s asked %d times, want 1 (the test needs it asked)", u, n.count(u))
+				}
+			}
+			backdateTree(t, dir, 10*day)
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			want := 1
+			if c.asked {
+				want = 2
+			}
+			for _, u := range records {
+				if got := n.count(u); got != want {
+					t.Errorf("%s asked %d times in two builds, want %d", u, got, want)
+				}
+			}
+		})
+	}
+
+	t.Run("one file, two builds", func(t *testing.T) {
+		p, n, dir := lifeProvider(t, recent, "")
+		if _, err := p.buildShow(context.Background(), "anidb-100"); err != nil {
+			t.Fatal(err)
+		}
+		p.tvdb.WaitIdle()
+		backdateTree(t, dir, 10*day)
+		const u = "api4.thetvdb.com/v4/series/500/extended"
+		if _, err := p.buildShow(context.Background(), "anidb-100"); err != nil {
+			t.Fatal(err)
+		}
+		if got := n.count(u); got != 1 {
+			t.Errorf("/anidb build of a finished entry: series record asked %d times, want 1 (fresh)", got)
+		}
+		if _, err := p.buildShow(context.Background(), "tvdb-500"); err != nil {
+			t.Fatal(err)
+		}
+		p.tvdb.WaitIdle()
+		if got := n.count(u); got != 2 {
+			t.Errorf("/tvdb build of the airing series: series record asked %d times in all, want 2", got)
+		}
+	})
+}
+
+// lifeProvider is a provider whose TheTVDB series 500 has its episodes aired
+// on aired and whose AniDB entry 100 ends on end (as in
+// TestTVDBRecordsTakeTheBuildsPhase), with TheTVDB's cache in dir.
+func lifeProvider(t *testing.T, aired, end string) (*Provider, *fakeNet, string) {
+	t.Helper()
+	anidbAnswer := anidbXML
+	switch end {
+	case "":
+	case "none":
+		anidbAnswer = strings.Replace(anidbAnswer, "<enddate>2009-06-01</enddate>", "", 1)
+	default:
+		anidbAnswer = strings.Replace(anidbAnswer, "2009-06-01", end, 1)
+	}
+	n := &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
+		switch path {
+		case "api.anidb.net/httpapi":
+			return 200, anidbAnswer
+		case "api4.thetvdb.com/v4/series/500/episodes/official/eng":
+			return 200, `{"data":{"episodes":[
+				{"id":11,"seasonNumber":1,"number":1,"name":"TVDB One","aired":"` + aired + `"},
+				{"id":12,"seasonNumber":1,"number":2,"name":"TVDB Two","aired":"` + aired + `"}]},"links":{"next":null}}`
+		case "api4.thetvdb.com/v4/series/500/extended":
+			return 200, `{"data":{"firstAired":"1999-04-01","seasons":[{"id":501,"number":1,"type":{"type":"official"}}]}}`
+		case "api4.thetvdb.com/v4/series/500/artworks":
+			return 200, `{"data":{"artworks":[{"type":2,"image":"/p.jpg"}]}}`
+		case "api4.thetvdb.com/v4/series/500/translations/eng":
+			return 200, `{"data":{"name":"TVDB Name","overview":"From TheTVDB."}}`
+		}
+		return testSeries(path, q)
+	}}
+	p := newTestProvider(t, n)
+	dir := t.TempDir()
+	f := fetch.New(dir)
+	f.SetTransport(n)
+	p.tvdb = sources.NewTVDB(f, "key", "", "")
+	f.ThrottleAll(0) // after NewTVDB: it sets its host's gap
+	return p, n, dir
+}
+
+// backdateTree makes every file under dir age old, an hour more.
+func backdateTree(t *testing.T, dir string, age time.Duration) {
+	t.Helper()
+	old := time.Now().Add(-age - time.Hour)
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err == nil && d.Type().IsRegular() {
+			err = os.Chtimes(path, old, old)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

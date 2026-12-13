@@ -459,7 +459,7 @@ func TestPlexAllArt(t *testing.T) {
 				c.set(p)
 			}
 			entry := p.lists.ByAID(100)
-			ss := p.newSources(context.Background(), 100, entry, 500, 77, false, firstEntry{true, true})
+			ss := p.newSources(context.Background(), 100, entry, 500, 77, false, firstEntry{true, true}, sources.Airing)
 			ss.setAniDB(context.Background(), nil, entry)
 			s := &Show{Episodes: map[int][]Ep{1: nil}}
 			ss.fill(s)

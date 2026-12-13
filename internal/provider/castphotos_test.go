@@ -265,7 +265,7 @@ func TestCastPhotosEarlyInTVDB(t *testing.T) {
 	noPlexLists(t, p)
 	p.cfg.CastPhotosFromPlex = true
 	entry := mapping.Entry{AID: 100, TVDB: mapping.Placement{ID: 500, Season: 1, Mapped: true}}
-	ss := p.newSources(context.Background(), 100, entry, 500, 77, false, firstEntry{true, true})
+	ss := p.newSources(context.Background(), 100, entry, 500, 77, false, firstEntry{true, true}, sources.Airing)
 	ss.tvdbTargets(plexSeasons(&Show{Episodes: map[int][]Ep{1: nil}}))
 	ss.warmEarly()
 	ss.earlyWG.Wait()
@@ -347,7 +347,7 @@ func TestCastPhotosNoTVDBID(t *testing.T) {
 	entry := mapping.Entry{AID: 100, TMDB: mapping.Placement{ID: 77}}
 	ctx := context.Background()
 	a := &sources.AniDBAnime{Characters: []sources.AniDBCharacter{{Name: "Spike", Seiyuu: "Yamadera Kouichi", Photo: "own.jpg"}}}
-	ss := p.newSources(ctx, 100, entry, 0, 77, false, firstEntry{tmdb: true})
+	ss := p.newSources(ctx, 100, entry, 0, 77, false, firstEntry{tmdb: true}, sources.Airing)
 	ss.setAniDB(ctx, a, entry)
 	s := &Show{Episodes: map[int][]Ep{1: nil}}
 	ss.anidbTargets(entry, plexSeasons(s))

@@ -323,7 +323,7 @@ func prefetchFieldCase(t *testing.T, c fieldCase, sh showPrefetch) string {
 	}
 	var ss *showSources
 	if sh.tvdb {
-		ss = p.newSources(ctx, sh.aid, entry, entry.TVDB.ID, entry.TMDB.ID, false, sh.first)
+		ss = p.newSources(ctx, sh.aid, entry, entry.TVDB.ID, entry.TMDB.ID, false, sh.first, sources.Airing)
 		ss.tvdbTargets(plexSeasons(s))
 		ss.warmEarly()
 		ss.earlyWG.Wait()
@@ -335,7 +335,7 @@ func prefetchFieldCase(t *testing.T, c fieldCase, sh showPrefetch) string {
 		if movie {
 			tmdb = entry.TMDBMovie
 		}
-		ss = p.newSources(ctx, sh.aid, entry, entry.TVDB.ID, tmdb, movie, sh.first)
+		ss = p.newSources(ctx, sh.aid, entry, entry.TVDB.ID, tmdb, movie, sh.first, sources.Airing)
 		ss.setAniDB(ctx, a, entry)
 		ss.anidbTargets(entry, plexSeasons(s))
 	}

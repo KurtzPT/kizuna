@@ -67,7 +67,7 @@ func TestTVDBEpisodeCrewLoginBlip(t *testing.T) {
 		v4 + "/episodes/1/extended": `{"data":{"characters":[{"personName":"D","peopleType":"Director"}]}}`,
 	}, "v4key", "", "")
 	ctx := context.Background()
-	if crew, pending := tv.EpisodeRecords(ctx, []int{1, 3}, time.Time{}); len(crew) != 0 || !pending {
+	if crew, pending := tv.EpisodeRecords(ctx, []int{1, 3}, Airing); len(crew) != 0 || !pending {
 		t.Fatalf("login down: crew %v pending %v, want none, pending", crew, pending)
 	}
 	if c := n.count(v4+"/login") + n.count(v4+"/episodes/1/extended") + n.count(v4+"/episodes/3/extended"); c != 1 {
@@ -80,7 +80,7 @@ func TestTVDBEpisodeCrewLoginBlip(t *testing.T) {
 	tv.loginRetry = time.Time{} // the login pause is over
 	tv.mu.Unlock()
 
-	crew, pending := tv.EpisodeRecords(ctx, []int{1, 3}, time.Time{})
+	crew, pending := tv.EpisodeRecords(ctx, []int{1, 3}, Airing)
 	if pending || strings.Join(crew[1].Crew.Directors, ",") != "D" {
 		t.Fatalf("login back: crew %+v pending %v, want episode 1's", crew, pending)
 	}
@@ -95,7 +95,7 @@ func TestTVDBEpisodeCrewLoginBlip(t *testing.T) {
 	tv.crewMu.Lock()
 	tv.crewFailed[3] = time.Now().Add(-time.Second)
 	tv.crewMu.Unlock()
-	tv.queueCrew(nil, crewTTL)
+	tv.queueCrew(nil, Airing)
 	tv.crewMu.Lock()
 	left := len(tv.crewFailed)
 	tv.crewMu.Unlock()
@@ -141,7 +141,7 @@ func TestTVDBEpisodeCrewNetworkError(t *testing.T) {
 	tv := NewTVDB(f, "v4key", "", "")
 	ctx := context.Background()
 
-	crew, pending := tv.EpisodeRecords(ctx, []int{1, 2, 3}, time.Time{})
+	crew, pending := tv.EpisodeRecords(ctx, []int{1, 2, 3}, Airing)
 	if !pending {
 		t.Error("record 2 failed on the network: want pending, so the show is rebuilt soon")
 	}
@@ -159,7 +159,7 @@ func TestTVDBEpisodeCrewNetworkError(t *testing.T) {
 	n.mu.Lock()
 	n.down = nil // the network is back
 	n.mu.Unlock()
-	crew, pending = tv.EpisodeRecords(ctx, []int{1, 2, 3}, time.Time{})
+	crew, pending = tv.EpisodeRecords(ctx, []int{1, 2, 3}, Airing)
 	if pending || strings.Join(crew[2].Crew.Directors, ",") != "D2" {
 		t.Errorf("network back: crew %+v pending %v, want record 2's, not pending", crew, pending)
 	}
@@ -228,7 +228,7 @@ func newTokenTest(t *testing.T, good string) (*TVDB, *tokenNet, string) {
 // more with a new one.
 func TestTVDB401RetriesWithNewToken(t *testing.T) {
 	tv, n, _ := newTokenTest(t, "t2")
-	name, _, err := tv.Overview(context.Background(), 9)
+	name, _, err := tv.Overview(context.Background(), 9, Airing)
 	if err != nil || name != "Fresh" {
 		t.Fatalf("overview %q %v, want the answer after a new login", name, err)
 	}
@@ -240,7 +240,7 @@ func TestTVDB401RetriesWithNewToken(t *testing.T) {
 // A 401 that a new token doesn't fix is the call's error, after one retry.
 func TestTVDB401RetriedOnce(t *testing.T) {
 	tv, n, _ := newTokenTest(t, "")
-	if _, _, err := tv.Overview(context.Background(), 9); !unauthorized(err) {
+	if _, _, err := tv.Overview(context.Background(), 9, Airing); !unauthorized(err) {
 		t.Fatalf("err %v, want the 401", err)
 	}
 	if logins, calls := n.counts(); logins != 2 || calls != 2 {
@@ -261,13 +261,13 @@ func TestTVDB401WithStaleCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if name, _, err := tv.Overview(ctx, 9); err != nil || name != "Stale" {
+	if name, _, err := tv.Overview(ctx, 9, Airing); err != nil || name != "Stale" {
 		t.Fatalf("overview %q %v, want the stale copy", name, err)
 	}
 	if logins, calls := n.counts(); logins != 1 || calls != 1 {
 		t.Errorf("%d logins %d calls, want 1 and 1 (the stale copy answers, no retry)", logins, calls)
 	}
-	if name, _, err := tv.Overview(ctx, 9); err != nil || name != "Fresh" {
+	if name, _, err := tv.Overview(ctx, 9, Airing); err != nil || name != "Fresh" {
 		t.Fatalf("next overview %q %v, want a fresh answer with a new token", name, err)
 	}
 	if logins, calls := n.counts(); logins != 2 || calls != 2 {
@@ -299,7 +299,7 @@ func TestTVDBStaleCrewFailedNotRefreshed(t *testing.T) {
 	}
 	ctx := context.Background()
 	for build := range 3 {
-		crew, _ := tv.EpisodeRecords(ctx, []int{7, 8}, time.Time{})
+		crew, _ := tv.EpisodeRecords(ctx, []int{7, 8}, Airing)
 		tv.crewQueue.Wait()
 		if build == 0 && (strings.Join(crew[7].Crew.Directors, ",") != "Old" || strings.Join(crew[8].Crew.Directors, ",") != "Old") {
 			t.Fatalf("stale crew %+v, want the cached copies", crew)
@@ -313,62 +313,20 @@ func TestTVDBStaleCrewFailedNotRefreshed(t *testing.T) {
 	}
 }
 
-// A series' episode records are kept 30 days once its latest episode aired
-// 60 days ago or more, else 7: the same line as AniDB's. A partial date
-// counts from the last day it can mean (LastDay); none known, or one still
-// to come, is "airing".
-func TestCrewLife(t *testing.T) {
-	now := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
-	day := func(s string) time.Time {
-		d, ok := LastDay(s)
-		if !ok {
-			t.Fatalf("LastDay(%q) unreadable", s)
-		}
-		return d
-	}
-	for _, c := range []struct {
-		name string
-		last time.Time
-		want time.Duration
-	}{
-		{"unknown", time.Time{}, crewTTL},
-		{"next episode still to come", day("2026-12-24"), crewTTL},
-		{"aired today", now, crewTTL},
-		{"59 days ago", now.Add(-59 * 24 * time.Hour), crewTTL},
-		{"60 days ago, less a second", now.Add(-60*24*time.Hour + time.Second), crewTTL},
-		{"60 days ago", now.Add(-60 * 24 * time.Hour), crewDoneTTL},
-		{"61 days ago", now.Add(-61 * 24 * time.Hour), crewDoneTTL},
-		{"years ago", day("1999-10-20"), crewDoneTTL},
-		{"2026: the year isn't over", day("2026"), crewTTL},
-		{"2025", day("2025"), crewDoneTTL},
-		{"2026-09: its last day, 2026-09-30, 46 days ago", day("2026-09"), crewTTL},
-		{"2026-08: 2026-08-31, 76 days ago", day("2026-08"), crewDoneTTL},
-	} {
-		if got := crewLife(c.last, now); got != c.want {
-			t.Errorf("%s: crewLife = %v, want %v", c.name, got, c.want)
-		}
-	}
-	if _, ok := LastDay(""); ok {
-		t.Error(`LastDay(""): want unreadable`)
-	}
-}
-
-// A cached record past 7 days is refreshed in the background for a series
-// still airing, not for one finished long ago (30 days); past 30 days, for
-// both. It answers from the cache at once either way.
-func TestTVDBCrewLifeByLastAired(t *testing.T) {
-	now := time.Now()
+// A cached record past 7 days is refreshed in the background for a show
+// still airing, not for a finished one (30 days and its stagger, under 40);
+// past 40 days, for both. It answers from the cache at once either way.
+func TestTVDBCrewLifeByPhase(t *testing.T) {
 	for _, c := range []struct {
 		name      string
-		lastAired time.Time
+		phase     Phase
 		age       time.Duration
 		refreshed bool
 	}{
-		{"airing, 8 days old", now.Add(-3 * 24 * time.Hour), 8 * 24 * time.Hour, true},
-		{"ended long ago, 8 days old", now.Add(-1000 * 24 * time.Hour), 8 * 24 * time.Hour, false},
-		{"airing, 31 days old", now.Add(-3 * 24 * time.Hour), 31 * 24 * time.Hour, true},
-		{"ended long ago, 31 days old", now.Add(-1000 * 24 * time.Hour), 31 * 24 * time.Hour, true},
-		{"unknown, 8 days old", time.Time{}, 8 * 24 * time.Hour, true},
+		{"airing, 8 days old", Airing, 8 * 24 * time.Hour, true},
+		{"finished, 8 days old", Finished, 8 * 24 * time.Hour, false},
+		{"airing, 41 days old", Airing, 41 * 24 * time.Hour, true},
+		{"finished, 41 days old", Finished, 41 * 24 * time.Hour, true},
 	} {
 		dir := t.TempDir()
 		f := fetch.New(dir)
@@ -383,7 +341,7 @@ func TestTVDBCrewLifeByLastAired(t *testing.T) {
 			t.Fatal(err)
 		}
 		backdate(t, p, c.age)
-		crew, pending := tv.EpisodeRecords(context.Background(), []int{7}, c.lastAired)
+		crew, pending := tv.EpisodeRecords(context.Background(), []int{7}, c.phase)
 		tv.crewQueue.Wait()
 		if strings.Join(crew[7].Crew.Directors, ",") != "Old" || pending {
 			t.Errorf("%s: crew %+v pending %v, want the cached copy at once", c.name, crew, pending)
@@ -414,13 +372,13 @@ func TestTVDBBothKeysCachedNoLogin(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	if name, _, err := tv.Overview(ctx, 9); err != nil || name != "Cached" {
+	if name, _, err := tv.Overview(ctx, 9, Airing); err != nil || name != "Cached" {
 		t.Fatalf("cached overview %q %v", name, err)
 	}
 	if c := n.count(v4 + "/login"); c != 0 {
 		t.Errorf("logged in %d times for a cached answer, want 0", c)
 	}
-	if name, _, err := tv.Overview(ctx, 10); err != nil || name != "Ten" {
+	if name, _, err := tv.Overview(ctx, 10, Airing); err != nil || name != "Ten" {
 		t.Fatalf("overview %q %v", name, err)
 	}
 	if c := n.count(v4 + "/login"); c != 1 {
@@ -436,13 +394,13 @@ func TestTVDBCrewPendingOnKeySwitch(t *testing.T) {
 		v4 + "/login": `401 {"status":"failure"}`,
 		v3 + "/login": `{"token":"t3"}`,
 	}, "v4key", "", "legacy")
-	if crew, pending := tv.EpisodeRecords(context.Background(), []int{7}, time.Time{}); crew != nil || !pending {
+	if crew, pending := tv.EpisodeRecords(context.Background(), []int{7}, Airing); crew != nil || !pending {
 		t.Fatalf("crew %v pending %v at the switch; want none, pending", crew, pending)
 	}
 	if tv.API() != "v3" {
 		t.Fatalf("API %q, want v3", tv.API())
 	}
-	if crew, pending := tv.EpisodeRecords(context.Background(), []int{7}, time.Time{}); crew != nil || pending {
+	if crew, pending := tv.EpisodeRecords(context.Background(), []int{7}, Airing); crew != nil || pending {
 		t.Errorf("crew %v pending %v after the switch; want none, not pending", crew, pending)
 	}
 	if c := n.count(v4 + "/episodes/7/extended"); c != 0 {
@@ -459,11 +417,11 @@ func TestTVDBBackgroundCrewYields(t *testing.T) {
 		v4 + "/series/8/artworks":   `{"data":{"artworks":[]}}`,
 		v4 + "/episodes/7/extended": `{"data":{"characters":[]}}`,
 	}, "v4key", "", "")
-	if _, err := tv.Art(context.Background(), 8); err != nil { // logs in and takes the slot
+	if _, err := tv.Art(context.Background(), 8, Airing); err != nil { // logs in and takes the slot
 		t.Fatal(err)
 	}
 	tv.f.Throttle(host, time.Hour) // the record waits until the test opens the gap
-	tv.queueCrew([]int{7}, crewTTL)
+	tv.queueCrew([]int{7}, Airing)
 	var fg, bg int
 	waitQueue(t, tv.f, host, "the crew record to queue", func(f, b int) bool { fg, bg = f, b; return f+b > 0 })
 	if fg != 0 || bg != 1 {
@@ -492,14 +450,14 @@ func TestTVDBLoginDownServesStale(t *testing.T) {
 			t.Fatal(err)
 		}
 		ctx := context.Background()
-		if name, _, err := tv.Overview(ctx, 9); err != nil || name != "Stale" {
+		if name, _, err := tv.Overview(ctx, 9, Airing); err != nil || name != "Stale" {
 			t.Errorf("login %s: overview %q %v, want the stale copy", login, name, err)
 		}
 		var r struct{}
 		if err := tv.getAs(ctx, false, getOpts{noStale: true}, "/series/9/translations/eng", "9/eng.json", seriesFilesTTL, &r); !errors.Is(err, errTVDBLogin) {
 			t.Errorf("login %s, no stale copy asked: err %v, want the login error", login, err)
 		}
-		if _, _, err := tv.Overview(ctx, 10); !errors.Is(err, errTVDBLogin) {
+		if _, _, err := tv.Overview(ctx, 10, Airing); !errors.Is(err, errTVDBLogin) {
 			t.Errorf("login %s, nothing cached: err %v, want the login error", login, err)
 		}
 	}
@@ -530,7 +488,7 @@ func TestTVDBFailedRenewalKeepsToken(t *testing.T) {
 		tv.mu.Unlock()
 		ctx := context.Background()
 		for i, id := range []int{9, 8} { // the second call is in the login pause
-			name, _, err := tv.Overview(ctx, id)
+			name, _, err := tv.Overview(ctx, id, Airing)
 			if got := err == nil && name != ""; got != c.ok[i] {
 				t.Errorf("login %s, token %v old, series %d: %q %v, want ok %v", c.login, c.age, id, name, err, c.ok[i])
 			}
@@ -558,21 +516,21 @@ func TestTVDBLogin404IsAFailedLogin(t *testing.T) {
 	}
 	ctx := context.Background()
 	tv, _ := newTVDBTest(t, answers, "v4key", "", "")
-	_, _, err := tv.Overview(ctx, 9)
+	_, _, err := tv.Overview(ctx, 9, Airing)
 	check("login", err)
 
 	tv, _ = newTVDBTest(t, answers, "v4key", "", "")
 	tv.mu.Lock()
 	tv.token, tv.tokenAt = "t-old", time.Now().Add(-8*24*time.Hour) // due for renewal, valid for weeks
 	tv.mu.Unlock()
-	if _, _, err := tv.Overview(ctx, 9); err != nil {
+	if _, _, err := tv.Overview(ctx, 9, Airing); err != nil {
 		t.Fatalf("token due for renewal: %v, want the old token used", err)
 	}
 	tv.WaitIdle() // the renewal's outcome is recorded
 	tv.mu.Lock()
 	tv.tokenAt = time.Now().Add(-29 * 24 * time.Hour) // past its month
 	tv.mu.Unlock()
-	_, _, err = tv.Overview(ctx, 8)
+	_, _, err = tv.Overview(ctx, 8, Airing)
 	check("renewal", err)
 }
 
@@ -631,7 +589,7 @@ func TestTVDBRenewalDoesNotBlock(t *testing.T) {
 
 	renewed := make(chan error, 1)
 	go func() {
-		_, _, err := tv.Overview(context.Background(), 9) // starts the renewal
+		_, _, err := tv.Overview(context.Background(), 9, Airing) // starts the renewal
 		renewed <- err
 	}()
 	<-n.started // the renewal is now waiting on the network
@@ -639,7 +597,7 @@ func TestTVDBRenewalDoesNotBlock(t *testing.T) {
 	// Before the fix this waited for the renewal until its ctx ended.
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
-	name, _, err := tv.Overview(ctx, 8)
+	name, _, err := tv.Overview(ctx, 8, Airing)
 	if err != nil || name != "Other" {
 		t.Errorf("during the renewal: %q %v, want Other", name, err)
 	}
@@ -679,7 +637,7 @@ func TestTVDBRenewerDoesNotStall(t *testing.T) {
 		id   int
 		want string
 	}{{9, "Show"}, {8, "Other"}} {
-		if name, _, err := tv.Overview(ctx, c.id); err != nil || name != c.want {
+		if name, _, err := tv.Overview(ctx, c.id, Airing); err != nil || name != c.want {
 			t.Errorf("series %d while the login hangs: %q %v, want %s", c.id, name, err, c.want)
 		}
 	}

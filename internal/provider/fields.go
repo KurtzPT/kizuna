@@ -30,7 +30,8 @@ type showSources struct {
 	a     *sources.AniDBAnime // nil = AniDB details not available
 	tvdb  int
 	tmdb  int
-	movie bool // tmdb is a movie id
+	movie bool          // tmdb is a movie id
+	phase sources.Phase // the build's (Show.phase): how long its records are kept
 	// first: the show is the first AniDB entry of its series on TheTVDB and
 	// on TheMovieDb (both true in /tvdb mode, tmdb for a movie). A site's
 	// series-level data is only used when it is there.
@@ -105,20 +106,20 @@ type text struct {
 // site (mapping.Lists.StartsShow).
 type firstEntry struct{ tvdb, tmdb bool }
 
-// newSources: entry is aid's mapping entry, for the season summaries. AniDB's
-// details, and the ANN and MAL entries, come with setAniDB, called once per
-// build.
-func (p *Provider) newSources(ctx context.Context, aid int, entry mapping.Entry, tvdb, tmdb int, movie bool, first firstEntry) *showSources {
-	ss := &showSources{p: p, aid: aid, tvdb: tvdb, tmdb: tmdb, movie: movie, first: first, rec: report.RecorderFrom(ctx),
+// newSources: entry is aid's mapping entry, for the season summaries; ph the
+// build's phase. AniDB's details, and the ANN and MAL entries, come with
+// setAniDB, called once per build.
+func (p *Provider) newSources(ctx context.Context, aid int, entry mapping.Entry, tvdb, tmdb int, movie bool, first firstEntry, ph sources.Phase) *showSources {
+	ss := &showSources{p: p, aid: aid, tvdb: tvdb, tmdb: tmdb, movie: movie, phase: ph, first: first, rec: report.RecorderFrom(ctx),
 		show: seriesTarget}
 	ss.tvdbDetails.from(missTVDBDetails, tvdb, p.tvdb.Enabled(), func() (sources.Details, error) {
-		d, ids, err := p.tvdb.DetailsAndSeasons(ctx, tvdb)
+		d, ids, err := p.tvdb.DetailsAndSeasons(ctx, tvdb, ph)
 		ss.tvdbSeasonIDs = ids
 		return d, err
 	})
 	ss.tmdbDetails.from(missTMDBDetails, tmdb, p.tmdb.Enabled(), func() (sources.Details, error) { return p.tmdb.Details(ctx, tmdb, movie) })
 	ss.tvdbText.from(missTVDBText, tvdb, p.tvdb.Enabled(), func() (text, error) {
-		n, o, err := p.tvdb.Overview(ctx, tvdb)
+		n, o, err := p.tvdb.Overview(ctx, tvdb, ph)
 		return text{title: n, summary: o}, err
 	})
 	ss.tmdbText.from(missTMDBText, tmdb, p.tmdb.Enabled(), func() (text, error) {
@@ -126,11 +127,11 @@ func (p *Provider) newSources(ctx context.Context, aid int, entry mapping.Entry,
 		return text{n, o, score}, err
 	})
 	ss.seasonSummaries(ctx, entry)
-	ss.tvdbArt.from(missTVDBArt, tvdb, p.tvdb.Enabled(), func() (sources.Art, error) { return p.tvdb.Art(ctx, tvdb) })
+	ss.tvdbArt.from(missTVDBArt, tvdb, p.tvdb.Enabled(), func() (sources.Art, error) { return p.tvdb.Art(ctx, tvdb, ph) })
 	ss.tmdbArt.from(missTMDBArt, tmdb, p.tmdb.Enabled(), func() (sources.Art, error) { return p.tmdb.Art(ctx, tmdb, movie) })
 	ss.seasonArtOf = func(src string, n, sid int) (sources.Art, error) {
 		if src == "tvdb" {
-			return p.tvdb.SeasonArt(ctx, tvdb, n, sid)
+			return p.tvdb.SeasonArt(ctx, tvdb, n, sid, ph)
 		}
 		return p.tmdb.SeasonArt(ctx, tmdb, n)
 	}
@@ -206,7 +207,7 @@ func (ss *showSources) setAniDB(ctx context.Context, a *sources.AniDBAnime, entr
 func (ss *showSources) seasonSummaries(ctx context.Context, entry mapping.Entry) {
 	p := ss.p
 	if n, ok := mappedSeason(entry.TVDB); ok && !ss.first.tvdb {
-		ss.tvdbSeason.from(missTVDBSeason, ss.tvdb, p.tvdb.Enabled(), func() (string, error) { return p.tvdb.SeasonOverview(ctx, ss.tvdb, n) })
+		ss.tvdbSeason.from(missTVDBSeason, ss.tvdb, p.tvdb.Enabled(), func() (string, error) { return p.tvdb.SeasonOverview(ctx, ss.tvdb, n, ss.phase) })
 	}
 	if n, ok := mappedSeason(entry.TMDB); ok && !ss.first.tmdb && !ss.movie {
 		ss.tmdbSeason.from(missTMDBSeason, ss.tmdb, p.tmdb.Enabled(), func() (string, error) { return p.tmdb.SeasonOverview(ctx, ss.tmdb, n) })

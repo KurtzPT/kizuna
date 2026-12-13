@@ -308,7 +308,7 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 		})
 		lists.records.from(missCrewRecords, 1, len(ids) > 0, func() (episodeRecords, error) {
 			// Runs on this goroutine, when crew or the scores read it first: s is ours.
-			records, pending := p.tvdb.EpisodeRecords(ctx, ids, lastAired(s))
+			records, pending := p.tvdb.EpisodeRecords(ctx, ids, s.phase)
 			return episodeRecords{records, pending}, nil
 		})
 	}
