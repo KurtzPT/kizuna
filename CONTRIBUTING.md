@@ -147,6 +147,7 @@ internal/provider               modes, matching, show model, Plex JSON, HTTP rou
 internal/plex                   opening and ending titles, set through Plex's API (PLEX_URL)
 internal/report                 match reports (MATCH_REPORTS): an HTML page per show
 internal/lint                   the repository's own rules, run by go test
+internal/handedit               tests for parsers of files users edit (the lint rule handedited asks for one)
 scripts/report-page_test.js     the report page's tests, on fixture pages in scripts/testdata/report
 scripts/kizuna-migrate.sh       .plexmatch hints for existing libraries (not in the image)
 scripts/kizuna-migrate_test.sh  its behaviour tests: sources it, runs it on a fixture library
