@@ -138,6 +138,7 @@ With Docker, an `extra_hosts` line that points the certificate's name at the ser
 |---|---|---|
 | `CACHE_MIN_FREE` | `1GB` | When the cache's disk has less free space than this, the oldest cache files are deleted ([cleanup](#-cache-cleanup)). `0` never cleans up |
 | `CACHE_FREE_TARGET` | `2GB` | …until this much is free again. Sizes like `500MB`, `2GB`, `1.5TB`; a plain number is MB |
+| `UMASK` | – (the container's: `022`) | Permissions of the files and folders Kizuna creates, as a umask of three or four octal digits. The default gives files `644` and folders `755`, so only Kizuna's own user can change them. `002` gives `664` and `775`: on Unraid, where Kizuna runs as `nobody` (99:100), that lets the `users` group, and so your network share's user, edit them. It changes files when Kizuna writes them again (a cache file at its next download; a log file at the next day's) and folders it makes from then on, not those already there. Doesn't work on Windows |
 
 ### 🖥️ Server
 
@@ -287,6 +288,7 @@ Kizuna warns at startup, quoting the value as written:
 | a source the field doesn't allow, or a typo such as `TITLE_SOURCES=anidb,tvbd` | drops it. A list with nothing left uses the default; only `none` turns a field off |
 | a value it can't read or that is out of range, such as `TITLE_OFFICIAL_ONLY=yes` or `MIN_SCORE=150` | uses the default. On/off settings take `true` or `false`; sizes take `MB`, `GB`, `TB` |
 | a bad `TZ` | keeps the default time zone |
+| a bad `UMASK` | ignores it: new files and folders get the system's permissions |
 | a bad `ALLOW_FROM` or `ALLOWED_HOSTS` entry | ignores it. An `ALLOW_FROM` with nothing valid left falls back to `private` |
 | an unknown language or country code | no warning: it never matches, so the next one is used |
 | neither `ANIDB_CLIENT` nor a TheTVDB key, or a port already in use | **doesn't start** ([troubleshooting](SETUP.md#kizuna-doesnt-start)) |

@@ -102,7 +102,7 @@ func (p *pending) merge(later *pending) {
 // Open uses dir (created if needed) and reads the existing index. Pages
 // older than their limit (expired) are removed.
 func Open(dir, version string) (*Store, error) {
-	if err := os.MkdirAll(filepath.Join(dir, "data"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "data"), 0o777); err != nil {
 		return nil, err
 	}
 	s := &Store{dir: dir, version: version, now: time.Now, pending: map[string]*pending{}, index: map[string]IndexRow{}, wake: make(chan struct{}, 1)}

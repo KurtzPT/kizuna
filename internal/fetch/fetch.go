@@ -610,11 +610,11 @@ func SkipSyncInTests() {
 // half of it. The data goes to path+".tmp" in the same folder first, which
 // one writer at a time may use.
 func WriteFile(path string, data []byte) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
 		return err
 	}
 	tmp := path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644) //lint:allow writes: WriteFile itself: this is the temp file
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o666) //lint:allow writes: WriteFile itself: this is the temp file
 	if err != nil {
 		return err // nothing of ours to clean up
 	}
@@ -669,8 +669,8 @@ func remembers(r Request, code int) bool {
 // or cut short in a crash only costs a request.
 func (c *Client) rememberNotFound(key string, se *StatusError) {
 	path := c.notFoundPath(key)
-	if os.MkdirAll(filepath.Dir(path), 0o755) == nil {
-		_ = os.WriteFile(path, []byte(strconv.Itoa(se.Code)+" "+se.URL), 0o644) //lint:allow writes: a lost or cut-short note only costs a request, so it skips the temp file and the sync
+	if os.MkdirAll(filepath.Dir(path), 0o777) == nil {
+		_ = os.WriteFile(path, []byte(strconv.Itoa(se.Code)+" "+se.URL), 0o666) //lint:allow writes: a lost or cut-short note only costs a request, so it skips the temp file and the sync
 	}
 }
 
