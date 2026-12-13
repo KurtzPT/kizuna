@@ -380,12 +380,7 @@ func TestEnvSampleMatchesSettings(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var sample []string
-	for _, m := range regexp.MustCompile(`(?m)^(?:# ?)?([A-Z][A-Z0-9_]*)=`).FindAllStringSubmatch(string(b), -1) {
-		if !slices.Contains(sample, m[1]) {
-			sample = append(sample, m[1])
-		}
-	}
+	sample := SampleNames(b)
 	slices.Sort(sample)
 	for _, n := range settings {
 		if !slices.Contains(sample, n) {

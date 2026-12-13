@@ -5,8 +5,7 @@
 # that: the go job below already did):
 #   go         Go version in sync, no PORT in the image, gofmt, go vet (also
 #              for Windows and macOS), staticcheck, govulncheck, tests with
-#              the race detector, and again with every setting at an odd
-#              value (scripts/hostile-env.sh)
+#              the race detector
 #   fuzz       a short run of every fuzz target: "fuzz list" reads them from
 #              the code, each runs as its own "fuzz (<package> <target>)"
 #              job, and "fuzz" passes only when the list and all of them did
@@ -169,16 +168,8 @@ jobs:
       - name: go test (race detector)
         run: go test -race -count=1 ./...
 
-      # Hard rule: a test sets every variable it reads. This runs the suite
-      # with every setting at an odd value (scripts/hostile-env.sh, names
-      # from .env.sample), so a test that reads the machine's environment
-      # fails here, not only on a machine whose settings differ from CI's.
       - name: go test (every setting set to an odd value)
-        run: |
-          # on its own line: a script that fails stops the step
-          settings=$(bash scripts/hostile-env.sh)
-          mapfile -t env_args <<< "$settings"
-          env "${env_args[@]}" go test -count=1 ./...
+        run: bash scripts/hostile-env.sh go test -count=1 ./...
 
   # go test fuzzes only one target at a time, so each target gets its own
   # job (and runner): every target still fuzzes for 20 s on all the cores

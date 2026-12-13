@@ -293,3 +293,17 @@ func envValue(raw string) (string, error) {
 	}
 	return strings.TrimSpace(raw), nil
 }
+
+var sampleName = regexp.MustCompile(`(?m)^(?:# ?)?([A-Z][A-Z0-9_]*)=`)
+
+// SampleNames returns each setting name in a .env.sample, once, in file order.
+// A name counts whether its line is commented out or not.
+func SampleNames(sample []byte) []string {
+	var names []string
+	for _, m := range sampleName.FindAllSubmatch(sample, -1) {
+		if n := string(m[1]); !slices.Contains(names, n) {
+			names = append(names, n)
+		}
+	}
+	return names
+}

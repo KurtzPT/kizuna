@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
-# Prints NAME=value for every setting Kizuna reads, each set to an odd value
-# that would change behaviour if a test read it from the machine's
-# environment (CONTRIBUTING.md, "Rules": tests set what they read). ci's go
-# job runs the whole suite with these exported. The names come from
-# .env.sample, which TestEnvSampleMatchesSettings keeps equal to the settings
-# the code reads, so a new setting is covered without a change here; one with
-# no case below gets the junk value, which exercises the invalid path.
-#   usage: bash scripts/hostile-env.sh [path/to/.env.sample]
+# Runs a command with every setting Kizuna reads set to an odd value, so a
+# test that reads the machine's environment fails (CONTRIBUTING.md, "Ground
+# rules"). With no command, prints the NAME=value lines instead.
+# The names come from .env.sample, parsed as config.SampleNames does. A name
+# with no case below stops the script: add its odd value.
+#   usage: bash scripts/hostile-env.sh [command [args]]
+#   env:   SAMPLE=path to another .env.sample
 set -euo pipefail
 
-sample=${1:-$(dirname "$0")/../.env.sample}
+sample=${SAMPLE:-$(dirname "$0")/../.env.sample}
 
-names=$(sed -En 's/^(# ?)?([A-Z][A-Z0-9_]*)=.*/\2/p' "$sample")
+names=$(LC_ALL=C sed -En 's/^(# ?)?([A-Z][A-Z0-9_]*)=.*/\2/p' "$sample" | LC_ALL=C sort -u)
 if [ -z "$names" ]; then
   echo "hostile-env: no setting found in $sample" >&2
   exit 1
 fi
 
-for name in $names; do
+# KIZUNA_CONFIG is read from the environment only, so .env.sample lacks it
+pairs=()
+while IFS= read -r name; do
   case $name in
-    # the opposite of every default: on where it is off, off where it is on
     TITLE_OFFICIAL_ONLY | CAST_PHOTOS_FROM_PLEX | CREW_PHOTOS_FROM_PLEX | ART_ALL_SOURCES | MATCH_REPORTS) v=true ;;
     SEASON_ART_FALLBACK) v=false ;;
     *_SOURCES | EPISODE_TITLES) v=none ;;
@@ -34,17 +34,29 @@ for name in $names; do
     PLEX_TLS_NAME) v=hostile.invalid ;;
     PORT) v=1 ;;
     LISTEN) v=127.0.0.1:1 ;;
-    # a folder that is not there and can't be made, as a read-only one would be
-    DATA_DIR) v=/nonexistent/kizuna-hostile ;;
+    # not creatable, even as root
+    DATA_DIR) v=/dev/null/kizuna-hostile ;;
     ALLOW_FROM) v=any ;;
     ALLOWED_HOSTS) v=hostile.invalid ;;
     CACHE_MIN_FREE | CACHE_FREE_TARGET) v=999TB ;;
-    # owner digit 0: valid, and strict enough to break any file a test makes
     UMASK) v=0077 ;;
     LOG_LEVEL) v=debug ;;
     LOG_RETENTION_DAYS) v=1 ;;
     TZ) v=Pacific/Chatham ;;
-    *) v=hostile ;;
+    KIZUNA_CONFIG) v=/no/such/dir/kizuna.env ;;
+    *)
+      echo "hostile-env: no odd value for $name: add one here" >&2
+      exit 1
+      ;;
   esac
-  printf '%s=%s\n' "$name" "$v"
-done
+  pairs+=("$name=$v")
+done <<EOT
+$names
+KIZUNA_CONFIG
+EOT
+
+if [ $# -eq 0 ]; then
+  printf '%s\n' "${pairs[@]}"
+else
+  exec env "${pairs[@]}" "$@"
+fi
