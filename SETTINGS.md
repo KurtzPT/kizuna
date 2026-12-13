@@ -138,7 +138,7 @@ With Docker, an `extra_hosts` line that points the certificate's name at the ser
 |---|---|---|
 | `CACHE_MIN_FREE` | `1GB` | When the cache's disk has less free space than this, the oldest cache files are deleted ([cleanup](#-cache-cleanup)). `0` never cleans up |
 | `CACHE_FREE_TARGET` | `2GB` | …until this much is free again. Sizes like `500MB`, `2GB`, `1.5TB`; a plain number is MB |
-| `UMASK` | `022` (image) · the system's (binary) | Permissions of the files and folders Kizuna creates, as a umask: three or four octal digits with the first (owner) digit `0`. `002` gives files `664` and folders `775`, so on Unraid the `users` group (your network share's user) can edit them. Applies to what Kizuna writes from then on: change the data folder's existing files and folders once by hand. Not on Windows |
+| `UMASK` | `022` (image) · the system's (binary) | Permissions of the files and folders Kizuna creates, as a umask: three or four octal digits with the first (owner) digit `0`. `022` gives files `644` and folders `755`, `002` gives `664` and `775`. Applies to what Kizuna writes from then on: change the data folder's existing files and folders once by hand. Not on Windows |
 
 ### 🖥️ Server
 
