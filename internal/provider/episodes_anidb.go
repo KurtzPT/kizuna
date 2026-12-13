@@ -58,7 +58,7 @@ func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry, x *imd
 		return p.tvdbEpisodeIndex(ctx, entry.TVDB.ID)
 	})
 	l.tmdb.from(missTMDBEpisodes, entry.TMDB.ID, p.tmdbEpisodesListed(false) && entry.TMDB.ID > 0, func() (episodeIndex[tmdbSite], error) {
-		return p.tmdbEpisodeIndex(ctx, entry.TMDB.ID)
+		return p.tmdbEpisodeIndex(ctx, entry.TMDB.ID, l.phase)
 	})
 	if p.plexEpisodesListed(entry.TVDB.ID, true) {
 		l.plex.x.from(missPlexEpisodes, entry.TVDB.ID, true, func() (episodeIndex[tvdbSite], error) {

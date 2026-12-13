@@ -58,6 +58,13 @@ func (t *TMDB) request(path, query, key string, ttl time.Duration) fetch.Request
 	return fetch.Request{URL: fmt.Sprintf("%s%s?api_key=%s%s", tmdbAPI, path, t.key, query), Key: key, TTL: ttl}
 }
 
+// Each record's life: short while the show airs, finishedLife (plus a stagger
+// by its key) once it is finished (Phase.Life).
+const (
+	tvShortLife      = 2 * 24 * time.Hour // a show's season list and a season's file
+	detailsShortLife = 7 * 24 * time.Hour // Details and Art
+)
+
 // record is request for one of TheMovieDb's records (a show, a movie, a
 // season, their images), whose 404 says TheMovieDb has no such record. That
 // 404 is remembered a day: a build reads a record from several places (a
@@ -132,13 +139,14 @@ type tmdbSeason struct {
 // tv reads a show's name, overview and season list. Details asks TMDB the
 // same endpoint (with credits and ratings appended), but the two stay
 // apart, unlike a movie's: the season list must stay as fresh as the
-// season files it leads to (2 days), while the details answer is big
-// (aggregate_credits lists the cast and crew of every season) and kept a week. One file
+// season files it leads to (tvShortLife), while the details answer is big
+// (aggregate_credits lists the cast and crew of every season) and kept longer (detailsShortLife). One file
 // would mean that big answer every 2 days, also for the episode lists
 // (EpisodesAndPosters), which need only the seasons. Its Seasons are
 // shared (TMDB.shows): read them, don't change them.
-func (t *TMDB) tv(ctx context.Context, id int) (tmdbShow, error) {
-	s, err := tmdbSharedAs(ctx, t, t.shows, t.record(fmt.Sprintf("/tv/%d", id), "&language=en-US", fmt.Sprintf("tmdb/tv-%d.json", id), 2*24*time.Hour))
+func (t *TMDB) tv(ctx context.Context, id int, ph Phase) (tmdbShow, error) {
+	key := fmt.Sprintf("tmdb/tv-%d.json", id)
+	s, err := tmdbSharedAs(ctx, t, t.shows, t.record(fmt.Sprintf("/tv/%d", id), "&language=en-US", key, ph.Life(tvShortLife, key)))
 	if err != nil {
 		return tmdbShow{}, err
 	}
@@ -149,9 +157,9 @@ func (t *TMDB) tv(ctx context.Context, id int) (tmdbShow, error) {
 // its audience score (0 = none). A movie's come from its Details request
 // and file: one request for all. A show's come from its season list (tv),
 // which the season lookups read anyway.
-func (t *TMDB) Text(ctx context.Context, id int, movie bool) (name, overview string, score float64, err error) {
+func (t *TMDB) Text(ctx context.Context, id int, movie bool, ph Phase) (name, overview string, score float64, err error) {
 	if !movie {
-		s, err := t.tv(ctx, id)
+		s, err := t.tv(ctx, id, ph)
 		return s.Name, s.Overview, s.score(), err
 	}
 	var m struct {
@@ -159,26 +167,24 @@ func (t *TMDB) Text(ctx context.Context, id int, movie bool) (name, overview str
 		Overview string `json:"overview"`
 		tmdbVotes
 	}
-	err = t.get(ctx, t.details(id, true), &m)
+	err = t.get(ctx, t.details(id, true, ph), &m)
 	return m.Title, m.Overview, m.score(), err
 }
 
-const detailsTTL = 7 * 24 * time.Hour
-
 // details is the request of a show's or movie's Details, with its people
 // and ratings appended.
-func (t *TMDB) details(id int, movie bool) fetch.Request {
+func (t *TMDB) details(id int, movie bool, ph Phase) fetch.Request {
 	if movie {
-		return t.record(fmt.Sprintf("/movie/%d", id), "&language=en-US&append_to_response=credits,release_dates",
-			fmt.Sprintf("tmdb/movie-%d-details.json", id), detailsTTL)
+		key := fmt.Sprintf("tmdb/movie-%d-details.json", id)
+		return t.record(fmt.Sprintf("/movie/%d", id), "&language=en-US&append_to_response=credits,release_dates", key, ph.Life(detailsShortLife, key))
 	}
-	return t.record(fmt.Sprintf("/tv/%d", id), "&language=en-US&append_to_response=aggregate_credits,content_ratings",
-		fmt.Sprintf("tmdb/tv-%d-details.json", id), detailsTTL)
+	key := fmt.Sprintf("tmdb/tv-%d-details.json", id)
+	return t.record(fmt.Sprintf("/tv/%d", id), "&language=en-US&append_to_response=aggregate_credits,content_ratings", key, ph.Life(detailsShortLife, key))
 }
 
 // Details returns genres, people, studio, content rating (US preferred) and
 // first air / release date of a TV show or a movie, in one request.
-func (t *TMDB) Details(ctx context.Context, id int, movie bool) (Details, error) {
+func (t *TMDB) Details(ctx context.Context, id int, movie bool, ph Phase) (Details, error) {
 	type person struct {
 		Name    string `json:"name"`
 		Profile string `json:"profile_path"`
@@ -229,7 +235,7 @@ func (t *TMDB) Details(ctx context.Context, id int, movie bool) (Details, error)
 	if id == 0 {
 		return Details{}, nil
 	}
-	if err := t.get(ctx, t.details(id, movie), &r); err != nil {
+	if err := t.get(ctx, t.details(id, movie, ph), &r); err != nil {
 		return Details{}, err
 	}
 	d := Details{Date: r.FirstAir}
@@ -298,8 +304,8 @@ func (t *TMDB) Details(ctx context.Context, id int, movie bool) (Details, error)
 // EpisodesAndPosters returns all episodes of a TMDB show (seasons fetched in
 // parallel), and the posters of each season that has any (SeasonArt's),
 // read from the same files.
-func (t *TMDB) EpisodesAndPosters(ctx context.Context, id int) ([]Episode, map[int][]string, error) {
-	show, err := t.tv(ctx, id)
+func (t *TMDB) EpisodesAndPosters(ctx context.Context, id int, ph Phase) ([]Episode, map[int][]string, error) {
+	show, err := t.tv(ctx, id, ph)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -317,7 +323,7 @@ func (t *TMDB) EpisodesAndPosters(ctx context.Context, id int) ([]Episode, map[i
 		go func(season int) {
 			defer wg.Done()
 			defer panics.keep()
-			r, err := t.season(ctx, id, season)
+			r, err := t.season(ctx, id, season, ph)
 			mu.Lock()
 			defer mu.Unlock()
 			if err != nil {
@@ -368,13 +374,13 @@ func (t *TMDB) EpisodesAndPosters(ctx context.Context, id int) ([]Episode, map[i
 // and SeasonArt share: the season's images come appended to it (TMDB's
 // append_to_response), so its posters cost no request of their own. It is
 // decoded once per file and shared (TMDB.seasons): read it, don't change it.
-func (t *TMDB) season(ctx context.Context, id, season int) (*tmdbSeasonFile, error) {
+func (t *TMDB) season(ctx context.Context, id, season int, ph Phase) (*tmdbSeasonFile, error) {
 	key := fmt.Sprintf("tmdb/tv-%d-s%d-images.json", id, season) // files from before the images had none: not read
 	// A season the show lists but TMDB answers 404 for is remembered a day
 	// (record): the episode list, the season's text and its posters each
 	// read the file, so each build would ask up to three times.
 	r := t.record(fmt.Sprintf("/tv/%d/season/%d", id, season),
-		"&language=en-US&append_to_response=images&include_image_language=en,ja,null", key, 2*24*time.Hour)
+		"&language=en-US&append_to_response=images&include_image_language=en,ja,null", key, ph.Life(tvShortLife, key))
 	return tmdbSharedAs(ctx, t, t.seasons, r)
 }
 
@@ -403,11 +409,11 @@ type tmdbSeasonFile struct {
 // SeasonOverview returns the English overview of a TV show's season, from
 // the same request and cached file as the episode list. A season the show
 // doesn't list gives none and costs no request (see listsSeason).
-func (t *TMDB) SeasonOverview(ctx context.Context, id, season int) (string, error) {
-	if ok, err := t.listsSeason(ctx, id, season); !ok {
+func (t *TMDB) SeasonOverview(ctx context.Context, id, season int, ph Phase) (string, error) {
+	if ok, err := t.listsSeason(ctx, id, season, ph); !ok {
 		return "", err
 	}
-	r, err := t.season(ctx, id, season)
+	r, err := t.season(ctx, id, season, ph)
 	if err != nil {
 		return "", err
 	}
@@ -417,11 +423,11 @@ func (t *TMDB) SeasonOverview(ctx context.Context, id, season int) (string, erro
 // SeasonArt returns the posters of a TV show's season, English or textless
 // first, as TMDB orders them by votes. TMDB seasons have no backgrounds or
 // logos. A season the show doesn't list gives none and costs no request.
-func (t *TMDB) SeasonArt(ctx context.Context, id, season int) (Art, error) {
-	if ok, err := t.listsSeason(ctx, id, season); !ok {
+func (t *TMDB) SeasonArt(ctx context.Context, id, season int, ph Phase) (Art, error) {
+	if ok, err := t.listsSeason(ctx, id, season, ph); !ok {
 		return Art{}, err
 	}
-	r, err := t.season(ctx, id, season)
+	r, err := t.season(ctx, id, season, ph)
 	if err != nil {
 		return Art{}, err
 	}
@@ -431,8 +437,8 @@ func (t *TMDB) SeasonArt(ctx context.Context, id, season int) (Art, error) {
 // listsSeason: the show lists the season. One it doesn't (often Specials)
 // isn't asked for: TMDB would answer 404, a request a day (see season)
 // for nothing. The show's file is cached, and usually read already.
-func (t *TMDB) listsSeason(ctx context.Context, id, season int) (bool, error) {
-	show, err := t.tv(ctx, id)
+func (t *TMDB) listsSeason(ctx context.Context, id, season int, ph Phase) (bool, error) {
+	show, err := t.tv(ctx, id, ph)
 	if err != nil {
 		return false, err
 	}
@@ -458,7 +464,7 @@ func (r seasonImages) posters() []string {
 
 // Art returns images of a TV show (movie=false) or a movie (movie=true),
 // English or textless first, as TMDB orders them by votes.
-func (t *TMDB) Art(ctx context.Context, id int, movie bool) (Art, error) {
+func (t *TMDB) Art(ctx context.Context, id int, movie bool, ph Phase) (Art, error) {
 	kind := "tv"
 	if movie {
 		kind = "movie"
@@ -477,8 +483,9 @@ func (t *TMDB) Art(ctx context.Context, id int, movie bool) (Art, error) {
 	if id == 0 {
 		return Art{}, nil
 	}
+	key := fmt.Sprintf("tmdb/%s-%d-images.json", kind, id)
 	if err := t.get(ctx, t.record(fmt.Sprintf("/%s/%d/images", kind, id), "&include_image_language=en,ja,null",
-		fmt.Sprintf("tmdb/%s-%d-images.json", kind, id), 7*24*time.Hour), &r); err != nil {
+		key, ph.Life(detailsShortLife, key)), &r); err != nil {
 		return Art{}, err
 	}
 	var a Art

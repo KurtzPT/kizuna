@@ -25,13 +25,13 @@ func TestTMDBRejectedKeyRemembered(t *testing.T) {
 	f.SetTransport(n)
 	tm := NewTMDB(f, "key")
 	ctx := context.Background()
-	if _, err := tm.tv(ctx, 5); !fetch.IsNotFound(err) { // not in the answers: 404
+	if _, err := tm.tv(ctx, 5, Airing); !fetch.IsNotFound(err) { // not in the answers: 404
 		t.Fatalf("tv 5: %v, want its 404", err)
 	}
-	if _, err := tm.tv(ctx, 1); !unauthorized(err) {
+	if _, err := tm.tv(ctx, 1, Airing); !unauthorized(err) {
 		t.Fatalf("tv 1: %v, want the 401", err)
 	}
-	if _, err := tm.tv(ctx, 2); !unauthorized(err) {
+	if _, err := tm.tv(ctx, 2, Airing); !unauthorized(err) {
 		t.Fatalf("tv 2: %v, want the remembered 401", err)
 	}
 	p := filepath.Join(dir, "tmdb", "tv-3.json")
@@ -42,7 +42,7 @@ func TestTMDBRejectedKeyRemembered(t *testing.T) {
 	if err := os.Chtimes(p, old, old); err != nil {
 		t.Fatal(err)
 	}
-	if s, err := tm.tv(ctx, 3); err != nil || s.Name != "Stale" {
+	if s, err := tm.tv(ctx, 3, Airing); err != nil || s.Name != "Stale" {
 		t.Fatalf("tv 3: %q %v, want the stale copy", s.Name, err)
 	}
 	for id, want := range map[int]int{1: 1, 2: 0, 3: 0} {
@@ -54,7 +54,7 @@ func TestTMDBRejectedKeyRemembered(t *testing.T) {
 	tm.keys.mu.Lock()
 	tm.keys.until = time.Now() // the pause is over
 	tm.keys.mu.Unlock()
-	if _, err := tm.tv(ctx, 2); !unauthorized(err) || n.count("api.themoviedb.org/3/tv/2"+q) != 1 {
+	if _, err := tm.tv(ctx, 2, Airing); !unauthorized(err) || n.count("api.themoviedb.org/3/tv/2"+q) != 1 {
 		t.Errorf("after the pause: %v, %d requests, want the 401 asked again", err, n.count("api.themoviedb.org/3/tv/2"+q))
 	}
 }

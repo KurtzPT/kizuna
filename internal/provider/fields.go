@@ -117,23 +117,23 @@ func (p *Provider) newSources(ctx context.Context, aid int, entry mapping.Entry,
 		ss.tvdbSeasonIDs = ids
 		return d, err
 	})
-	ss.tmdbDetails.from(missTMDBDetails, tmdb, p.tmdb.Enabled(), func() (sources.Details, error) { return p.tmdb.Details(ctx, tmdb, movie) })
+	ss.tmdbDetails.from(missTMDBDetails, tmdb, p.tmdb.Enabled(), func() (sources.Details, error) { return p.tmdb.Details(ctx, tmdb, movie, ph) })
 	ss.tvdbText.from(missTVDBText, tvdb, p.tvdb.Enabled(), func() (text, error) {
 		n, o, err := p.tvdb.Overview(ctx, tvdb, ph)
 		return text{title: n, summary: o}, err
 	})
 	ss.tmdbText.from(missTMDBText, tmdb, p.tmdb.Enabled(), func() (text, error) {
-		n, o, score, err := p.tmdb.Text(ctx, tmdb, movie)
+		n, o, score, err := p.tmdb.Text(ctx, tmdb, movie, ph)
 		return text{n, o, score}, err
 	})
 	ss.seasonSummaries(ctx, entry)
 	ss.tvdbArt.from(missTVDBArt, tvdb, p.tvdb.Enabled(), func() (sources.Art, error) { return p.tvdb.Art(ctx, tvdb, ph) })
-	ss.tmdbArt.from(missTMDBArt, tmdb, p.tmdb.Enabled(), func() (sources.Art, error) { return p.tmdb.Art(ctx, tmdb, movie) })
+	ss.tmdbArt.from(missTMDBArt, tmdb, p.tmdb.Enabled(), func() (sources.Art, error) { return p.tmdb.Art(ctx, tmdb, movie, ph) })
 	ss.seasonArtOf = func(src string, n, sid int) (sources.Art, error) {
 		if src == "tvdb" {
 			return p.tvdb.SeasonArt(ctx, tvdb, n, sid, ph)
 		}
-		return p.tmdb.SeasonArt(ctx, tmdb, n)
+		return p.tmdb.SeasonArt(ctx, tmdb, n, ph)
 	}
 	ss.plexSeasonAt = noSeason
 	if p.plex.Enabled() { // the closures only when used: they allocate
@@ -210,7 +210,7 @@ func (ss *showSources) seasonSummaries(ctx context.Context, entry mapping.Entry)
 		ss.tvdbSeason.from(missTVDBSeason, ss.tvdb, p.tvdb.Enabled(), func() (string, error) { return p.tvdb.SeasonOverview(ctx, ss.tvdb, n, ss.phase) })
 	}
 	if n, ok := mappedSeason(entry.TMDB); ok && !ss.first.tmdb && !ss.movie {
-		ss.tmdbSeason.from(missTMDBSeason, ss.tmdb, p.tmdb.Enabled(), func() (string, error) { return p.tmdb.SeasonOverview(ctx, ss.tmdb, n) })
+		ss.tmdbSeason.from(missTMDBSeason, ss.tmdb, p.tmdb.Enabled(), func() (string, error) { return p.tmdb.SeasonOverview(ctx, ss.tmdb, n, ss.phase) })
 	}
 }
 

@@ -152,3 +152,60 @@ func backdateTree(t *testing.T, dir string, age time.Duration) {
 		t.Fatal(err)
 	}
 }
+
+// TheMovieDb's records live by the phase of the build that asks for them, in
+// both modes, and in both the lists that start before the build's phase is
+// known: /anidb's start from the cached AniDB entry's phase, /tvdb's from the
+// cached TheTVDB list's (CachedPhase). Cached 10 days ago, they cost a
+// finished show nothing and an airing one a download.
+func TestTMDBRecordsTakeTheBuildsPhase(t *testing.T) {
+	defaultLists(t)
+	const day = 24 * time.Hour
+	recent := time.Now().Add(-3 * day).Format("2006-01-02")
+	records := []string{
+		"api.themoviedb.org/3/tv/77",          // the season list (and details, text)
+		"api.themoviedb.org/3/tv/77/season/1", // the episode list
+		"api.themoviedb.org/3/tv/77/images",
+	}
+	for _, c := range []struct {
+		name  string
+		root  string
+		aired string // TheTVDB's episodes' date
+		end   string // the AniDB entry's end date; "": the fixture's (2009), "none": none
+		asked bool
+	}{
+		{"/tvdb, finished", "tvdb-500", "1999-10-20", "", false},
+		{"/tvdb, airing", "tvdb-500", recent, "", true},
+		{"/anidb, finished", "anidb-100", "1999-10-20", "", false},
+		{"/anidb, entry with no end date", "anidb-100", "1999-10-20", "none", true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p, n, dir := lifeProvider(t, c.aired, c.end)
+			f := fetch.New(dir)
+			f.SetTransport(n)
+			p.tmdb = sources.NewTMDB(f, "key")
+			f.ThrottleAll(0)
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			before := make([]int, len(records))
+			for i, u := range records {
+				if before[i] = n.count(u); before[i] == 0 {
+					t.Fatalf("first build: %s not asked (the test needs it asked)", u)
+				}
+			}
+			backdateTree(t, dir, 10*day)
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			for i, u := range records {
+				got := n.count(u)
+				if c.asked && got <= before[i] || !c.asked && got != before[i] {
+					t.Errorf("%s asked %d times, then %d after 10 days; asked again: want %v", u, before[i], got, c.asked)
+				}
+			}
+		})
+	}
+}

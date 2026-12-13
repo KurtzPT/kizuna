@@ -146,8 +146,8 @@ func (p *Provider) tvdbEpisodeIndex(ctx context.Context, id int) (episodeIndex[t
 	return indexList[tvdbSite]("tvdb", id, eps, nil, err)
 }
 
-func (p *Provider) tmdbEpisodeIndex(ctx context.Context, id int) (episodeIndex[tmdbSite], error) {
-	eps, posters, err := p.tmdb.EpisodesAndPosters(ctx, id)
+func (p *Provider) tmdbEpisodeIndex(ctx context.Context, id int, ph sources.Phase) (episodeIndex[tmdbSite], error) {
+	eps, posters, err := p.tmdb.EpisodesAndPosters(ctx, id, ph)
 	return indexList[tmdbSite]("tmdb", id, eps, posters, err)
 }
 
