@@ -140,10 +140,10 @@ func seasonTitle(n int) string {
 }
 
 func (p *Provider) seasonItem(mode Mode, s *Show, n int, withChildren bool) *Item {
-	eps, ok := s.Episodes[n]
-	if !ok && !(s.Placeholders && n == 0) {
+	if !s.hasSeason(n) {
 		return nil
 	}
+	eps := s.Episodes[n]
 	it := base(mode, "season", seasonKey(s, n), seasonTitle(n))
 	it.Index = intp(n)
 	it.ParentRatingKey, it.ParentKey = s.Root, metadataPath+"/"+s.Root

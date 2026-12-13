@@ -223,6 +223,16 @@ func showTTL(s *Show) time.Duration {
 	return 2 * time.Minute
 }
 
+// forget drops root's built show from memory if it is still s, so the next
+// show call builds it again.
+func (p *Provider) forget(root string, s *Show) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if c, ok := p.shows[root]; ok && c.show == s {
+		delete(p.shows, root)
+	}
+}
+
 // show returns the model for a root rating key, built at most once at a time
 // and cached in memory per showTTL. There is no size limit: only a build
 // adds a model, and the end of a build sweeps out the expired ones

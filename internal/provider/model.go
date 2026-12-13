@@ -169,6 +169,13 @@ func (s *Show) Episode(season, index int) *Ep {
 	return nil
 }
 
+// hasSeason: season n is in the built show (a placeholder show has season 0
+// whether or not it has specials).
+func (s *Show) hasSeason(n int) bool {
+	_, ok := s.Episodes[n]
+	return ok || (s.Placeholders && n == 0)
+}
+
 func (s *Show) eachEpisode(f func(*Ep)) {
 	for n := range s.Episodes {
 		for i := range s.Episodes[n] {

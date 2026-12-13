@@ -129,7 +129,15 @@ func (p *Provider) Match(ctx context.Context, mode Mode, r MatchRequest) (items 
 	withChildren := r.IncludeChildren == 1
 	switch r.Type {
 	case 3:
-		it = p.seasonItem(mode, s, deref(r.Index, 1), withChildren)
+		n := deref(r.Index, 1)
+		if !s.hasSeason(n) {
+			var err error
+			if s, err = p.refetchSeries(ctx, root, s, n); err != nil {
+				slog.Debug("match: show not available", "root", root, "err", err)
+				return nil, err
+			}
+		}
+		it = p.seasonItem(mode, s, n, withChildren)
 	case 4:
 		if ep := s.Episode(deref(r.ParentIndex, 1), deref(r.Index, 0)); ep != nil {
 			e := p.episodeItem(mode, s, ep)
@@ -159,6 +167,23 @@ func (p *Provider) Match(ctx context.Context, mode Mode, r MatchRequest) (items 
 	// item: until then the title still has no match in Plex.
 	p.reports.Matched(d.title)
 	return []Item{*it}, nil
+}
+
+// refetchSeries is for a season match whose show lacks the season: a finished
+// series' cached data can lack a sequel season for weeks, and Plex asks for
+// that season only at the scan that finds its first file. When the series may
+// be downloaded again, the show is built again; either way the answer is the
+// show now, so a request that lost the race joins the other's rebuild.
+func (p *Provider) refetchSeries(ctx context.Context, root string, old *Show, season int) (*Show, error) {
+	site, id, ok := parseRoot(root)
+	if !ok || site != "tvdb" || !p.tvdb.Enabled() {
+		return old, nil
+	}
+	if p.tvdb.Refetch(id) {
+		slog.Info("match: season not in the cached series, downloading it again", "root", root, "season", season)
+		p.forget(root, old)
+	}
+	return p.show(ctx, root)
 }
 
 // idTags returns the different id tags in texts (tagRe submatches), in

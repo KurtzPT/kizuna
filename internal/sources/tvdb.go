@@ -54,6 +54,10 @@ type TVDB struct {
 	// /anidb entry of a series reads its whole list, one build after the
 	// other.
 	pages *fetch.Memo[string, *tvdbEpisodePage]
+
+	// refetched: when Refetch last said yes for a series, by id (memory only).
+	refetchMu sync.Mutex
+	refetched map[int]time.Time
 }
 
 const seriesMemoFor = time.Minute
@@ -124,7 +128,7 @@ func NewTVDB(f *fetch.Client, key, pin, legacyKey string) *TVDB {
 		slog.Info("TVDB_API_KEY and TVDB_LEGACY_API_KEY are both set: using the v4 key; the legacy key takes over (with a warning) if TheTVDB rejects it")
 	}
 	return &TVDB{f: f, key: key, pin: pin, legacyKey: legacyKey, legacy: key == "" && legacyKey != "",
-		crewQueued: map[int]bool{}, crewFailed: map[int]time.Time{},
+		crewQueued: map[int]bool{}, crewFailed: map[int]time.Time{}, refetched: map[int]time.Time{},
 		series: fetch.NewMemo[int, *tvdbSeries](seriesMemoFor, 0), pages: fetch.NewMemo[string, *tvdbEpisodePage](sharedFor, 0)}
 }
 
@@ -552,7 +556,7 @@ func (t *TVDB) SeasonOverview(ctx context.Context, id, season int, ph Phase) (st
 		return "", nil
 	}
 	skey := seriesKey(id)
-	slife, legacy := t.lifeOf(ctx, skey, seriesTTL, ph)
+	slife, legacy := t.seriesLife(ctx, id, skey, ph)
 	if legacy {
 		return "", nil
 	}
@@ -623,7 +627,7 @@ func noLanguage(err error) bool {
 // number.
 func (t *TVDB) DetailsAndSeasons(ctx context.Context, id int, ph Phase) (Details, map[int]int, error) {
 	key := seriesKey(id)
-	life, legacy := t.lifeOf(ctx, key, seriesTTL, ph)
+	life, legacy := t.seriesLife(ctx, id, key, ph)
 	if legacy {
 		d, err := t.details3(ctx, id, ph)
 		return d, nil, err
