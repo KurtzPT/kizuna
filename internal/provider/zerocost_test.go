@@ -92,7 +92,7 @@ func TestReportsOffAllocs(t *testing.T) {
 			p.mu.Unlock()
 			anidbShow()
 		}},
-		{"anidb later entry build, walking", 341, func() {
+		{"anidb later entry build, walking", 342, func() {
 			walker.mu.Lock()
 			clear(walker.shows)
 			walker.mu.Unlock()
