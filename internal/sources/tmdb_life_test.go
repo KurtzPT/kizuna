@@ -77,7 +77,7 @@ func TestTMDBRecordsFollowThePhase(t *testing.T) {
 			f := fetch.New(dir)
 			f.SetTransport(&tvdbNet{answers: answers})
 			tm := NewTMDB(f, "key")
-			f.ThrottleAll(0) // after NewTMDB: it sets its host's gap
+			f.ThrottleAll(0)
 			ask(t, tm, c.phase)
 			backdateAll(t, dir, c.age)
 

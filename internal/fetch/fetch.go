@@ -42,6 +42,8 @@ type Client struct {
 	mu       sync.Mutex
 	inflight map[string]*call      // cache key -> running download
 	limits   map[string]*hostLimit // host -> throttle
+	allGap   time.Duration         // ThrottleAll's, once allSet
+	allSet   bool
 	// ended counts the downloads that have left inflight, of every key. It
 	// changes under mu, with inflight; it is read without it.
 	ended atomic.Uint64
@@ -132,11 +134,13 @@ func (c *Client) Throttle(host string, gap time.Duration) {
 	c.ThrottleFrom(host, gap, time.Time{})
 }
 
-// ThrottleAll changes the gap of every host throttled so far (tests set it
-// to 0 to run without the sources' waits).
+// ThrottleAll sets the gap of every host throttled so far, and of each host
+// throttled for the first time after it, whatever gap that first Throttle
+// names. A later Throttle of a known host still sets that host's gap.
 func (c *Client) ThrottleAll(gap time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.allGap, c.allSet = gap, true
 	for _, l := range c.limits {
 		l.setGap(gap)
 	}
@@ -150,6 +154,9 @@ func (c *Client) ThrottleFrom(host string, gap time.Duration, last time.Time) {
 	defer c.mu.Unlock()
 	l := c.limits[host]
 	if l == nil {
+		if c.allSet {
+			gap = c.allGap
+		}
 		l = newHostLimit(gap)
 		c.limits[host] = l
 	} else {

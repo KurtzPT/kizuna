@@ -764,7 +764,7 @@ func TestCrewRecordLifeBySeriesEnd(t *testing.T) {
 			f := fetch.New(dir)
 			f.SetTransport(net)
 			p.tvdb = sources.NewTVDB(f, "key", "", "")
-			f.ThrottleAll(0) // after NewTVDB: it sets its host's gap
+			f.ThrottleAll(0)
 			if _, err := p.buildShow(context.Background(), root); err != nil {
 				t.Fatal(err)
 			}

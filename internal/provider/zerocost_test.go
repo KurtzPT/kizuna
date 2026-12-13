@@ -21,7 +21,7 @@ import (
 // below finds it) and take its counts. Everything is cached (a download's
 // timers vary) and the GC is off (it empties the sync.Pools): the counts are
 // steady, except that a build's parallel fetches now and then cost one more.
-// Take the highest count of a few hundred runs (-count).
+// Take the highest count of a few hundred runs (-count); -v prints each.
 func TestReportsOffAllocs(t *testing.T) {
 	defaultLists(t)
 	if raceEnabled {
@@ -73,7 +73,9 @@ func TestReportsOffAllocs(t *testing.T) {
 		}},
 	}
 	for _, c := range cases {
-		if got := testing.AllocsPerRun(5, c.run); got > c.budget {
+		got := testing.AllocsPerRun(5, c.run)
+		t.Logf("%s: %.0f allocations, budget %.0f", c.name, got, c.budget)
+		if got > c.budget {
 			t.Errorf("%s: %.0f allocations, want at most %.0f", c.name, got, c.budget)
 		}
 	}

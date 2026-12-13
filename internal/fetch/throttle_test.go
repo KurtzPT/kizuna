@@ -167,21 +167,30 @@ func TestThrottleFrom(t *testing.T) {
 	}
 }
 
-// ThrottleAll changes every throttled host's gap.
+// ThrottleAll changes every throttled host's gap, and a host throttled for
+// the first time after it takes the same gap. A known host can still be given
+// a gap.
 func TestThrottleAll(t *testing.T) {
 	c := New(t.TempDir())
 	c.Throttle("a.example", time.Hour)
 	c.Throttle("b.example", time.Minute)
 	c.ThrottleAll(0)
-	for _, h := range []string{"a.example", "b.example"} {
-		l := c.limits[h]
-		l.mu.Lock()
-		gap := l.gap
-		l.mu.Unlock()
-		if gap != 0 {
+	c.Throttle("c.example", time.Hour)
+	c.Throttle("b.example", time.Second)
+	if l := c.limits["b.example"]; l.gapNow() != time.Second {
+		t.Errorf("b.example: gap %v after Throttle, want 1s", l.gapNow())
+	}
+	for _, h := range []string{"a.example", "c.example"} {
+		if gap := c.limits[h].gapNow(); gap != 0 {
 			t.Errorf("%s: gap %v, want 0", h, gap)
 		}
 	}
+}
+
+func (l *hostLimit) gapNow() time.Duration {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.gap
 }
 
 // Through the client: background downloads queued on a throttled host
