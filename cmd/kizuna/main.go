@@ -51,6 +51,12 @@ func main() {
 	envFile, envErr := config.LoadEnvFile()
 	// TZ (maybe from the file) before the log file opens: its days follow it.
 	tzErr := config.SetTimeZone()
+	// UMASK before the log file opens.
+	umask, umaskSet, umaskErr := config.Umask()
+	if umaskSet && umaskErr == nil {
+		umaskErr = config.ApplyUmask(umask)
+		umaskSet = umaskErr == nil
+	}
 
 	level, bad := slog.LevelInfo, ""
 	switch v := strings.ToLower(strings.TrimSpace(config.LogLevel())); v {
@@ -99,9 +105,16 @@ func main() {
 		slog.Warn("ignoring TZ; log times use the default time zone", "err", tzErr)
 	}
 
+	if umaskErr != nil {
+		slog.Warn("ignoring UMASK; new files and folders get the system's permissions", "err", umaskErr)
+	}
+
 	cfg := config.Load()
 	if !healthCheck {
 		envFile.Log()
+		if umaskSet {
+			slog.Info("umask set", "UMASK", fmt.Sprintf("%04o", umask))
+		}
 		// A malformed key stops the start before any request could carry it.
 		err := cfg.CheckKeys()
 		if err == nil {
