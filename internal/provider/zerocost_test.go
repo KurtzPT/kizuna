@@ -49,8 +49,29 @@ func TestReportsOffAllocs(t *testing.T) {
 	}
 	show := func() { serve("GET", "/tvdb/library/metadata/tvdb-500", "") }
 	anidbShow := func() { serve("GET", "/anidb/library/metadata/anidb-100", "") }
+	// A later /anidb entry whose first episode has no IMDb anchor: its build
+	// walks walkRecords records in two calls, the most edgeAnchors asks a side.
+	walker, walkNet := walkCase{records: map[int]int{202: 11}}.provider(t)
+	walkAnswer := walkNet.answer
+	walkNet.answer = func(path string, q map[string][]string) (int, string) {
+		switch path {
+		case "api4.thetvdb.com/v4/series/500/extended", "api4.thetvdb.com/v4/series/500/artworks",
+			"api4.thetvdb.com/v4/series/500/translations/eng":
+			return 200, `{"data":{}}`
+		}
+		return walkAnswer(path, q)
+	}
+	walkShow := func() {
+		req := httptest.NewRequest("GET", "/anidb/library/metadata/anidb-200", nil)
+		req.RemoteAddr, req.Host = "127.0.0.1:1234", "kizuna:32600"
+		walker.Handler().ServeHTTP(httptest.NewRecorder(), req)
+	}
 	show() // fills the cache
 	anidbShow()
+	walkShow()
+	if got := walkedRecords(walkNet); len(got) != walkRecords {
+		t.Fatalf("the later entry's build walked %v, want %d records", got, walkRecords)
+	}
 	defer debug.SetGCPercent(debug.SetGCPercent(-1))
 	cases := []struct {
 		name   string
@@ -70,6 +91,12 @@ func TestReportsOffAllocs(t *testing.T) {
 			clear(p.shows)
 			p.mu.Unlock()
 			anidbShow()
+		}},
+		{"anidb later entry build, walking", 342, func() {
+			walker.mu.Lock()
+			clear(walker.shows)
+			walker.mu.Unlock()
+			walkShow()
 		}},
 	}
 	for _, c := range cases {
