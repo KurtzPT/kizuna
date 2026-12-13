@@ -2,6 +2,7 @@ package provider
 
 import (
 	"cmp"
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -161,4 +162,67 @@ func (ep *Ep) imdbText() string {
 		v += fmt.Sprintf(" (IMDb S%dE%d)", at.Season, at.Number)
 	}
 	return v
+}
+
+// walkRecords: how many records past an /anidb entry's episodes edgeAnchors
+// fetches on each side.
+const walkRecords = 5
+
+// edgeAnchors adds to records, for an /anidb entry matched with its series'
+// IMDb episodes, TheTVDB's records of the regular episodes next to the
+// entry's (ids), going away from it on each side until one names an IMDb
+// episode, at most walkRecords a side. Without that anchor, the stretch from
+// the entry's first anchor back to the series' start (or from its last one
+// to the end) must line up as a whole, and one recap anywhere in it costs
+// the entry's edge episodes their scores. A side whose edge episode names
+// one itself takes none. Only aired episodes are walked: IMDb doesn't list
+// the others yet. pending: a record is still on its way, and the build is
+// made again soon, as for crew.
+func (p *Provider) edgeAnchors(ctx context.Context, eps []sources.Episode, ids []int, records map[int]sources.EpisodeRecord, ph sources.Phase, today time.Time) (pending bool) {
+	var buf [len(time.DateOnly)]byte
+	day := string(today.AppendFormat(buf[:0], time.DateOnly))
+	order := make([]sources.Episode, 0, len(eps))
+	for _, e := range eps {
+		if e.Season >= 1 && e.Aired != "" && e.Aired <= day {
+			order = append(order, e)
+		}
+	}
+	slices.SortFunc(order, func(a, b sources.Episode) int { return compareSlots(slotOf(a), slotOf(b)) })
+	first, last := -1, -1
+	for i, e := range order {
+		if slices.Contains(ids, e.ID) {
+			if first < 0 {
+				first = i
+			}
+			last = i
+		}
+	}
+	if first < 0 {
+		return false
+	}
+	for _, side := range [...]struct{ edge, step int }{{first, -1}, {last, 1}} {
+		if records[order[side.edge].ID].IMDb != "" {
+			continue
+		}
+		for k := 1; k <= walkRecords; k++ {
+			i := side.edge + k*side.step
+			if i < 0 || i >= len(order) {
+				break
+			}
+			id := order[i].ID
+			got, wait := p.tvdb.EpisodeRecords(ctx, []int{id}, ph)
+			r, ok := got[id]
+			if ok {
+				records[id] = r
+			}
+			if wait {
+				pending = true
+				break
+			}
+			if r.IMDb != "" {
+				break
+			}
+		}
+	}
+	return pending
 }

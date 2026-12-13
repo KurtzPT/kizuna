@@ -206,9 +206,11 @@ func TestIMDbWithoutASeriesAsksNothing(t *testing.T) {
 
 // With imdb listed and tvdb not first among the crew sources, TheTVDB's
 // record of every episode paired with it is asked for, for its IMDb id
-// (the default asks every one already); without imdb, only the gaps.
+// (the default asks every one already); without imdb, only the gaps. In
+// /anidb, imdb also asks the record after the entry's last episode, which
+// has no IMDb id: an anchor past the entry (edgeAnchors).
 func TestIMDbAsksEveryRecord(t *testing.T) {
-	want := map[string][]int{"tvdb-500": {11, 12, 13, 14}, "anidb-100": {11, 12}}
+	want := map[string][]int{"tvdb-500": {11, 12, 13, 14}, "anidb-100": {11, 12}, "anidb-100 imdb": {11, 12, 13}}
 	for _, root := range []string{"tvdb-500", "anidb-100"} {
 		mode, _, _ := strings.Cut(root, "-")
 		for _, scored := range []bool{true, false} {
@@ -224,8 +226,12 @@ func TestIMDbAsksEveryRecord(t *testing.T) {
 					got = append(got, id)
 				}
 			}
-			if !slices.Equal(got, want[root]) {
-				t.Errorf("%s, imdb listed %v: records asked %v, want %v", root, scored, got, want[root])
+			w := want[root]
+			if scored && want[root+" imdb"] != nil {
+				w = want[root+" imdb"]
+			}
+			if !slices.Equal(got, w) {
+				t.Errorf("%s, imdb listed %v: records asked %v, want %v", root, scored, got, w)
 			}
 		}
 	}
