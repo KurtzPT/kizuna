@@ -24,8 +24,8 @@ type episodeLists struct {
 	tmdb lazy[episodeIndex[tmdbSite]]
 	plex plexEpisodes
 	// imdb: the IMDb series the entry's episodes are matched with
-	// (imdbSeriesOf); none without IMDb's scores. imdbOwn: it is the entry's
-	// own title.
+	// (imdbSeriesOf); none without IMDb's scores. imdbFix: the user's
+	// corrections for it. imdbOwn: it is the entry's own title.
 	imdb    []imdb.Episode
 	imdbFix *imdb.Fix
 	imdbOwn bool

@@ -1,6 +1,7 @@
 package imdb
 
 import (
+	"bytes"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -23,7 +24,8 @@ const FixesFile = "imdb-custom.conf"
 var fixesTemplate []byte
 
 // Fix is FixesFile's section for one IMDb series: what Match can't work out
-// alone. Slots are TheTVDB's, except Extra's, which are IMDb's.
+// alone. Slots are TheTVDB's, except Extra's and a pair's At, which are
+// IMDb's.
 type Fix struct {
 	Extra []Slot    // IMDb's episodes TheTVDB doesn't have: left out of IMDb's order
 	None  []Slot    // TheTVDB's episodes IMDb doesn't have: left out of TheTVDB's order, no score
@@ -42,40 +44,47 @@ type FixPair struct {
 type Fixes map[string]*Fix
 
 // maxRange bounds a range's length, so a typo like S1E1-100000 can't build a
-// huge list.
-const maxRange = 1000
+// huge list. maxNumber bounds a season or episode number, so counting
+// through a range never overflows.
+const (
+	maxRange  = 1000
+	maxNumber = 99999
+)
 
 // LoadFixes reads dataDir's FixesFile, after writing the commented template
 // there when the file doesn't exist. A line that doesn't parse is logged and
-// skipped; the others apply. A file that can't be read gives no corrections.
-func LoadFixes(dataDir string) Fixes {
+// skipped; the others apply. A file that exists but can't be read is an
+// error, logged here: the caller keeps the corrections it has.
+func LoadFixes(dataDir string) (Fixes, error) {
 	path := filepath.Join(dataDir, FixesFile)
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		if err := fetch.WriteFile(path, fixesTemplate); err != nil {
 			slog.Warn("IMDb corrections: the example file can't be written", "file", FixesFile, "err", err)
 		}
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		slog.Warn("IMDb corrections: the file can't be read, so none are used", "file", FixesFile, "err", err)
-		return nil
+		slog.Warn("IMDb corrections: the file can't be read; the corrections read before stay", "file", FixesFile, "err", err)
+		return nil, err
 	}
-	fixes, problems := ParseFixes(data)
+	fixes, problems := parseFixes(data)
 	for _, p := range problems {
 		slog.Warn("IMDb corrections: line skipped", "file", FixesFile, "problem", p)
 	}
 	if len(fixes) > 0 {
 		slog.Info("IMDb corrections loaded", "file", FixesFile, "series", len(fixes))
 	}
-	return fixes
+	return fixes, nil
 }
 
-// ParseFixes parses FixesFile. problems name each line skipped, and why.
-func ParseFixes(data []byte) (fixes Fixes, problems []string) {
+// parseFixes parses FixesFile. problems name each line skipped, and why. A
+// byte order mark, which Windows editors may write, is no part of line 1.
+func parseFixes(data []byte) (fixes Fixes, problems []string) {
 	fixes = Fixes{}
 	var cur *Fix
-	badSection := false // the lines under a bad section header are skipped without a word each
+	skipSection := false
+	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	for n, line := range strings.Split(string(data), "\n") {
 		line, _, _ = strings.Cut(line, "#")
 		line = strings.TrimSpace(line)
@@ -87,18 +96,18 @@ func ParseFixes(data []byte) (fixes Fixes, problems []string) {
 			id, closed := strings.CutSuffix(rest, "]")
 			id = strings.ToLower(strings.TrimSpace(id))
 			if !closed || !isTconst(id) {
-				cur, badSection = nil, true
+				cur, skipSection = nil, true
 				bad("a section is an IMDb series id in brackets, like [tt0953916]: its lines are skipped")
 				continue
 			}
-			if cur, badSection = fixes[id], false; cur == nil {
+			if cur, skipSection = fixes[id], false; cur == nil {
 				cur = &Fix{}
 				fixes[id] = cur
 			}
 			continue
 		}
 		switch {
-		case badSection:
+		case skipSection:
 		case cur == nil:
 			bad("no [tt…] section above it")
 		default:
@@ -186,29 +195,31 @@ func parseEpisodes(s string) (first Slot, last int, ok bool) {
 		return Slot{}, 0, false
 	}
 	a, b, isRange := strings.Cut(rest, "-")
-	var err [3]error
-	first.Season, err[0] = strconv.Atoi(season)
-	first.Number, err[1] = strconv.Atoi(a)
-	last = first.Number
-	if isRange {
-		last, err[2] = strconv.Atoi(b)
+	if !isRange {
+		b = a
 	}
-	if errors.Join(err[:]...) != nil || first.Season < 0 || first.Number < 0 || last < first.Number || last-first.Number >= maxRange {
+	if first.Season, ok = fixNumber(season); !ok {
+		return Slot{}, 0, false
+	}
+	if first.Number, ok = fixNumber(a); !ok {
+		return Slot{}, 0, false
+	}
+	if last, ok = fixNumber(b); !ok || last < first.Number || last-first.Number >= maxRange {
 		return Slot{}, 0, false
 	}
 	return first, last, true
 }
 
-// isTconst: an IMDb id, "tt" and digits.
+// fixNumber parses a season or episode number: digits, at most maxNumber.
+func fixNumber(s string) (int, bool) {
+	if s == "" || len(s) > len(strconv.Itoa(maxNumber)) || strings.Trim(s, "0123456789") != "" {
+		return 0, false
+	}
+	n, _ := strconv.Atoi(s)
+	return n, n <= maxNumber
+}
+
 func isTconst(s string) bool {
 	digits, ok := strings.CutPrefix(s, "tt")
-	if !ok || digits == "" {
-		return false
-	}
-	for _, c := range digits {
-		if c < '0' || c > '9' {
-			return false
-		}
-	}
-	return true
+	return ok && digits != "" && strings.Trim(digits, "0123456789") == ""
 }

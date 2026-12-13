@@ -414,7 +414,6 @@ func TestIMDbReport(t *testing.T) {
 		for _, e := range reportEpisodes(t, p, root) {
 			got[fmt.Sprintf("S%02dE%02d", e.Season, e.Index)] = e.IMDb
 		}
-		// The special's IMDb episode has no numbers: no (IMDb …).
 		want := map[string]string{"S01E01": "7.5: anchor (TheTVDB) (IMDb S1E1)", "S01E02": "6.8: in order (IMDb S1E2)"}
 		if mode == "tvdb" {
 			want["S02E03"], want["S00E01"] = "9.0: in order (IMDb S2E1)", "7.2: anchor (TheTVDB)"

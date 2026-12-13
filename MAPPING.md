@@ -346,10 +346,10 @@ tvdb S0E1 = tt1234567    # a special, by its IMDb episode id
 | `tvdb S2E5 = none`, `tvdb S2E5-6 = none` | TheTVDB lists an episode IMDb doesn't. It gets no IMDb score |
 | `tvdb S2E8 = imdb S2E7`, `tvdb S0E1 = tt1234567` | an episode has the wrong IMDb score, or a special has none |
 
-Episode numbers are TheTVDB's, in `/anidb` too, except on an `imdb` line. The [match report](GUIDE.md#-match-reports)
-shows both for each episode: its place on TheTVDB, and the IMDb episode it was matched with, as in
-`7.5: in order (IMDb S1E7)`.
+An episode number after `tvdb` is TheTVDB's, in `/anidb` too, and after `imdb` IMDb's. The
+[match report](GUIDE.md#-match-reports) shows both for each episode: its place on TheTVDB, and the IMDb episode it was
+matched with, as in `7.5: in order (IMDb S1E7)`.
 
 > [!IMPORTANT]
-> After an edit, restart Kizuna, then run **Refresh Metadata** on the show in Plex. A line Kizuna can't read is
-> skipped, and the log says which and why: `IMDb corrections: line skipped`.
+> After an edit, restart Kizuna (or wait a day), then run **Refresh Metadata** on the show in Plex. A line Kizuna
+> can't read is skipped, and the log says which and why: `IMDb corrections: line skipped`.

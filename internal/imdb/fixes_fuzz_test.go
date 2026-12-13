@@ -11,7 +11,7 @@ func FuzzParseFixes(f *testing.F) {
 	f.Add([]byte("[tt1]\ntvdb S1E0-9223372036854775807 = none\n"))
 	f.Add([]byte("[tt1\n]\n[tt]\ntvdb = none\n= extra\n"))
 	f.Fuzz(func(t *testing.T, data []byte) {
-		fixes, _ := ParseFixes(data)
+		fixes, _ := parseFixes(data)
 		for id, fx := range fixes {
 			if !isTconst(id) {
 				t.Errorf("section %q is no IMDb id", id)

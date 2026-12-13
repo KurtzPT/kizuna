@@ -105,11 +105,12 @@ type matcher struct {
 // numbers ordered by (season, number), the others after. Anchors first,
 // then order between them, then the open stretches. fix, the user's
 // corrections (nil for none), adds the anchors that win over all others and
-// takes episodes out of either order. It does no I/O and allocates a handful
-// of slices per call.
+// takes episodes out of either order; an anchor from a special still reaches
+// an extra (IMDb's recap is TheTVDB's special). It does no I/O and allocates
+// a handful of slices per call.
 func Match(slots []Slot, series []Episode, anchors []Anchor, fix *Fix) []Result {
-	if fix != nil && len(fix.Pairs) > 0 {
-		anchors = withFixPairs(anchors, fix.Pairs, series)
+	if fix != nil {
+		anchors = withFix(anchors, fix, slots, series)
 	}
 	res := make([]Result, len(slots))
 	// One int32 buffer for everything the matcher indexes: the sequences,
@@ -124,11 +125,11 @@ func Match(slots []Slot, series []Episode, anchors []Anchor, fix *Fix) []Result 
 	// rpos and ipos count the anchors' uses of each slot and episode first.
 	pairs := resolve(slots, series, anchors, rpos, ipos)
 	// Candidates: regular slots, and numbered episodes, but for those fix
-	// leaves out. An anchor on a slot it leaves out goes.
+	// leaves out.
 	for si, s := range slots {
 		rpos[si] = outside
 		switch {
-		case fix != nil && slices.Contains(fix.None, s):
+		case fix.none(s):
 			res[si].How = NoFile
 		case s.Season >= 1:
 			rpos[si] = pending
@@ -136,14 +137,9 @@ func Match(slots []Slot, series []Episode, anchors []Anchor, fix *Fix) []Result 
 			res[si].How = NoSpecialID
 		}
 	}
-	for k, p := range pairs {
-		if p.slot >= 0 && res[p.slot].How == NoFile {
-			pairs[k].slot = -1
-		}
-	}
 	for ei, e := range series {
 		ipos[ei] = outside
-		if e.numbered() && (fix == nil || !slices.Contains(fix.Extra, Slot{e.Season, e.Number})) {
+		if e.numbered() && !fix.extra(e) {
 			ipos[ei] = pending
 		}
 	}
@@ -185,7 +181,7 @@ func Match(slots []Slot, series []Episode, anchors []Anchor, fix *Fix) []Result 
 	}
 	pairs = pairs[:n]
 	slices.SortFunc(pairs, func(a, b pair) int { return int(a.r - b.r) })
-	if fix != nil && len(fix.Pairs) > 0 {
+	if fix != nil {
 		pairs = dropCrossingFile(pairs)
 	}
 	kept := inEveryLongestRun(pairs, buf[:n], buf[len(anchors):len(anchors)+n], buf[2*len(anchors):2*len(anchors)+n])
@@ -210,35 +206,54 @@ func anchorHow(from AnchorSource) How {
 	return HowAnchorTVDB
 }
 
-// withFixPairs returns fix's pairs as anchors, followed by those of anchors
-// that name neither a slot nor an IMDb episode of theirs: the user's word
-// wins. A pair by season and number names the IMDb episode numbered so; one
-// IMDb doesn't have is left out.
-func withFixPairs(anchors []Anchor, fix []FixPair, series []Episode) []Anchor {
-	out := make([]Anchor, 0, len(fix)+len(anchors))
-	for _, p := range fix {
-		id := p.ID
-		if id == "" {
-			if ei := slices.IndexFunc(series, func(e Episode) bool { return e.Season == p.At.Season && e.Number == p.At.Number }); ei >= 0 {
-				id = series[ei].ID
+// withFix returns the anchors Match uses with fix: the file's pairs first,
+// then the anchors that share neither a slot nor an IMDb episode with one of
+// them. An anchor fix leaves out goes before resolve counts its uses, so it
+// can't take a good one down with it as a duplicate. A pair that names no
+// slot or no IMDb episode here goes too, rather than displace the anchors on
+// its slot and leave nothing.
+func withFix(anchors []Anchor, fix *Fix, slots []Slot, series []Episode) []Anchor {
+	out := make([]Anchor, 0, len(fix.Pairs)+len(anchors))
+	for _, p := range fix.Pairs {
+		ei := slices.IndexFunc(series, func(e Episode) bool {
+			if p.ID != "" {
+				return e.ID == p.ID
 			}
-		}
-		if id != "" {
-			out = append(out, Anchor{p.Slot, id, AnchorFile})
+			return e.Season == p.At.Season && e.Number == p.At.Number
+		})
+		if ei >= 0 && slices.Contains(slots, p.Slot) && fix.usable(p.Slot, series[ei]) {
+			out = append(out, Anchor{p.Slot, series[ei].ID, AnchorFile})
 		}
 	}
-	user := len(out)
+	file := len(out)
 	for _, a := range anchors {
-		if !slices.ContainsFunc(out[:user], func(u Anchor) bool { return u.Slot == a.Slot || u.ID == a.ID }) {
+		if slices.ContainsFunc(out[:file], func(u Anchor) bool { return u.Slot == a.Slot || u.ID == a.ID }) {
+			continue
+		}
+		if ei := slices.IndexFunc(series, func(e Episode) bool { return e.ID == a.ID }); ei < 0 || fix.usable(a.Slot, series[ei]) {
 			out = append(out, a)
 		}
 	}
 	return out
 }
 
-// dropCrossingFile drops the pairs (sorted by r) that are out of order with
-// one of FixesFile's: those then stay in every longest run, unless they
-// contradict each other.
+// usable: fix leaves an anchor from slot to e in: slot is no "none", and e
+// is no "extra", unless slot is a special.
+func (f *Fix) usable(slot Slot, e Episode) bool {
+	return !f.none(slot) && (slot.Season < 1 || !f.extra(e))
+}
+
+// none: f leaves TheTVDB's episode s out. Nil-safe.
+func (f *Fix) none(s Slot) bool { return f != nil && slices.Contains(f.None, s) }
+
+// extra: f leaves IMDb's episode e out. Nil-safe.
+func (f *Fix) extra(e Episode) bool {
+	return f != nil && slices.Contains(f.Extra, Slot{e.Season, e.Number})
+}
+
+// dropCrossingFile drops each pair not from FixesFile that crosses one of
+// the file's (pairs sorted by r), so the file's pairs stay in every longest
+// run unless they cross each other.
 func dropCrossingFile(pairs []pair) []pair {
 	var file []pair
 	for _, p := range pairs {

@@ -24,7 +24,7 @@ tvdb S2E6 = imdb S2E5       # a later line wins over S2E6 = none
 tvdb S1E1 = none
 [tt0000002]                 # no lines: left out
 `
-	got, problems := ParseFixes([]byte(file))
+	got, problems := parseFixes([]byte(file))
 	if len(problems) > 0 {
 		t.Fatalf("problems: %q", problems)
 	}
@@ -58,8 +58,13 @@ tvdb S1E1 = none
 tvdb S1E1 = none
 [tt2
 tvdb S1E1 = none
+[tt1]
+imdb S1E9223372036854775807 = extra
+tvdb S1E9223372036854775800-9223372036854775807 = none
+tvdb S100000E1 = none
+tvdb S1E+5 = none
 `
-	got, problems := ParseFixes([]byte(file))
+	got, problems := parseFixes([]byte(file))
 	want := []string{
 		"line 1: no [tt…] section above it",
 		`line 3: no "=": a line looks like "imdb S1E6 = extra" or "tvdb S2E8 = imdb S2E7"`,
@@ -73,11 +78,14 @@ tvdb S1E1 = none
 		`line 11: "s1e1-5000" is no episode: write S1E6, or S1E6-9 for a range`,
 		"line 13: a section is an IMDb series id in brackets, like [tt0953916]: its lines are skipped",
 		"line 15: a section is an IMDb series id in brackets, like [tt0953916]: its lines are skipped",
+		`line 18: "s1e9223372036854775807" is no episode: write S1E6, or S1E6-9 for a range`,
+		`line 19: "s1e9223372036854775800-9223372036854775807" is no episode: write S1E6, or S1E6-9 for a range`,
+		`line 20: "s100000e1" is no episode: write S1E6, or S1E6-9 for a range`,
+		`line 21: "s1e+5" is no episode: write S1E6, or S1E6-9 for a range`,
 	}
 	if strings.Join(problems, "\n") != strings.Join(want, "\n") {
 		t.Errorf("problems\n  %s\nwant\n  %s", strings.Join(problems, "\n  "), strings.Join(want, "\n  "))
 	}
-	// The good line of [tt1] applies.
 	if !reflect.DeepEqual(got, Fixes{"tt1": {None: []Slot{{1, 1}}}}) {
 		t.Errorf("got %+v", got)
 	}
@@ -88,26 +96,26 @@ tvdb S1E1 = none
 func TestLoadFixes(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, FixesFile)
-	if f := LoadFixes(dir); f != nil {
-		t.Errorf("no file: %v, want none", f)
+	if f, err := LoadFixes(dir); f != nil || err != nil {
+		t.Errorf("no file: %v, %v; want none", f, err)
 	}
 	data, err := os.ReadFile(path)
 	if err != nil || string(data) != string(fixesTemplate) {
 		t.Fatalf("template not written: %v", err)
 	}
-	if f, problems := ParseFixes(data); len(f) > 0 || len(problems) > 0 {
+	if f, problems := parseFixes(data); len(f) > 0 || len(problems) > 0 {
 		t.Errorf("the template parses to %v, %q: want nothing", f, problems)
 	}
-	if f := LoadFixes(dir); len(f) > 0 {
-		t.Errorf("template: %v, want none", f)
+	if f, err := LoadFixes(dir); len(f) > 0 || err != nil {
+		t.Errorf("template: %v, %v; want none", f, err)
 	}
 
 	const mine = "[tt1]\ntvdb S1E1 = none\n"
 	if err := os.WriteFile(path, []byte(mine), 0o666); err != nil { //lint:allow writes: a test's own file
 		t.Fatal(err)
 	}
-	if f := LoadFixes(dir); !reflect.DeepEqual(f, Fixes{"tt1": {None: []Slot{{1, 1}}}}) {
-		t.Errorf("got %v", f)
+	if f, err := LoadFixes(dir); err != nil || !reflect.DeepEqual(f, Fixes{"tt1": {None: []Slot{{1, 1}}}}) {
+		t.Errorf("got %v, %v", f, err)
 	}
 	if data, _ := os.ReadFile(path); string(data) != mine {
 		t.Errorf("the user's file was overwritten: %q", data)
@@ -127,7 +135,7 @@ func TestTemplateExamplesParse(t *testing.T) {
 	if len(lines) < 7 {
 		t.Fatalf("only %d example lines found: %q", len(lines), lines)
 	}
-	if _, problems := ParseFixes([]byte("[tt1]\n" + strings.Join(lines, "\n"))); len(problems) > 0 {
+	if _, problems := parseFixes([]byte("[tt1]\n" + strings.Join(lines, "\n"))); len(problems) > 0 {
 		t.Errorf("examples that don't parse: %q", problems)
 	}
 }
@@ -152,7 +160,7 @@ func TestStoreFix(t *testing.T) {
 // TestMappingDocExample checks MAPPING.md's imdb-custom.conf example (its
 // "IMDb episode scores" section) against the parser. Keep both in sync.
 func TestMappingDocExample(t *testing.T) {
-	got, problems := ParseFixes([]byte(`[tt0953916]              # the IMDb series: the tt… in the address of its imdb.com page
+	got, problems := parseFixes([]byte(`[tt0953916]              # the IMDb series: the tt… in the address of its imdb.com page
 imdb S1E6 = extra        # a recap only IMDb has
 tvdb S2E5 = none         # an episode IMDb doesn't have
 tvdb S2E8 = imdb S2E7    # the same episode, numbered differently
@@ -161,5 +169,24 @@ tvdb S0E1 = tt1234567    # a special, by its IMDb episode id
 	f := got["tt0953916"]
 	if len(problems) > 0 || f == nil || len(f.Extra) != 1 || len(f.None) != 1 || len(f.Pairs) != 2 {
 		t.Errorf("got %+v, problems %q", f, problems)
+	}
+}
+
+// A byte order mark before the first section header is no part of it.
+func TestParseFixesBOM(t *testing.T) {
+	got, problems := parseFixes([]byte("\xef\xbb\xbf[tt1]\ntvdb S1E1 = none\n"))
+	if len(problems) > 0 || !reflect.DeepEqual(got, Fixes{"tt1": {None: []Slot{{1, 1}}}}) {
+		t.Errorf("got %v, problems %q", got, problems)
+	}
+}
+
+// A file that can't be read is an error: the caller keeps what it had.
+func TestLoadFixesUnreadable(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, FixesFile), 0o777); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := LoadFixes(dir); err == nil || f != nil {
+		t.Errorf("a folder in its place: %v, %v; want an error", f, err)
 	}
 }

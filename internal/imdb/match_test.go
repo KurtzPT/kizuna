@@ -288,6 +288,21 @@ func TestMatchFix(t *testing.T) {
 		{"a pair to an episode IMDb doesn't have is left out", "1x1-2", "1x1-2", "",
 			Fix{Pairs: []FixPair{{Slot: Slot{1, 1}, At: Slot{9, 9}}}},
 			[]string{"1x1 " + order, "1x2 " + order}},
+		{"a pair to an id IMDb doesn't have leaves TheTVDB's anchor", "1x1-3", "1x1-4", "1x2=1x3",
+			Fix{Pairs: []FixPair{{Slot: Slot{1, 2}, ID: "tt9999999"}}},
+			[]string{"- " + seas, "1x3 " + tv, "1x4 " + order}},
+		{"a pair from an episode not in the match leaves the anchors", "1x1-2", "1x1-3", "1x2=1x3",
+			Fix{Pairs: []FixPair{{Slot: Slot{1, 9}, At: Slot{1, 3}}}},
+			[]string{"- " + seas, "1x3 " + tv}},
+		{"a regular episode's pair to an extra is left out", "1x1-2", "1x1-3", "1x1=1x1",
+			Fix{Extra: []Slot{{1, 2}}, Pairs: []FixPair{{Slot: Slot{1, 1}, At: Slot{1, 2}}}},
+			[]string{"1x1 " + tv, "1x3 " + order}},
+		{"a special's pair to an extra scores it", "0x1 1x1-2", "1x1-3", "",
+			Fix{Extra: []Slot{{1, 2}}, Pairs: []FixPair{{Slot: Slot{0, 1}, At: Slot{1, 2}}}},
+			[]string{"1x2 " + file, "1x1 " + order, "1x3 " + order}},
+		{"none goes before duplicates are counted", "1x1-3", "1x1-3", "1x2=1x2 1x3=1x2P", Fix{None: []Slot{{1, 2}}},
+			// TheTVDB's anchor on 1x2 goes with none; Plex's, on the same IMDb episode, stays
+			[]string{"1x1 " + order, "- " + set, "1x2 anchor (Plex)"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := Match(slotsOf(t, tc.slots), seriesOf(t, tc.series, ""), anchorsOf(t, tc.ancho), &tc.fix)
@@ -311,7 +326,7 @@ func TestMatchAt(t *testing.T) {
 	}
 }
 
-// A fix changes no allocation when it has no pairs.
+// A fix costs one allocation: its anchors.
 func TestMatchFixAllocations(t *testing.T) {
 	slots := slotsOf(t, "1x1-25")
 	series := seriesOf(t, "1x1-26", "")
@@ -319,7 +334,7 @@ func TestMatchFixAllocations(t *testing.T) {
 	fix := &Fix{Extra: []Slot{{1, 13}}, None: []Slot{{1, 20}}}
 	without := testing.AllocsPerRun(100, func() { Match(slots, series, anchors, nil) })
 	with := testing.AllocsPerRun(100, func() { Match(slots, series, anchors, fix) })
-	if with != without {
+	if with > without+1 {
 		t.Errorf("%v allocations with extra and none, %v without", with, without)
 	}
 }
