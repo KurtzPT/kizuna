@@ -105,7 +105,7 @@ func TestTVDBV4DocumentedAnswers(t *testing.T) {
 	}, "v4key", "", "")
 	ctx := context.Background()
 
-	eps, err := tv.Episodes(ctx, 79796)
+	eps, _, err := tv.Episodes(ctx, 79796)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func TestTVDBV4DocumentedAnswers(t *testing.T) {
 		}
 	}
 
-	crew, pending := tv.EpisodeRecords(ctx, []int{3001, 3002, 3003}, time.Time{})
+	crew, pending := tv.EpisodeRecords(ctx, []int{3001, 3002, 3003}, Airing)
 	if pending {
 		t.Error("pending: everything answered within the budget")
 	}
@@ -194,18 +194,18 @@ func TestTVDBSeasonOverview(t *testing.T) {
 		v4 + "/seasons/501/translations/eng": `400 {"status": "failure", "message": "language not found"}`,
 	}, "v4key", "", "")
 	ctx := context.Background()
-	if got, err := tv.SeasonOverview(ctx, 267440, 2); err != nil || got != "The Scouts face the Beast Titan." {
+	if got, err := tv.SeasonOverview(ctx, 267440, 2, Airing); err != nil || got != "The Scouts face the Beast Titan." {
 		t.Errorf("season 2: %q %v", got, err)
 	}
 	for _, s := range []int{1, 3, 0, -1} { // 1: no English; 3: not listed; 0, -1: no season of its own
-		if got, err := tv.SeasonOverview(ctx, 267440, s); err != nil || got != "" {
+		if got, err := tv.SeasonOverview(ctx, 267440, s, Airing); err != nil || got != "" {
 			t.Errorf("season %d: %q %v, want none", s, got, err)
 		}
 	}
-	if got, err := tv.SeasonOverview(ctx, 99, 2); got != "" || !fetch.IsNotFound(err) {
+	if got, err := tv.SeasonOverview(ctx, 99, 2, Airing); got != "" || !fetch.IsNotFound(err) {
 		t.Errorf("unknown series: %q %v, want its 404", got, err)
 	}
-	if _, _, err := tv.DetailsAndSeasons(ctx, 267440); err != nil {
+	if _, _, err := tv.DetailsAndSeasons(ctx, 267440, Airing); err != nil {
 		t.Fatal(err)
 	}
 	if c := n.count(v4 + "/series/267440/extended"); c != 1 {
@@ -235,7 +235,7 @@ func TestTVDBSeasonWithoutEnglishOnce(t *testing.T) {
 	ctx := context.Background()
 	const u = v4 + "/seasons/501/translations/eng"
 	for range 2 { // two builds of the same entry
-		if got, err := tv.SeasonOverview(ctx, 267440, 1); got != "" || err != nil {
+		if got, err := tv.SeasonOverview(ctx, 267440, 1, Airing); got != "" || err != nil {
 			t.Fatalf("season 1: %q %v, want none", got, err)
 		}
 	}
@@ -246,12 +246,12 @@ func TestTVDBSeasonWithoutEnglishOnce(t *testing.T) {
 		t.Errorf("logged above debug:\n%s", s)
 	}
 	// The answer is kept on disk: a restart doesn't ask again either.
-	if got, err := NewTVDB(f, "v4key", "", "").SeasonOverview(ctx, 267440, 1); got != "" || err != nil || n.count(u) != 1 {
+	if got, err := NewTVDB(f, "v4key", "", "").SeasonOverview(ctx, 267440, 1, Airing); got != "" || err != nil || n.count(u) != 1 {
 		t.Errorf("after a restart: %q %v, asked %d times in all, want none and 1", got, err, n.count(u))
 	}
 
 	backdate(t, filepath.Join(dir, "tvdb", "267440", "season-501-eng.json.notfound"), seasonTTL) // its time is up
-	_, _ = tv.SeasonOverview(ctx, 267440, 1)
+	_, _ = tv.SeasonOverview(ctx, 267440, 1, Airing)
 	if c := n.count(u); c != 2 {
 		t.Errorf("after seasonTTL: asked %d times in all, want 2", c)
 	}
@@ -280,7 +280,7 @@ func TestTVDBSeriesRecordOnce(t *testing.T) {
 	}})
 	tv := NewTVDB(f, "v4key", "", "")
 	ctx := context.Background()
-	if _, err := tv.SeasonOverview(ctx, 267440, 2); err != nil {
+	if _, err := tv.SeasonOverview(ctx, 267440, 2, Airing); err != nil {
 		t.Fatal(err)
 	}
 	file := filepath.Join(dir, "tvdb", "267440", "extended.json")
@@ -294,24 +294,24 @@ func TestTVDBSeriesRecordOnce(t *testing.T) {
 	if err := os.Chtimes(file, at, at); err != nil { // other bytes, same time: the decoded record stands
 		t.Fatal(err)
 	}
-	if d, _, err := tv.DetailsAndSeasons(ctx, 267440); err != nil || d.Date != "2013-04-07" {
+	if d, _, err := tv.DetailsAndSeasons(ctx, 267440, Airing); err != nil || d.Date != "2013-04-07" {
 		t.Errorf("Details after SeasonOverview: %q %v, want the record already decoded", d.Date, err)
 	}
 	now := time.Now()
 	if err := os.Chtimes(file, now, now); err != nil { // written since
 		t.Fatal(err)
 	}
-	if d, _, err := tv.DetailsAndSeasons(ctx, 267440); err != nil || d.Date != "2099-01-01" {
+	if d, _, err := tv.DetailsAndSeasons(ctx, 267440, Airing); err != nil || d.Date != "2099-01-01" {
 		t.Errorf("Details after the file changed: %q %v, want it read again", d.Date, err)
 	}
 
 	// A memo whose records are past their time as soon as they are kept
 	// (seriesMemoFor's own count is fetch.Memo's test).
 	tv.series = fetch.NewMemo[int, *tvdbSeries](0, 0)
-	if _, _, err := tv.DetailsAndSeasons(ctx, 267440); err != nil || tv.series.Len() != 1 {
+	if _, _, err := tv.DetailsAndSeasons(ctx, 267440, Airing); err != nil || tv.series.Len() != 1 {
 		t.Fatalf("%v, %d records kept, want 1", err, tv.series.Len())
 	}
-	if _, _, err := tv.DetailsAndSeasons(ctx, 1); err != nil {
+	if _, _, err := tv.DetailsAndSeasons(ctx, 1, Airing); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, ok := tv.series.Get(267440); ok || tv.series.Len() != 1 {
@@ -357,7 +357,7 @@ func TestTVDBArtLanguage(t *testing.T) {
 			` + langArtwork(12, 8, 99, "/banners/v4/sb-deu.jpg", "deu") + `]}, "status": "success"}`,
 	}, "v4key", "", "")
 	ctx := context.Background()
-	a, err := tv.Art(ctx, 267440)
+	a, err := tv.Art(ctx, 267440, Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -370,7 +370,7 @@ func TestTVDBArtLanguage(t *testing.T) {
 	if got, want := strings.Join(a.Logos, " "), img+"logo-eng.png"; got != want {
 		t.Errorf("logos %s, want %s", got, want)
 	}
-	s, err := tv.SeasonArt(ctx, 267440, 2, 502)
+	s, err := tv.SeasonArt(ctx, 267440, 2, 502, Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -404,11 +404,11 @@ func TestTVDBSeasonArt(t *testing.T) {
 		  "status": "success"}`,
 	}, "v4key", "", "")
 	ctx := context.Background()
-	d, ids, err := tv.DetailsAndSeasons(ctx, 267440)
+	d, ids, err := tv.DetailsAndSeasons(ctx, 267440, Airing)
 	if err != nil || d.Date != "2013-04-07" || len(ids) != 3 || ids[0] != 500 || ids[1] != 501 || ids[2] != 502 { // aired order only
 		t.Fatalf("details %+v season ids %v %v", d, ids, err)
 	}
-	a, err := tv.SeasonArt(ctx, 267440, 2, ids[2])
+	a, err := tv.SeasonArt(ctx, 267440, 2, ids[2], Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -416,18 +416,18 @@ func TestTVDBSeasonArt(t *testing.T) {
 		strings.Join(a.Backgrounds, " ") != img+"backgrounds/d.jpg" || len(a.Logos) != 0 {
 		t.Errorf("season 2 art %+v", a)
 	}
-	if _, err := tv.SeasonArt(ctx, 267440, 2, ids[2]); err != nil {
+	if _, err := tv.SeasonArt(ctx, 267440, 2, ids[2], Airing); err != nil {
 		t.Fatal(err)
 	}
 	if c := n.count(v4 + "/seasons/502/extended"); c != 1 {
 		t.Errorf("season record asked %d times, want 1 (cached)", c)
 	}
 	for _, s := range []int{3, -1} {
-		if a, err := tv.SeasonArt(ctx, 267440, s, ids[s]); err != nil || len(a.Posters)+len(a.Backgrounds) != 0 {
+		if a, err := tv.SeasonArt(ctx, 267440, s, ids[s], Airing); err != nil || len(a.Posters)+len(a.Backgrounds) != 0 {
 			t.Errorf("season %d: %+v %v, want none", s, a, err)
 		}
 	}
-	if a, err := tv.SeasonArt(ctx, 267440, 1, ids[1]); len(a.Posters) != 0 || !fetch.IsNotFound(err) { // listed, record gone
+	if a, err := tv.SeasonArt(ctx, 267440, 1, ids[1], Airing); len(a.Posters) != 0 || !fetch.IsNotFound(err) { // listed, record gone
 		t.Errorf("season 1: %+v %v, want its 404", a, err)
 	}
 	if c := n.count(v4 + "/series/267440/extended"); c != 1 {
@@ -457,7 +457,7 @@ func TestTVDBSeriesWithoutEnglish(t *testing.T) {
 	ctx := context.Background()
 	const u = v4 + "/series/400100/translations/eng"
 	for range 2 { // two builds of the same show
-		if name, overview, err := tv.Overview(ctx, 400100); name != "" || overview != "" || err != nil {
+		if name, overview, err := tv.Overview(ctx, 400100, Airing); name != "" || overview != "" || err != nil {
 			t.Fatalf("no English: %q %q %v, want none", name, overview, err)
 		}
 	}
@@ -465,7 +465,7 @@ func TestTVDBSeriesWithoutEnglish(t *testing.T) {
 		t.Errorf("asked %d times, want 1", c)
 	}
 	for range 2 { // only the 400 is remembered: an unknown series is asked each time
-		if _, _, err := tv.Overview(ctx, 99); !fetch.IsNotFound(err) {
+		if _, _, err := tv.Overview(ctx, 99, Airing); !fetch.IsNotFound(err) {
 			t.Errorf("unknown series: %v, want its 404", err)
 		}
 	}
@@ -477,7 +477,7 @@ func TestTVDBSeriesWithoutEnglish(t *testing.T) {
 	}
 
 	backdate(t, filepath.Join(dir, "tvdb", "400100", "eng.json.notfound"), seasonTTL) // its time is up
-	_, _, _ = tv.Overview(ctx, 400100)
+	_, _, _ = tv.Overview(ctx, 400100, Airing)
 	if c := n.count(u); c != 2 {
 		t.Errorf("after seasonTTL: asked %d times in all, want 2", c)
 	}
@@ -524,7 +524,7 @@ func TestTVDBV4CrewProducersAndPhotos(t *testing.T) {
 		v4 + "/series/267440/extended": series,
 	}, "v4key", "", "")
 	ctx := context.Background()
-	crew, _ := tv.EpisodeRecords(ctx, []int{3001}, time.Time{})
+	crew, _ := tv.EpisodeRecords(ctx, []int{3001}, Airing)
 	c := crew[3001].Crew
 	if got := strings.Join(c.Producers, ","); got != "Prod First,Exec One,Prod Two,Prod Three,Prod Four" {
 		t.Errorf("producers %q", got)
@@ -537,7 +537,7 @@ func TestTVDBV4CrewProducersAndPhotos(t *testing.T) {
 	if !slices.Equal(c.Photos, want) {
 		t.Errorf("photos %+v\nwant   %+v", c.Photos, want)
 	}
-	d, _, err := tv.DetailsAndSeasons(ctx, 267440)
+	d, _, err := tv.DetailsAndSeasons(ctx, 267440, Airing)
 	if err != nil {
 		t.Fatal(err)
 	}

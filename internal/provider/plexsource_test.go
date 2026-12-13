@@ -149,7 +149,7 @@ func TestPlexLaterEntry(t *testing.T) {
 	p.cfg.PosterSources = []string{"plex"}
 	entry := mapping.Entry{AID: 200, TVDB: mapping.Placement{ID: 500, Season: 2, Mapped: true}}
 	ctx := context.Background()
-	ss := p.newSources(ctx, 200, entry, 500, 0, false, firstEntry{})
+	ss := p.newSources(ctx, 200, entry, 500, 0, false, firstEntry{}, sources.Airing)
 	ss.setAniDB(ctx, nil, entry)
 	s := &Show{Episodes: map[int][]Ep{1: nil}}
 	ss.anidbTargets(entry, plexSeasons(s))
@@ -191,7 +191,7 @@ func TestPlexWhatIsAsked(t *testing.T) {
 			p := newTestProvider(t, net)
 			withPlex(t, p, net)
 			p.cfg.TitleSources = []string{"plex"}
-			ss := p.newSources(ctx, 100, c.entry, c.tvdb, c.entry.TMDBMovie, c.movie, firstEntry{tvdb: true, tmdb: true})
+			ss := p.newSources(ctx, 100, c.entry, c.tvdb, c.entry.TMDBMovie, c.movie, firstEntry{tvdb: true, tmdb: true}, sources.Airing)
 			ss.setAniDB(ctx, c.a, c.entry)
 			s := &Show{Episodes: map[int][]Ep{1: nil}}
 			ss.anidbTargets(c.entry, plexSeasons(s))

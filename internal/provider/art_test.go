@@ -83,7 +83,7 @@ func artOf(t *testing.T, entry mapping.Entry, series, movie bool, set func(*conf
 		set(&p.cfg)
 	}
 	a := &sources.AniDBAnime{Picture: "https://cdn.anidb.net/images/main/anidb-poster"}
-	ss := p.newSources(context.Background(), 100, entry, entry.TVDB.ID, entry.TMDB.ID, movie, firstEntry{series, series || movie})
+	ss := p.newSources(context.Background(), 100, entry, entry.TVDB.ID, entry.TMDB.ID, movie, firstEntry{series, series || movie}, sources.Airing)
 	ss.setAniDB(context.Background(), a, entry)
 	s := &Show{Episodes: map[int][]Ep{1: nil, 0: nil}}
 	ss.anidbTargets(entry, plexSeasons(s))
@@ -279,7 +279,7 @@ func TestArtWarmSkipsSourcesThatCantFetch(t *testing.T) {
 		p.cfg.TitleSources, p.cfg.SummarySources = nil, nil // only the art is asked for
 		p.cfg.PosterSources = []string{"tvdb", "tmdb", "anidb"}
 		p.cfg.BackgroundSources, p.cfg.LogoSources = []string{"tvdb", "tmdb"}, []string{"tvdb", "tmdb"}
-		ss := p.newSources(context.Background(), 100, c.entry, c.entry.TVDB.ID, c.entry.TMDB.ID, false, firstEntry{})
+		ss := p.newSources(context.Background(), 100, c.entry, c.entry.TVDB.ID, c.entry.TMDB.ID, false, firstEntry{}, sources.Airing)
 		ss.setAniDB(context.Background(), nil, c.entry)
 		s := &Show{Episodes: map[int][]Ep{1: nil, 0: nil}}
 		ss.anidbTargets(c.entry, plexSeasons(s))
@@ -450,7 +450,7 @@ func TestLegacySeasonArt(t *testing.T) {
 	p.tvdb = sources.NewTVDB(f, "", "", "legacy")
 	p.cfg.SeasonArtFallback = false
 	entry := mapping.Entry{TVDB: onTVDB(3)}
-	ss := p.newSources(context.Background(), 100, entry, 500, 0, false, firstEntry{})
+	ss := p.newSources(context.Background(), 100, entry, 500, 0, false, firstEntry{}, sources.Airing)
 	ss.setAniDB(context.Background(), nil, entry)
 	s := &Show{Episodes: map[int][]Ep{1: nil}}
 	ss.anidbTargets(entry, plexSeasons(s))

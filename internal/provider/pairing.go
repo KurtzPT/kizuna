@@ -142,7 +142,7 @@ func (l pairedList[S]) give(ep *Ep, src string, titled bool, sc scoreSource, rec
 // rebuilt soon (lazy.failed). A series the source doesn't have (404) is
 // complete.
 func (p *Provider) tvdbEpisodeIndex(ctx context.Context, id int) (episodeIndex[tvdbSite], error) {
-	eps, err := p.tvdb.Episodes(ctx, id)
+	eps, _, err := p.tvdb.Episodes(ctx, id)
 	return indexList[tvdbSite]("tvdb", id, eps, nil, err)
 }
 
