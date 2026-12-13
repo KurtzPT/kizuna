@@ -161,15 +161,21 @@ jobs:
         run: go tool -modfile=tools/go.mod govulncheck ./...
 
       # TestReportsOffAllocs skips itself under -race (the race detector
-      # allocates on its own), so it runs here without it
+      # allocates on its own), so it runs here without it, verbose: its
+      # counts are in the log on every run, plain and with odd settings, for
+      # setting a budget. -timeout on every go test step stays under the
+      # job's limit, so a test that hangs is named before the job is cancelled.
       - name: allocation budgets (not measurable under -race)
-        run: go test -count=1 -run '^TestReportsOffAllocs$' ./internal/provider
+        run: go test -count=1 -v -timeout 3m -run '^TestReportsOffAllocs$' ./internal/provider
+
+      - name: allocation budgets (every setting set to an odd value)
+        run: bash scripts/hostile-env.sh go test -count=1 -v -timeout 3m -run '^TestReportsOffAllocs$' ./internal/provider
 
       - name: go test (race detector)
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 -timeout 3m ./...
 
       - name: go test (every setting set to an odd value)
-        run: bash scripts/hostile-env.sh go test -count=1 ./...
+        run: bash scripts/hostile-env.sh go test -count=1 -timeout 3m ./...
 
   # go test fuzzes only one target at a time, so each target gets its own
   # job (and runner): every target still fuzzes for 20 s on all the cores
