@@ -64,7 +64,7 @@ func Open(dir, base string, keepDays int) (*File, error) {
 }
 
 func open(dir, base string, keepDays int, now func() time.Time) (*File, error) {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o777); err != nil {
 		return nil, err
 	}
 	l := &File{dir: dir, base: base, keepDays: keepDays, now: now}
@@ -97,7 +97,7 @@ func (l *File) dated(day string) string {
 func (l *File) setDay(t time.Time) { l.day, l.dayNum = t.Format(dateLayout), dayNum(t) }
 
 func (l *File) openCurrent() error {
-	f, err := os.OpenFile(l.current(), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	f, err := os.OpenFile(l.current(), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o666)
 	if err != nil {
 		return err
 	}
@@ -201,7 +201,7 @@ func (l *File) archive(day string) error {
 	if err != nil {
 		return err
 	}
-	dst, err := os.OpenFile(target, os.O_WRONLY|os.O_APPEND, 0o644)
+	dst, err := os.OpenFile(target, os.O_WRONLY|os.O_APPEND, 0o666)
 	if err != nil {
 		src.Close()
 		return err

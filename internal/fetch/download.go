@@ -70,7 +70,7 @@ func (c *Client) DownloadFile(ctx context.Context, url, key string) (changed boo
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, maxErrorBody))
 		return false, &StatusError{Code: resp.StatusCode, URL: Redact(url), Body: body}
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
 		return false, err
 	}
 	tmp := path + ".tmp" // the name prune treats as a file that may be in use
@@ -88,7 +88,7 @@ func (c *Client) DownloadFile(ctx context.Context, url, key string) (changed boo
 // saveGzip writes r to path, synced, and checks that it gunzips to its end
 // (a cut-off or corrupt download fails here, before it can replace a file).
 func saveGzip(path string, r io.Reader) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644) //lint:allow writes: the temp file of DownloadFile, renamed over the old one only once it is whole
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o666) //lint:allow writes: the temp file of DownloadFile, renamed over the old one only once it is whole
 	if err != nil {
 		return err
 	}

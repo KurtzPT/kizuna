@@ -26,4 +26,5 @@ Then add the provider in Plex (Settings, Metadata Agents): http://[unraid-ip]:32
   <Requires>Create the data folder and put your kizuna.env in it before the first start. It must be writable by nobody:users (99:100), as folders made through an Unraid share are.</Requires>
   <Config Name="Port" Target="32600" Default="32600" Mode="tcp" Description="Port Plex uses to reach Kizuna. To use another port, change this value, not the container port." Type="Port" Display="always" Required="true" Mask="false">32600</Config>
   <Config Name="Data folder" Target="/data" Default="/mnt/user/appdata/kizuna" Mode="rw" Description="Settings (kizuna.env), cache, AniDB state, mapping corrections, logs and match reports." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/kizuna</Config>
+  <Config Name="UMASK" Target="UMASK" Default="022" Mode="" Description="Umask for the files and folders Kizuna creates: 022 gives files 644 and folders 755, 002 gives 664 and 775. Takes the place of UMASK in kizuna.env." Type="Variable" Display="advanced" Required="false" Mask="false">022</Config>
 </Container>
