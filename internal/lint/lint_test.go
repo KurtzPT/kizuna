@@ -228,11 +228,12 @@ func (p *pkg) allowed(rule string, n ast.Node) bool {
 
 // rules maps a rule's name (the one `//lint:allow` takes) to its check.
 var rules = map[string]func(*pkg) []string{
-	"complete":  completeWrites,
-	"goroutine": bareGoroutines,
-	"modes":     wrongModes,
-	"sleep":     sleeps,
-	"writes":    rawWrites,
+	"complete":   completeWrites,
+	"goroutine":  bareGoroutines,
+	"handedited": handEdited,
+	"modes":      wrongModes,
+	"sleep":      sleeps,
+	"writes":     rawWrites,
 }
 
 // TestRepo runs every rule over cmd/ and internal/, on each of goosList's
@@ -279,6 +280,9 @@ func TestHelpersExist(t *testing.T) {
 			t.Errorf("%s: no such function in the module", helpers[name])
 		}
 	}
+	if !strings.Contains(noHandEditCheck, "handedit.Check") || !have[modulePath+"/internal/handedit.Check"] {
+		t.Error("handedited's failure must name handedit.Check, and it must be in the module")
+	}
 	for _, name := range []string{"WriteFile", "Rename"} {
 		if !strings.Contains(noAtomicWrite, "fetch."+name) {
 			t.Errorf("the failure doesn't name fetch.%s", name)
@@ -318,6 +322,8 @@ func TestRulesCatchWindowsFiles(t *testing.T) {
 import "os"
 
 type Show struct{ Complete bool }
+
+const settings = "x.conf"
 
 func a(b []byte) { os.WriteFile("s", b, 0o644); go a(nil); (&Show{}).Complete = true }
 `
