@@ -10,6 +10,7 @@ import (
 	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/report"
+	"kizuna/internal/sources"
 )
 
 // episodeLists: an /anidb show's TheTVDB, TheMovieDb and Plex episode
@@ -43,6 +44,10 @@ type episodeLists struct {
 	// miss: what fillEpisodes read that did not come. Its goroutine is the
 	// one writer.
 	miss misses
+	// phase: the lists' requests' (sources.Phase): the cached AniDB entry's
+	// when they start ahead of AniDB's answer (listsEarly), else the build's.
+	// Set before any list starts.
+	phase sources.Phase
 }
 
 func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry, x *imdb.Index) *episodeLists {
@@ -207,22 +212,24 @@ func blank(v string) bool { return strings.TrimSpace(v) == "" }
 // decides: a movie isn't paired. With no answer to come (the anime's 24 h
 // block, a backoff, the daily limit, a ban...: Anime fails at once), the
 // show is built without details, and only a special-only one is paired
-// (finishSpecial).
-func (p *Provider) listsEarly(aid int, entry mapping.Entry) bool {
+// (finishSpecial). cached: the phase of the cached entry, whatever its age
+// (none: Airing), for the lists that start ahead.
+func (p *Provider) listsEarly(aid int, entry mapping.Entry) (ahead bool, cached sources.Phase) {
 	if !p.anidb.Enabled() {
-		return false // the answer is at hand: no details
+		return false, sources.Airing // the answer is at hand: no details
 	}
 	a, fresh := p.anidb.Peek(aid)
+	cached = a.Phase(p.now())
 	if a != nil && fresh {
-		return !a.IsMovie() || entry.SpecialOnly()
+		return !a.IsMovie() || entry.SpecialOnly(), cached
 	}
 	if !p.anidb.Askable(aid) {
 		if a != nil { // Anime gives this copy
-			return !a.IsMovie() || entry.SpecialOnly()
+			return !a.IsMovie() || entry.SpecialOnly(), cached
 		}
-		return entry.SpecialOnly()
+		return entry.SpecialOnly(), cached
 	}
-	return entry.SpecialOnly() || entry.TMDB.ID > 0 || entry.TMDBMovie == 0
+	return entry.SpecialOnly() || entry.TMDB.ID > 0 || entry.TMDBMovie == 0, cached
 }
 
 // fillEpisodes pairs an /anidb show's episodes with its TVDB (and TMDB, and

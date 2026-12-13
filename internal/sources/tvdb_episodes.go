@@ -27,6 +27,13 @@ func (t *TVDB) Episodes(ctx context.Context, id int) ([]Episode, Phase, error) {
 	return eps, episodesPhase(eps, time.Now()), nil
 }
 
+// CachedPhase is the phase of id's list by its cached pages (cachedPhase),
+// with no request: for what a /tvdb build starts before the list is in.
+func (t *TVDB) CachedPhase(id int) Phase {
+	keys := make([]string, 0, 2)
+	return t.cachedPhase(t.isLegacy(), id, &keys)
+}
+
 // cachedPhase is the phase of id's list by its cached pages, read whatever
 // their age and with no request: v4's through the pages memo, so the request
 // that follows doesn't parse them again; v3's from disk. A page missing or
