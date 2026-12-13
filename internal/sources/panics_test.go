@@ -103,10 +103,10 @@ func TestTMDBSeasonPanicRaisedOnCaller(t *testing.T) {
 	}})
 	tm := NewTMDB(f, "key")
 	f.ThrottleAll(0)
-	p := raised(t, func() { _, _, _ = tm.EpisodesAndPosters(panicsOn("tv-77-s2-"), 77) })
+	p := raised(t, func() { _, _, _ = tm.EpisodesAndPosters(panicsOn("tv-77-s2-"), 77, Airing) })
 	checkRaised(t, p, "EpisodesAndPosters")
 	// The panic was taken: the next call has none.
-	if eps, _, err := tm.EpisodesAndPosters(context.Background(), 77); err != nil || len(eps) != 3 {
+	if eps, _, err := tm.EpisodesAndPosters(context.Background(), 77, Airing); err != nil || len(eps) != 3 {
 		t.Errorf("next call: %d episodes, %v; want 3 and no error", len(eps), err)
 	}
 }

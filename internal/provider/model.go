@@ -498,8 +498,8 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, misses, er
 	x := p.imdbIndex() // once: the show's IMDb score and its episodes' come from one index
 	series, _ := p.imdbTitles(entry)
 	b.imdbEps = x.Episodes(series)
-	b.startTMDB(ctx, p, tmdbShow) // while TheTVDB's episode list downloads
-	defer b.started.Wait()        // a failed build too: nothing it started outlives it
+	b.startTMDB(ctx, p, tmdbShow, p.tvdb.CachedPhase(tvdbID)) // while TheTVDB's episode list downloads
+	defer b.started.Wait()                                    // a failed build too: nothing it started outlives it
 
 	var wg group
 	defer wg.Wait() // a failed build too: AniDB's answer is cached for the next
