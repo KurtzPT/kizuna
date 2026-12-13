@@ -58,8 +58,7 @@ func (t *TMDB) request(path, query, key string, ttl time.Duration) fetch.Request
 	return fetch.Request{URL: fmt.Sprintf("%s%s?api_key=%s%s", tmdbAPI, path, t.key, query), Key: key, TTL: ttl}
 }
 
-// Each record's life: short while the show airs, finishedLife (plus a stagger
-// by its key) once it is finished (Phase.Life).
+// The records' lives while the show airs (Phase.Life).
 const (
 	tvShortLife      = 2 * 24 * time.Hour // a show's season list and a season's file
 	detailsShortLife = 7 * 24 * time.Hour // Details and Art
@@ -140,8 +139,9 @@ type tmdbSeason struct {
 // same endpoint (with credits and ratings appended), but the two stay
 // apart, unlike a movie's: the season list must stay as fresh as the
 // season files it leads to (tvShortLife), while the details answer is big
-// (aggregate_credits lists the cast and crew of every season) and kept longer (detailsShortLife). One file
-// would mean that big answer every 2 days, also for the episode lists
+// (aggregate_credits lists the cast and crew of every season) and kept
+// longer (detailsShortLife). One file would mean that big answer every 2
+// days while the show airs, also for the episode lists
 // (EpisodesAndPosters), which need only the seasons. Its Seasons are
 // shared (TMDB.shows): read them, don't change them.
 func (t *TMDB) tv(ctx context.Context, id int, ph Phase) (tmdbShow, error) {
