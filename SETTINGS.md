@@ -261,11 +261,13 @@ Kizuna keeps what the sources answer, so a change on a site reaches Plex a while
 
 | Source | A change there shows in Plex after at most |
 |---|---|
-| AniDB | 6 days, or 30 to 40 days once the show ended at least 60 days ago ([AniDB fair use](GUIDE.md#-anidb-fair-use)) |
-| TheTVDB | 7 days (2 for its episode lists), or 30 to 40 days once the show ended at least 60 days ago |
-| TheMovieDb · Plex · Anime News Network | 7 days |
+| AniDB | 6 days ([AniDB fair use](GUIDE.md#-anidb-fair-use)) |
+| TheTVDB · TheMovieDb · Plex · Anime News Network | 7 days (2 for episode lists) |
 | MyAnimeList | 30 days |
 | AniDB's title list · the mapping lists | 1 day |
+
+For a show that ended at least 60 days ago, what every source says about it is kept 30 to 40 days instead, each answer
+on a day of its own, so a library isn't downloaded again all at once.
 
 The cache has no size limit of its own. When free space drops below `CACHE_MIN_FREE`, Kizuna deletes the oldest
 cached answers until `CACHE_FREE_TARGET` is free, AniDB's last: they are the slowest to get back. If that isn't
