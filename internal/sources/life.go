@@ -11,13 +11,6 @@ const (
 	Finished
 )
 
-func (p Phase) String() string {
-	if p == Finished {
-		return "finished"
-	}
-	return "airing"
-}
-
 // endedFor: a show that ended this long ago is finished, and its data
 // rarely changes.
 const endedFor = 60 * 24 * time.Hour
