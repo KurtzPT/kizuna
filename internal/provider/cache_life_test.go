@@ -152,3 +152,67 @@ func backdateTree(t *testing.T, dir string, age time.Duration) {
 		t.Fatal(err)
 	}
 }
+
+// Plex's answers about a show (its record, pictures, season list and
+// episode pages) live by the phase of the build that asks, in both modes.
+// /anidb's episode list starts before AniDB's answer, with the cached AniDB
+// entry's phase; /tvdb's starts once TheTVDB's list is in, with its phase.
+// Cached 10 days ago, they cost a finished show nothing and an airing one a
+// download; 41 days old, both are asked again.
+func TestPlexAnswersTakeTheBuildsPhase(t *testing.T) {
+	defaultLists(t)
+	const day = 24 * time.Hour
+	recent := time.Now().Add(-3 * day).Format("2006-01-02")
+	pages := []string{"/library/metadata/p500", "/library/metadata/p500/images", "/library/metadata/p500/children",
+		"/library/metadata/p500s0/children", "/library/metadata/p500s1/children", "/library/metadata/p500s2/children"}
+	for _, c := range []struct {
+		name  string
+		root  string
+		aired string // TheTVDB's episodes' date
+		end   string // the AniDB entry's end date; "": the fixture's (2009), "none": none
+		age   time.Duration
+		asked bool
+	}{
+		{"/tvdb, finished, 10 days", "tvdb-500", "1999-10-20", "", 10 * day, false},
+		{"/tvdb, airing, 10 days", "tvdb-500", recent, "", 10 * day, true},
+		{"/tvdb, finished, 41 days", "tvdb-500", "1999-10-20", "", 41 * day, true},
+		{"/anidb, finished, 10 days", "anidb-100", "1999-10-20", "", 10 * day, false},
+		{"/anidb, airing, 10 days", "anidb-100", "1999-10-20", "none", 10 * day, true},
+		{"/anidb, finished, 41 days", "anidb-100", "1999-10-20", "", 41 * day, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p, n, dir := lifeProvider(t, c.aired, c.end)
+			n.answer = plexService(n.answer)
+			plexDir := t.TempDir()
+			f := fetch.New(plexDir)
+			f.SetTransport(n)
+			p.plex = sources.NewPlex(f, "token")
+			f.ThrottleAll(0)
+			p.cfg.ArtAllSources = true
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			for _, u := range pages {
+				if n.count(plexHost+u) != 1 {
+					t.Fatalf("first build: %s asked %d times, want 1 (the test needs it asked)", u, n.count(plexHost+u))
+				}
+			}
+			backdateTree(t, dir, c.age)
+			backdateTree(t, plexDir, c.age)
+			if _, err := p.buildShow(context.Background(), c.root); err != nil {
+				t.Fatal(err)
+			}
+			p.tvdb.WaitIdle()
+			want := 1
+			if c.asked {
+				want = 2
+			}
+			for _, u := range pages {
+				if got := n.count(plexHost + u); got != want {
+					t.Errorf("%s asked %d times in two builds, want %d", u, got, want)
+				}
+			}
+		})
+	}
+}

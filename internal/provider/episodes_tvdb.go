@@ -153,7 +153,7 @@ func (b *tvdbBuild) start(ctx context.Context, p *Provider, ph sources.Phase) {
 	if p.plexEpisodesListed(b.tvdbID, false) { // the closure only when used: it allocates
 		b.plex.at = func(ep *Ep) (tvdbSpot, bool) { return ep.listed, true } // each at its own TheTVDB spot
 		b.plex.x.from(missPlexEpisodes, b.tvdbID, true, func() (episodeIndex[tvdbSite], error) {
-			return p.plexEpisodeIndex(ctx, b.tvdbID)
+			return p.plexEpisodeIndex(ctx, b.tvdbID, ph)
 		})
 		if b.plex.crew = p.plexCrewRead(b.tvdbID); b.plex.crew {
 			b.plex.x.start(&b.started)
