@@ -49,12 +49,17 @@ func Check(t *testing.T, sample []byte, parse func([]byte) any) {
 		}
 	}
 	base := entries(reflect.ValueOf(want))
-	for _, at := range digits.FindAllIndex(sample, -1) {
-		for _, n := range []string{"99999", strconv.Itoa(math.MaxInt), "9999999999999999999999999"} {
+	// 99999 first, for every number: a parser with no range cap fails here,
+	// naming the number, before the largest int would hang it.
+	for _, n := range []string{"99999", strconv.Itoa(math.MaxInt), "9999999999999999999999999"} {
+		for _, at := range digits.FindAllIndex(sample, -1) {
 			data := slices.Concat(sample[:at[0]], []byte(n), sample[at[1]:])
 			if got := entries(reflect.ValueOf(parse(data))); got > base+MaxGrowth {
 				t.Errorf("with %q made %s: %d entries, sample's %d: a range counted out?", sample[at[0]:at[1]], n, got, base)
 			}
+		}
+		if t.Failed() {
+			return
 		}
 	}
 	for _, data := range [][]byte{nil, []byte("\xef\xbb\xbf")} {
