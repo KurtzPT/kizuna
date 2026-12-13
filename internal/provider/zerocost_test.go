@@ -49,9 +49,8 @@ func TestReportsOffAllocs(t *testing.T) {
 	}
 	show := func() { serve("GET", "/tvdb/library/metadata/tvdb-500", "") }
 	anidbShow := func() { serve("GET", "/anidb/library/metadata/anidb-100", "") }
-	// A later /anidb entry whose IMDb anchors are past its first episode: its
-	// build walks the five records before it, in two calls (edgeAnchors), the
-	// most a side asks.
+	// A later /anidb entry whose first episode has no IMDb anchor: its build
+	// walks walkRecords records in two calls, the most edgeAnchors asks a side.
 	walker, walkNet := walkCase{records: map[int]int{202: 11}}.provider(t)
 	walkAnswer := walkNet.answer
 	walkNet.answer = func(path string, q map[string][]string) (int, string) {
