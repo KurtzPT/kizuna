@@ -251,6 +251,7 @@ func TestPlexSource(t *testing.T) {
 			t.Errorf("%s default %q, want %q", l.name, got, l.want)
 		}
 	}
+	unset(t, "TMDB_API_KEY") // a key in the machine's environment would make tmdb usable
 	t.Setenv("LOGO_SOURCES", "plex,tmdb")
 	c = Load()
 	if !slices.Equal(c.LogoSources, []string{"plex", "tmdb"}) || c.Usable("plex") || len(c.UsableOf(c.LogoSources)) != 0 {
