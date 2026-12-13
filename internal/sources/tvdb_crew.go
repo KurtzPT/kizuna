@@ -34,7 +34,7 @@ func crewKey(id int) string { return fmt.Sprintf("episodes/%d.json", id) }
 // 1,000 records again every week. One still airing has a recent episode, so
 // all its records keep the short life. Unknown: airing.
 func crewLife(lastAired, now time.Time) time.Duration {
-	if lastAired.IsZero() || now.Sub(lastAired) < endedFor {
+	if PhaseAt(lastAired, now) == Airing {
 		return crewTTL
 	}
 	return crewDoneTTL

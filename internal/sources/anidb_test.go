@@ -262,7 +262,7 @@ func TestAniDBStaleEntryParsedOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(200 * 24 * time.Hour) // the entry ended in 2000: 180 days fresh
+	write(200 * 24 * time.Hour) // the entry ended in 2000: past the finished life
 	first, fresh := c.Peek(69)
 	if first == nil || fresh {
 		t.Fatalf("peek: %v fresh=%v, want the stale entry", first, fresh)
@@ -286,7 +286,7 @@ func TestAniDBFailedCallReportsStale(t *testing.T) {
 	if err := fetch.WriteFile(path, []byte(anidbSample)); err != nil {
 		t.Fatal(err)
 	}
-	old := time.Now().Add(-200 * 24 * time.Hour) // the entry ended in 2000: 180 days fresh
+	old := time.Now().Add(-200 * 24 * time.Hour) // the entry ended in 2000: past the finished life
 	if err := os.Chtimes(path, old, old); err != nil {
 		t.Fatal(err)
 	}
@@ -1008,12 +1008,13 @@ func TestAniDBRedirectNotFollowed(t *testing.T) {
 	}
 }
 
-// An entry that ended over 60 days ago is cached for 180 days, else for 6.
+// An entry that ended over 60 days ago gets Finished.Life, else 6 days.
 // A partial end date ("1989", "1989-03") counts from the last day it can
 // mean; an empty or unreadable one is "not ended".
 func TestAniDBTTL(t *testing.T) {
 	now := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
-	const short, long = 6 * 24 * time.Hour, 180 * 24 * time.Hour
+	const key = "anidb/anime/1.xml"
+	short, long := 6*24*time.Hour, Finished.Life(0, key)
 	for _, c := range []struct {
 		end  string
 		want time.Duration
@@ -1035,7 +1036,7 @@ func TestAniDBTTL(t *testing.T) {
 		{"19890301", short},
 		{"1989-3", short},
 	} {
-		if got := anidbTTL(c.end, now); got != c.want {
+		if got := anidbTTL(key, c.end, now); got != c.want {
 			t.Errorf("anidbTTL(%q) = %v, want %v", c.end, got, c.want)
 		}
 	}
