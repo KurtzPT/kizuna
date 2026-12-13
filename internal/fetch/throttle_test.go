@@ -168,8 +168,8 @@ func TestThrottleFrom(t *testing.T) {
 }
 
 // ThrottleAll changes every throttled host's gap, and a host throttled for
-// the first time after it takes the same gap, so a test can call it before
-// or after the sources set theirs. A known host can still be given a gap.
+// the first time after it takes the same gap. A known host can still be given
+// a gap.
 func TestThrottleAll(t *testing.T) {
 	c := New(t.TempDir())
 	c.Throttle("a.example", time.Hour)
@@ -187,7 +187,6 @@ func TestThrottleAll(t *testing.T) {
 	}
 }
 
-// gapNow reads l's gap under its lock.
 func (l *hostLimit) gapNow() time.Duration {
 	l.mu.Lock()
 	defer l.mu.Unlock()

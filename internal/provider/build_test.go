@@ -1122,7 +1122,7 @@ func anidbIn(t *testing.T, dir string, net *fakeNet, client string, state anidbS
 	f := fetch.New(dir)
 	f.SetTransport(net)
 	a := sources.NewAniDB(f, dir, client, "1")
-	f.ThrottleAll(0) // after NewAniDB, which sets its host's gap: no fair-use waits in tests
+	f.ThrottleAll(0) // no fair-use waits in tests
 	return a
 }
 

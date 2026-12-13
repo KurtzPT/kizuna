@@ -35,7 +35,7 @@ func lifeTVDB(dir string, answers map[string]string, key, legacy string) (*TVDB,
 	n := &tvdbNet{answers: answers}
 	f.SetTransport(n)
 	tv := NewTVDB(f, key, "", legacy)
-	f.ThrottleAll(0) // after NewTVDB: it sets its host's gap
+	f.ThrottleAll(0)
 	return tv, n
 }
 

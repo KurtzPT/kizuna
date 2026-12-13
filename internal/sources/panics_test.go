@@ -123,7 +123,6 @@ func TestTVDBCrewWorkerPanicRaisedOnCaller(t *testing.T) {
 		answers[v4+"/episodes/"+strconv.Itoa(id)+"/extended"] = `{"data":{"characters":[{"personName":"Dir","peopleType":"Director"}]}}`
 	}
 	tv, n := newTVDBTest(t, answers, "v4key", "", "")
-	tv.f.ThrottleAll(0)
 	p := raised(t, func() { _, _ = tv.EpisodeRecords(panicsOn("episodes/"), ids, Airing) })
 	checkRaised(t, p, "crewJob")
 	if c := n.count(v4 + "/episodes/" + strconv.Itoa(len(ids)) + "/extended"); c != 1 {
@@ -141,7 +140,6 @@ func TestTVDBCrewWorkerPanicRaisedOnCaller(t *testing.T) {
 // record: it leaves the queue, and the batch goes on with the next one.
 func TestTVDBBackgroundCrewPanicLogged(t *testing.T) {
 	tv, _ := newTVDBTest(t, map[string]string{v4 + "/login": `{"data":{"token":"t"}}`}, "v4key", "", "") // the records: 404
-	tv.f.ThrottleAll(0)
 	logs := panicLogs(t, "tvdb: episode record not available")
 	tv.queueCrew([]int{1, 2}, Airing)
 	tv.WaitIdle()

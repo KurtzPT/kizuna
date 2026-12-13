@@ -74,7 +74,7 @@ func TestReportsOffAllocs(t *testing.T) {
 	}
 	for _, c := range cases {
 		got := testing.AllocsPerRun(5, c.run)
-		t.Logf("%s: %.0f allocations, budget %.0f", c.name, got, c.budget) // -v shows the counts
+		t.Logf("%s: %.0f allocations, budget %.0f", c.name, got, c.budget)
 		if got > c.budget {
 			t.Errorf("%s: %.0f allocations, want at most %.0f", c.name, got, c.budget)
 		}

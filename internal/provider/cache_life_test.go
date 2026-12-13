@@ -123,7 +123,7 @@ func lifeProvider(t *testing.T, aired, end string) (*Provider, *fakeNet, string)
 	f := fetch.New(dir)
 	f.SetTransport(n)
 	p.tvdb = sources.NewTVDB(f, "key", "", "")
-	f.ThrottleAll(0) // after NewTVDB: it sets its host's gap
+	f.ThrottleAll(0)
 	return p, n, dir
 }
 
