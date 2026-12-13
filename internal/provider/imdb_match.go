@@ -191,15 +191,30 @@ func (p *Provider) edgeAnchors(ctx context.Context, eps []sources.Episode, ids [
 	if !slices.ContainsFunc(ids, func(id int) bool { return records[id].IMDb != "" }) {
 		return false
 	}
+	// usable: the matcher can anchor a regular episode to IMDb's episode e
+	// (numbered, no extra in the file).
+	usable := func(e imdb.Episode) bool {
+		return e.Season >= 1 && e.Number >= 1 && (fix == nil || !slices.Contains(fix.Extra, imdb.Slot{Season: e.Season, Number: e.Number}))
+	}
 	// anchored: the episode at sl, with TheTVDB's IMDb id id, is an anchor
-	// for the matcher: the file pairs it, or id is one of the series'
-	// numbered episodes and the file doesn't leave sl out.
+	// for the matcher, as imdb.Match decides: the file's pair on sl when it
+	// names a usable episode (one that doesn't is ignored, and TheTVDB's id
+	// stays), else id, unless the file sets sl to none.
 	anchored := func(sl imdb.Slot, id string) bool {
-		if fix != nil && slices.ContainsFunc(fix.Pairs, func(fp imdb.FixPair) bool { return fp.Slot == sl }) {
-			return true
+		if fix != nil {
+			if slices.Contains(fix.None, sl) {
+				return false
+			}
+			if k := slices.IndexFunc(fix.Pairs, func(fp imdb.FixPair) bool { return fp.Slot == sl }); k >= 0 {
+				fp := fix.Pairs[k]
+				if slices.ContainsFunc(series, func(e imdb.Episode) bool {
+					return (e.ID == fp.ID || fp.ID == "" && e.Season == fp.At.Season && e.Number == fp.At.Number) && usable(e)
+				}) {
+					return true
+				}
+			}
 		}
-		return id != "" && (fix == nil || !slices.Contains(fix.None, sl)) &&
-			slices.ContainsFunc(series, func(e imdb.Episode) bool { return e.ID == id && e.Season >= 1 && e.Number >= 1 })
+		return id != "" && slices.ContainsFunc(series, func(e imdb.Episode) bool { return e.ID == id && usable(e) })
 	}
 	// order: the regular episodes newIMDbMatch matches, in their order.
 	type walkEp struct {
