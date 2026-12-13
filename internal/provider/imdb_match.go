@@ -43,14 +43,7 @@ func slotOf(e sources.Episode) imdb.Slot { return imdb.Slot{Season: e.Season, Nu
 // way, or failed, are recorded in m: the show is built again soon, as for
 // crew.
 func newIMDbMatch(eps []sources.Episode, series []imdb.Episode, fix *imdb.Fix, records *lazy[episodeRecords], plex []sources.Episode, m *misses, today time.Time) imdbMatch {
-	var buf [len(time.DateOnly)]byte
-	day := today.AppendFormat(buf[:0], time.DateOnly)
-	var last imdb.Slot // the last regular episode aired; zero: none
-	for _, e := range eps {
-		if sl := slotOf(e); sl.Season >= 1 && e.Aired != "" && e.Aired <= string(day) && compareSlots(sl, last) > 0 {
-			last = sl
-		}
-	}
+	last := lastAired(eps, today)
 	slots := make([]imdb.Slot, 0, len(eps))
 	for _, e := range eps {
 		if sl := slotOf(e); sl.Season < 1 || compareSlots(sl, last) <= 0 {
@@ -164,65 +157,116 @@ func (ep *Ep) imdbText() string {
 	return v
 }
 
-// walkRecords: how many records past an /anidb entry's episodes edgeAnchors
-// fetches on each side.
-const walkRecords = 5
-
-// edgeAnchors adds to records, for an /anidb entry matched with its series'
-// IMDb episodes, TheTVDB's records of the regular episodes next to the
-// entry's (ids), going away from it on each side until one names an IMDb
-// episode, at most walkRecords a side. Without that anchor, the stretch from
-// the entry's first anchor back to the series' start (or from its last one
-// to the end) must line up as a whole, and one recap anywhere in it costs
-// the entry's edge episodes their scores. A side whose edge episode names
-// one itself takes none. Only aired episodes are walked: IMDb doesn't list
-// the others yet. pending: a record is still on its way, and the build is
-// made again soon, as for crew.
-func (p *Provider) edgeAnchors(ctx context.Context, eps []sources.Episode, ids []int, records map[int]sources.EpisodeRecord, ph sources.Phase, today time.Time) (pending bool) {
+// lastAired is the last regular episode of eps aired by today (an air date
+// "YYYY-MM-DD" not after it); zero for none. The regular episodes after it
+// are left out of IMDb's matching: IMDb doesn't list them yet.
+func lastAired(eps []sources.Episode, today time.Time) imdb.Slot {
 	var buf [len(time.DateOnly)]byte
 	day := string(today.AppendFormat(buf[:0], time.DateOnly))
-	order := make([]sources.Episode, 0, len(eps))
+	var last imdb.Slot
 	for _, e := range eps {
-		if e.Season >= 1 && e.Aired != "" && e.Aired <= day {
-			order = append(order, e)
+		if sl := slotOf(e); sl.Season >= 1 && e.Aired != "" && e.Aired <= day && compareSlots(sl, last) > 0 {
+			last = sl
 		}
 	}
-	slices.SortFunc(order, func(a, b sources.Episode) int { return compareSlots(slotOf(a), slotOf(b)) })
-	first, last := -1, -1
+	return last
+}
+
+const walkRecords = 5
+
+// edgeAnchors adds to records the IMDb ids of TheTVDB's records next to an
+// /anidb entry's episodes (ids), walking out on each side until one is an
+// anchor, at most walkRecords a side. Without that anchor, the stretch from
+// the entry's edge to the series' start or end must line up as a whole, and
+// one recap in it costs the edge episodes their scores.
+//
+// It asks one record a side, then the rest in one more call if needed, both
+// within one crew budget. It walks nothing when no record of the entry names
+// an IMDb episode: TheTVDB then has none for the series, and every build
+// would ask 10 records in vain. A walked record keeps only its IMDb id, so
+// the entry's crew stays the entry's. Plex's anchors aren't read yet here.
+// pending: a record is still on its way.
+func (p *Provider) edgeAnchors(ctx context.Context, eps []sources.Episode, ids []int, records map[int]sources.EpisodeRecord,
+	series []imdb.Episode, fix *imdb.Fix, ph sources.Phase, today time.Time) (pending bool) {
+	if !slices.ContainsFunc(ids, func(id int) bool { return records[id].IMDb != "" }) {
+		return false
+	}
+	// anchored: the episode at sl, with TheTVDB's IMDb id id, is an anchor
+	// for the matcher: the file pairs it, or id is one of the series'
+	// numbered episodes and the file doesn't leave sl out.
+	anchored := func(sl imdb.Slot, id string) bool {
+		if fix != nil && slices.ContainsFunc(fix.Pairs, func(fp imdb.FixPair) bool { return fp.Slot == sl }) {
+			return true
+		}
+		return id != "" && (fix == nil || !slices.Contains(fix.None, sl)) &&
+			slices.ContainsFunc(series, func(e imdb.Episode) bool { return e.ID == id && e.Season >= 1 && e.Number >= 1 })
+	}
+	// order: the regular episodes newIMDbMatch matches, in their order.
+	type walkEp struct {
+		sl imdb.Slot
+		id int
+	}
+	last := lastAired(eps, today)
+	order := make([]walkEp, 0, len(eps))
+	for _, e := range eps {
+		if sl := slotOf(e); sl.Season >= 1 && compareSlots(sl, last) <= 0 {
+			order = append(order, walkEp{sl, e.ID})
+		}
+	}
+	slices.SortFunc(order, func(a, b walkEp) int { return compareSlots(a.sl, b.sl) })
+	mine := slices.Clone(ids)
+	slices.Sort(mine)
+	first, end := -1, -1
 	for i, e := range order {
-		if slices.Contains(ids, e.ID) {
+		if _, ok := slices.BinarySearch(mine, e.id); ok {
 			if first < 0 {
 				first = i
 			}
-			last = i
+			end = i
 		}
 	}
 	if first < 0 {
 		return false
 	}
-	for _, side := range [...]struct{ edge, step int }{{first, -1}, {last, 1}} {
-		if records[order[side.edge].ID].IMDb != "" {
+	// Each side's records to ask, nearest first.
+	var sides [2][]walkEp
+	for k, side := range [...]struct{ edge, step int }{{first, -1}, {end, 1}} {
+		if e := order[side.edge]; anchored(e.sl, records[e.id].IMDb) {
 			continue
 		}
-		for k := 1; k <= walkRecords; k++ {
-			i := side.edge + k*side.step
-			if i < 0 || i >= len(order) {
-				break
-			}
-			id := order[i].ID
-			got, wait := p.tvdb.EpisodeRecords(ctx, []int{id}, ph)
-			r, ok := got[id]
-			if ok {
-				records[id] = r
-			}
-			if wait {
-				pending = true
-				break
-			}
-			if r.IMDb != "" {
-				break
-			}
+		for i := side.edge + side.step; i >= 0 && i < len(order) && len(sides[k]) < walkRecords; i += side.step {
+			sides[k] = append(sides[k], order[i])
 		}
 	}
-	return pending
+	wctx, cancel := sources.CrewContext(ctx)
+	defer cancel()
+	// ask fetches the records of the sides' episodes in [from, to), in one
+	// call; true while one is still on its way.
+	ask := func(from, to int) bool {
+		var want []int
+		for _, side := range sides {
+			for _, e := range side[min(from, len(side)):min(to, len(side))] {
+				want = append(want, e.id)
+			}
+		}
+		if len(want) == 0 {
+			return false
+		}
+		got, wait := p.tvdb.EpisodeRecords(wctx, want, ph)
+		for _, id := range want {
+			if r, ok := got[id]; ok {
+				records[id] = sources.EpisodeRecord{IMDb: r.IMDb}
+			}
+		}
+		return wait
+	}
+	if ask(0, 1) {
+		return true
+	}
+	for k, side := range sides {
+		if len(side) > 0 && anchored(side[0].sl, records[side[0].id].IMDb) {
+			sides[k] = nil // found: this side is done
+		}
+	}
+	return ask(1, walkRecords)
 }

@@ -38,9 +38,9 @@ type episodeLists struct {
 	// values (TheTVDB's isn't fetched).
 	plexEarly bool
 	// records: TheTVDB's crew records of the entry's paired episodes, for
-	// their IMDb ids (the anchors of imdbMatch); set by fillEpisodes when
-	// IMDb's episodes are matched, else without f (tvdbCrew asks for the
-	// crew's gaps alone).
+	// their IMDb ids (the anchors of imdbMatch), and the IMDb ids alone of
+	// those edgeAnchors walked to; set by fillEpisodes when IMDb's episodes
+	// are matched, else without f (tvdbCrew asks for the crew's gaps alone).
 	records lazy[episodeRecords]
 	// miss: what fillEpisodes read that did not come. Its goroutine is the
 	// one writer.
@@ -332,8 +332,8 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 		lists.records.from(missCrewRecords, 1, len(ids) > 0, func() (episodeRecords, error) {
 			// Runs on this goroutine, when crew or the scores read it first: s is ours.
 			records, pending := p.tvdb.EpisodeRecords(ctx, ids, s.phase)
-			if records != nil && !lists.imdbOwn && p.edgeAnchors(ctx, tv.eps, ids, records, s.phase, p.now()) {
-				pending = true
+			if !pending && records != nil && !lists.imdbOwn {
+				pending = p.edgeAnchors(ctx, tv.eps, ids, records, lists.imdb, lists.imdbFix, s.phase, p.now())
 			}
 			return episodeRecords{records, pending}, nil
 		})
@@ -348,8 +348,9 @@ func (p *Provider) fillEpisodes(ctx context.Context, s *Show, entry mapping.Entr
 // IMDb series (lists.imdb) is matched with TheTVDB's whole list, or, when it
 // is the entry's own title, with the entry's paired episodes alone. Each
 // episode takes the result of the TheTVDB episode it is paired with
-// (tvList). The anchors are TheTVDB's records of the entry's episodes
-// (lists.records) and the episodes of Plex's list (plex), when it was read.
+// (tvList). The anchors are TheTVDB's records of the entry's episodes and
+// of those next to it (lists.records) and the episodes of Plex's list
+// (plex), when it was read.
 func anidbIMDbScores(s *Show, lists *episodeLists, tv episodeIndex[tvdbSite], tvList, plex pairedList[tvdbSite], today time.Time) {
 	eps := tv.eps
 	if lists.imdbOwn {

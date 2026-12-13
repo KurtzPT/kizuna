@@ -24,6 +24,12 @@ const (
 // are fetched in the background, for the next build. A var for tests.
 var crewBudget = 8 * time.Second
 
+// CrewContext bounds several EpisodeRecords calls by one crewBudget
+// together: what is left when it ends goes to the background, as for one.
+func CrewContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(ctx, crewBudget)
+}
+
 func crewKey(id int) string { return fmt.Sprintf("episodes/%d.json", id) }
 
 // crewLife is how long the record at key is kept for a show in phase ph: the
@@ -158,6 +164,10 @@ func (t *TVDB) EpisodeRecords(ctx context.Context, ids []int, ph Phase) (records
 		}
 	}
 
+	if len(missing) == 0 { // every record cached or on its way: no workers, no timer
+		t.queueCrew(stale, ph)
+		return records, pending
+	}
 	bctx, cancel := context.WithTimeout(ctx, crewBudget)
 	defer cancel()
 	var (

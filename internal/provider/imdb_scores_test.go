@@ -207,8 +207,8 @@ func TestIMDbWithoutASeriesAsksNothing(t *testing.T) {
 // With imdb listed and tvdb not first among the crew sources, TheTVDB's
 // record of every episode paired with it is asked for, for its IMDb id
 // (the default asks every one already); without imdb, only the gaps. In
-// /anidb, imdb also asks the record after the entry's last episode, which
-// has no IMDb id: an anchor past the entry (edgeAnchors).
+// /anidb, imdb also asks for record 13, after the entry's last episode (12,
+// which has no IMDb id): edgeAnchors looks past the entry for an anchor.
 func TestIMDbAsksEveryRecord(t *testing.T) {
 	want := map[string][]int{"tvdb-500": {11, 12, 13, 14}, "anidb-100": {11, 12}, "anidb-100 imdb": {11, 12, 13}}
 	for _, root := range []string{"tvdb-500", "anidb-100"} {
