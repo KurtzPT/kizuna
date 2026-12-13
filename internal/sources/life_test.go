@@ -23,6 +23,7 @@ func TestPhaseAt(t *testing.T) {
 		{"59 days and 12 h ago", day("2026-09-17"), Airing},
 		{"years ago", day("1999-10-20"), Finished},
 		{"still to come", day("2026-12-24"), Airing},
+		{"exactly 60 days ago", now.Add(-endedFor), Finished},
 		{"no date", time.Time{}, Airing},
 	} {
 		if got := PhaseAt(c.last, now); got != c.want {
@@ -33,8 +34,9 @@ func TestPhaseAt(t *testing.T) {
 
 func TestLife(t *testing.T) {
 	const short = 6 * 24 * time.Hour
-	if got := Airing.Life(short, "anidb/anime/1.xml"); got != short {
-		t.Errorf("Airing.Life = %v, want %v", got, short)
+	var unset Phase
+	if got := unset.Life(short, "anidb/anime/1.xml"); got != short {
+		t.Errorf("an unset Phase's Life = %v, want the short %v", got, short)
 	}
 	seen := map[time.Duration]bool{}
 	for _, key := range []string{"anidb/anime/1.xml", "anidb/anime/2.xml", "tvdb/series/1.json", ""} {

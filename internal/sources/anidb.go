@@ -319,8 +319,9 @@ func (c *AniDB) anime(ctx context.Context, aid int, background bool) (*AniDBAnim
 		return a, nil
 	}
 	if fresh {
-		slog.Debug("anidb: from cache", "aid", aid, "age", age.Round(time.Minute), "ttl", anidbTTL(anidbKey(aid), a.EndDate, time.Now()))
-		fetch.Observe(ctx, anidbKey(aid), fetch.KindCache, start, nil)
+		key := anidbKey(aid)
+		slog.Debug("anidb: from cache", "aid", aid, "age", age.Round(time.Minute), "ttl", anidbTTL(key, a.EndDate, time.Now()))
+		fetch.Observe(ctx, key, fetch.KindCache, start, nil)
 		return a, nil
 	}
 	return c.ask(ctx, aid, background, a, start)
@@ -419,7 +420,6 @@ func newAniDBMemo() *fetch.Memo[int, anidbMemo] {
 
 func anidbKey(aid int) string { return fmt.Sprintf("anidb/anime/%d.xml", aid) }
 
-// anidbTTL: an entry's life, by its end date (Phase).
 func anidbTTL(key, endDate string, now time.Time) time.Duration {
 	end, _ := LastDay(endDate)
 	return PhaseAt(end, now).Life(6*24*time.Hour, key)

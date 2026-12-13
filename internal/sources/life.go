@@ -1,9 +1,12 @@
 package sources
 
-import "time"
+import (
+	"hash/fnv"
+	"time"
+)
 
-// Phase: whether a show still changes. The zero value is Airing, so a
-// request that wasn't given one keeps the short life.
+// Phase: whether a show still changes. Airing is the zero value, so an
+// unset Phase errs towards the short life.
 type Phase uint8
 
 const (
@@ -16,8 +19,8 @@ const (
 const endedFor = 60 * 24 * time.Hour
 
 const (
-	finishedLife = 30 * 24 * time.Hour // a finished show's cached answers, before the stagger
-	lifeStagger  = 10 * 24 * time.Hour // added to it, picked by the cache key
+	finishedLife = 30 * 24 * time.Hour
+	lifeStagger  = 10 * 24 * time.Hour
 )
 
 // PhaseAt: last is the show's end date (AniDB) or its latest dated episode,
@@ -37,12 +40,9 @@ func (p Phase) Life(short time.Duration, key string) time.Duration {
 	if p != Finished {
 		return short
 	}
-	h := uint64(14695981039346656037) // FNV-1a, in a loop: hash/fnv would allocate
-	for i := 0; i < len(key); i++ {
-		h ^= uint64(key[i])
-		h *= 1099511628211
-	}
-	stagger := time.Duration(h%uint64(lifeStagger/time.Second)) * time.Second
+	h := fnv.New64a()
+	h.Write([]byte(key))
+	stagger := time.Duration(h.Sum64()%uint64(lifeStagger/time.Second)) * time.Second
 	return finishedLife + stagger
 }
 

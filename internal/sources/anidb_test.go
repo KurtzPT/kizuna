@@ -262,7 +262,7 @@ func TestAniDBStaleEntryParsedOnce(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	write(200 * 24 * time.Hour) // the entry ended in 2000: 180 days fresh
+	write(200 * 24 * time.Hour) // the entry ended in 2000: past the finished life
 	first, fresh := c.Peek(69)
 	if first == nil || fresh {
 		t.Fatalf("peek: %v fresh=%v, want the stale entry", first, fresh)
@@ -286,7 +286,7 @@ func TestAniDBFailedCallReportsStale(t *testing.T) {
 	if err := fetch.WriteFile(path, []byte(anidbSample)); err != nil {
 		t.Fatal(err)
 	}
-	old := time.Now().Add(-200 * 24 * time.Hour) // the entry ended in 2000: 180 days fresh
+	old := time.Now().Add(-200 * 24 * time.Hour) // the entry ended in 2000: past the finished life
 	if err := os.Chtimes(path, old, old); err != nil {
 		t.Fatal(err)
 	}
@@ -1008,8 +1008,7 @@ func TestAniDBRedirectNotFollowed(t *testing.T) {
 	}
 }
 
-// An entry that ended over 60 days ago is cached for the finished life (30
-// days and its stagger), else for 6.
+// An entry that ended over 60 days ago gets Finished.Life, else 6 days.
 // A partial end date ("1989", "1989-03") counts from the last day it can
 // mean; an empty or unreadable one is "not ended".
 func TestAniDBTTL(t *testing.T) {
