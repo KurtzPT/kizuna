@@ -9,9 +9,7 @@ import (
 	"testing"
 )
 
-// WriteFile asks for the full modes, so UMASK alone decides the result: 002
-// gives a group-writable file and folder. Not parallel, and the umask is put
-// back: it belongs to the whole process.
+// Not parallel: the umask belongs to the whole process.
 func TestWriteFileFollowsUmask(t *testing.T) {
 	old := syscall.Umask(0o002)
 	t.Cleanup(func() { syscall.Umask(old) })

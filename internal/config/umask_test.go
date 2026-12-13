@@ -1,31 +1,36 @@
 package config
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestParseUmask(t *testing.T) {
-	for in, want := range map[string]int{"002": 2, "0022": 0o22, "777": 0o777, "0000": 0, " 027 ": 0o27} {
-		if got, err := ParseUmask(in); err != nil || got != want {
-			t.Errorf("ParseUmask(%q) = %o, %v; want %o", in, got, err, want)
+	for in, want := range map[string]int{"002": 2, "0022": 0o22, "0000": 0, " 027 ": 0o27, "077": 0o77} {
+		if got, err := parseUmask(in); err != nil || got != want {
+			t.Errorf("parseUmask(%q) = %o, %v; want %o", in, got, err, want)
 		}
 	}
-	for _, in := range []string{"8", "08", "1000", "0778", "abc", "", "22", "00022", "-022", "0o22"} {
-		if got, err := ParseUmask(in); err == nil {
-			t.Errorf("ParseUmask(%q) = %o; want an error", in, got)
+	for _, in := range []string{"8", "08", "1000", "0778", "abc", "", "22", "00022", "-022", "0o22", "777", "0777", "775", "664", "400", "100"} {
+		if got, err := parseUmask(in); err == nil {
+			t.Errorf("parseUmask(%q) = %o; want an error", in, got)
 		}
 	}
 }
 
-// Empty or unset is not set: the inherited umask stays. A bad value is an
-// error naming UMASK.
-func TestSetUmaskUnsetAndBad(t *testing.T) {
+func TestUmask(t *testing.T) {
 	for _, v := range []string{"", "  "} {
 		t.Setenv("UMASK", v)
-		if _, set, err := SetUmask(); set || err != nil {
+		if _, set, err := Umask(); set || err != nil {
 			t.Errorf("UMASK=%q: set %v, err %v; want unset", v, set, err)
 		}
 	}
-	t.Setenv("UMASK", "1000")
-	if _, set, err := SetUmask(); set || err == nil {
-		t.Errorf("UMASK=1000: set %v, err %v; want an error", set, err)
+	t.Setenv("UMASK", "0027")
+	if mask, set, err := Umask(); mask != 0o27 || !set || err != nil {
+		t.Errorf("UMASK=0027: %o, %v, %v", mask, set, err)
+	}
+	t.Setenv("UMASK", "777")
+	if _, set, err := Umask(); set || err == nil || !strings.Contains(err.Error(), "UMASK") {
+		t.Errorf("UMASK=777: set %v, err %v; want an error naming UMASK", set, err)
 	}
 }

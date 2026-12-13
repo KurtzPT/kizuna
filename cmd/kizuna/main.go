@@ -51,8 +51,12 @@ func main() {
 	envFile, envErr := config.LoadEnvFile()
 	// TZ (maybe from the file) before the log file opens: its days follow it.
 	tzErr := config.SetTimeZone()
-	// UMASK before anything is written: the log file and its folder take it.
-	umask, umaskSet, umaskErr := config.SetUmask()
+	// UMASK before the log file opens.
+	umask, umaskSet, umaskErr := config.Umask()
+	if umaskSet && umaskErr == nil {
+		umaskErr = config.ApplyUmask(umask)
+		umaskSet = umaskErr == nil
+	}
 
 	level, bad := slog.LevelInfo, ""
 	switch v := strings.ToLower(strings.TrimSpace(config.LogLevel())); v {

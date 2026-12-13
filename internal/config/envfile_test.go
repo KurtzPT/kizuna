@@ -365,7 +365,8 @@ func TestEnvSampleMatchesSettings(t *testing.T) {
 	DataDir()
 	LogLevel()
 	LogRetentionDays()
-	SetUmask()
+	t.Setenv("UMASK", "")
+	Umask()
 	read.Lock()
 	var settings []string
 	for n := range read.names {

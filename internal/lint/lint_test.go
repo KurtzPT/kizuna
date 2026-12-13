@@ -230,6 +230,7 @@ func (p *pkg) allowed(rule string, n ast.Node) bool {
 var rules = map[string]func(*pkg) []string{
 	"complete":  completeWrites,
 	"goroutine": bareGoroutines,
+	"modes":     wrongModes,
 	"sleep":     sleeps,
 	"writes":    rawWrites,
 }
