@@ -90,6 +90,7 @@ type tvdbBuild struct {
 	// TheTVDB's with (tvdbIMDbScores); none without an index, an id or
 	// episodes, and then IMDb gives the episodes nothing.
 	imdbEps []imdb.Episode
+	imdbFix *imdb.Fix // the user's corrections for it (imdb.FixesFile)
 	// partial: TheTVDB's list came back with parts missing.
 	partial bool
 	// plex: Plex's episode list, at each episode's own TheTVDB spot, read
@@ -300,7 +301,7 @@ func tvdbIMDbScores(s *Show, b *tvdbBuild, plex pairedList[tvdbSite], today time
 	if len(b.imdbEps) == 0 {
 		return
 	}
-	m := newIMDbMatch(b.eps, b.imdbEps, &b.crew, plex.x.eps, &b.miss, today)
+	m := newIMDbMatch(b.eps, b.imdbEps, b.imdbFix, &b.crew, plex.x.eps, &b.miss, today)
 	s.eachEpisode(func(ep *Ep) { m.give(ep, ep.listed.season, ep.listed.number) })
 }
 

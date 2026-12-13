@@ -155,7 +155,7 @@ A show's page covers its last 5 refreshes:
 | **What to check** | what looks wrong: episodes without a real title or date, a failed source, an inexact title match |
 | **Match** | what Plex sent, and how Kizuna decided: the tag, the GUID, or the title-search scores |
 | **Sources** | the AniDB entries behind the show, what each source offered per field, and which one Plex got |
-| **Episodes** | every episode, its place on each source, and where its title came from |
+| **Episodes** | every episode, its place on each source, where its title came from, and the IMDb episode its score came from |
 | **Art** | every image sent to Plex, with its source |
 | **Sent to Plex** | the whole answer, each value with its source |
 | **Timeline** | how long each source took, so a slow or failing one stands out |

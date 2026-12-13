@@ -183,6 +183,9 @@ func setup(ctx context.Context, cfg config.Config) (p *provider.Provider, tvdb *
 	load := func() {
 		loadErr(ctx, "AniDB title list", titles.Load(ctx, f))
 		loadErr(ctx, "anime mapping", lists.Load(ctx, f, cfg.DataDir))
+		if fixes, err := imdb.LoadFixes(cfg.DataDir); err == nil {
+			scores.SetFixes(fixes)
+		}
 		refreshIMDb() // after the mapping: its IMDb ids are what the index is built for
 	}
 	keepLoaded = func(firstDone func(titles bool)) {

@@ -24,9 +24,10 @@ type episodeLists struct {
 	tmdb lazy[episodeIndex[tmdbSite]]
 	plex plexEpisodes
 	// imdb: the IMDb series the entry's episodes are matched with
-	// (imdbSeriesOf); none without IMDb's scores. imdbOwn: it is the entry's
-	// own title.
+	// (imdbSeriesOf); none without IMDb's scores. imdbFix: the user's
+	// corrections for it. imdbOwn: it is the entry's own title.
 	imdb    []imdb.Episode
+	imdbFix *imdb.Fix
 	imdbOwn bool
 	// tvdbListed: TheTVDB's list is read for titles or fill values
 	// (tvdbEpisodesListed). Fetched for IMDb's scores alone, it gives
@@ -53,7 +54,7 @@ type episodeLists struct {
 
 func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry, x *imdb.Index) *episodeLists {
 	l := &episodeLists{tvdbListed: p.tvdbEpisodesListed(entry)}
-	l.imdb, l.imdbOwn = p.imdbSeriesOf(x, entry)
+	l.imdb, l.imdbFix, l.imdbOwn = p.imdbSeriesOf(x, entry)
 	tvdbOn := l.tvdbListed || len(l.imdb) > 0 && p.tvdb.Enabled()
 	l.tvdb.from(missTVDBEpisodes, entry.TVDB.ID, tvdbOn && entry.TVDB.ID > 0, func() (episodeIndex[tvdbSite], error) {
 		return p.tvdbEpisodeIndex(ctx, entry.TVDB.ID)
@@ -356,7 +357,7 @@ func anidbIMDbScores(s *Show, lists *episodeLists, tv episodeIndex[tvdbSite], tv
 			}
 		})
 	}
-	m := newIMDbMatch(eps, lists.imdb, &lists.records, plex.x.eps, &lists.miss, today)
+	m := newIMDbMatch(eps, lists.imdb, lists.imdbFix, &lists.records, plex.x.eps, &lists.miss, today)
 	eachAniDBEpisode(s, func(ep *Ep) {
 		if e, ok := tvList.of(ep); ok {
 			m.give(ep, e.Season, e.Number)

@@ -100,8 +100,8 @@ field allows. The first that has a value wins; `none` turns the field off ([more
 
 `imdb` reads IMDb's own data files: about 65 MB the first time and on a day IMDb's files changed. A show gets
 IMDb's score of the show. An episode gets IMDb's score of the same episode, and none where the two lists can't be
-matched safely. On a new install the scores come once the first download ends: a show Plex added before then has no
-IMDb score until you refresh its metadata.
+matched safely: you can [correct that](MAPPING.md#-imdb-episode-scores). On a new install the scores come once
+the first download ends: a show Plex added before then has no IMDb score until you refresh its metadata.
 
 > [!NOTE]
 > With `tvdb` first in `EPISODE_CREW_SOURCES` (the default) nothing more is needed. Otherwise a long show's episodes
