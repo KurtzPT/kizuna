@@ -267,8 +267,8 @@ Kizuna keeps what the sources answer, so a change on a site reaches Plex a while
 | AniDB's title list · the mapping lists | 1 day |
 
 For a show that ended at least 60 days ago, a change on any of these sites but the lists in the last row shows in Plex
-after at most 40 days. A new TheTVDB season is the exception: when Plex finds a file in a season Kizuna's copy of the
-series lacks, Kizuna downloads the series again at that scan (at most once a day per series).
+after at most 40 days. A new TheTVDB season is the exception: it shows when Plex's scan first finds a file in it, if
+TheTVDB lists it by then.
 
 The cache has no size limit of its own. When free space drops below `CACHE_MIN_FREE`, Kizuna deletes the oldest
 cached answers until `CACHE_FREE_TARGET` is free, AniDB's last: they are the slowest to get back. If that isn't

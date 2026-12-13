@@ -130,8 +130,12 @@ func (p *Provider) Match(ctx context.Context, mode Mode, r MatchRequest) (items 
 	switch r.Type {
 	case 3:
 		n := deref(r.Index, 1)
-		if !hasSeason(s, n) {
-			s = p.renewSeason(ctx, root, s, n)
+		if !s.hasSeason(n) {
+			var err error
+			if s, err = p.refetchSeries(ctx, root, s, n); err != nil {
+				slog.Debug("match: show not available", "root", root, "err", err)
+				return nil, err
+			}
 		}
 		it = p.seasonItem(mode, s, n, withChildren)
 	case 4:
@@ -165,29 +169,21 @@ func (p *Provider) Match(ctx context.Context, mode Mode, r MatchRequest) (items 
 	return []Item{*it}, nil
 }
 
-// renewSeason is for a season match whose show lacks the season. A finished
-// TheTVDB series can get a new season (a sequel) that its cached data lacks
-// for weeks, so the series is downloaded again, at most once a day per
-// series (TVDB.Renew), and the show built again. It gives the new show, or
-// old when the root isn't a TheTVDB series, a download was made lately, or
-// the build fails: the old model keeps answering.
-func (p *Provider) renewSeason(ctx context.Context, root string, old *Show, season int) *Show {
+// refetchSeries is for a season match whose show lacks the season: a finished
+// series' cached data can lack a sequel season for weeks, and Plex asks for
+// that season only at the scan that finds its first file. When the series may
+// be downloaded again, the show is built again; either way the answer is the
+// show now, so a request that lost the race joins the other's rebuild.
+func (p *Provider) refetchSeries(ctx context.Context, root string, old *Show, season int) (*Show, error) {
 	site, id, ok := parseRoot(root)
-	if !ok || site != "tvdb" || !p.tvdb.Enabled() || !p.tvdb.Renew(id) {
-		return old
+	if !ok || site != "tvdb" || !p.tvdb.Enabled() {
+		return old, nil
 	}
-	slog.Info("match: season not in the cached series, downloading it again", "root", root, "season", season)
-	p.mu.Lock()
-	if c, ok := p.shows[root]; ok && c.show == old {
-		delete(p.shows, root)
+	if p.tvdb.Refetch(id) {
+		slog.Info("match: season not in the cached series, downloading it again", "root", root, "season", season)
+		p.forget(root, old)
 	}
-	p.mu.Unlock()
-	s, err := p.show(ctx, root)
-	if err != nil {
-		slog.Warn("match: the series could not be downloaded again", "root", root, "err", err)
-		return old
-	}
-	return s
+	return p.show(ctx, root)
 }
 
 // idTags returns the different id tags in texts (tagRe submatches), in

@@ -55,10 +55,9 @@ type TVDB struct {
 	// other.
 	pages *fetch.Memo[string, *tvdbEpisodePage]
 
-	// renewed: when Renew last said yes for a series, by id. Kept in memory
-	// only: a restart allows one more.
-	renewMu sync.Mutex
-	renewed map[int]time.Time
+	// refetched: when Refetch last said yes for a series, by id (memory only).
+	refetchMu sync.Mutex
+	refetched map[int]time.Time
 }
 
 const seriesMemoFor = time.Minute
@@ -129,7 +128,7 @@ func NewTVDB(f *fetch.Client, key, pin, legacyKey string) *TVDB {
 		slog.Info("TVDB_API_KEY and TVDB_LEGACY_API_KEY are both set: using the v4 key; the legacy key takes over (with a warning) if TheTVDB rejects it")
 	}
 	return &TVDB{f: f, key: key, pin: pin, legacyKey: legacyKey, legacy: key == "" && legacyKey != "",
-		crewQueued: map[int]bool{}, crewFailed: map[int]time.Time{}, renewed: map[int]time.Time{},
+		crewQueued: map[int]bool{}, crewFailed: map[int]time.Time{}, refetched: map[int]time.Time{},
 		series: fetch.NewMemo[int, *tvdbSeries](seriesMemoFor, 0), pages: fetch.NewMemo[string, *tvdbEpisodePage](sharedFor, 0)}
 }
 
@@ -187,56 +186,6 @@ func (t *TVDB) v4Fresh(key string, ttl time.Duration) bool {
 // same life).
 func (t *TVDB) lifeOf(ctx context.Context, key string, short time.Duration, ph Phase) (life time.Duration, legacy bool) {
 	life = ph.Life(short, key)
-	return life, t.useLegacy(ctx, key, life)
-}
-
-// renewEvery: how often Renew lets a series be downloaded again. renewSlack:
-// a cache file's time is its modification time, which some file systems keep
-// in whole or 2-second steps, so a copy downloaded just after a note must not
-// look older than it.
-const (
-	renewEvery = 24 * time.Hour
-	renewSlack = 2 * time.Second
-)
-
-// Renew says whether series id may be downloaded again now (Plex asked for a
-// season its cached data lacks), and notes the time if so: at most once a day
-// per series. Until its next download, renewedLife caps the life of the
-// series record and the episode list, so the next read of each downloads it.
-func (t *TVDB) Renew(id int) bool {
-	t.renewMu.Lock()
-	defer t.renewMu.Unlock()
-	now := time.Now()
-	for k, at := range t.renewed {
-		if now.Sub(at) >= renewEvery { // every file downloaded since is younger than it: caps nothing
-			delete(t.renewed, k)
-		}
-	}
-	if _, ok := t.renewed[id]; ok {
-		return false
-	}
-	t.renewed[id] = now
-	return true
-}
-
-// renewedLife is life, or less when series id was renewed: a file written
-// before the note is expired, one downloaded after it is fresh. An expired
-// copy still answers a failed download.
-func (t *TVDB) renewedLife(id int, life time.Duration) time.Duration {
-	t.renewMu.Lock()
-	at, ok := t.renewed[id]
-	t.renewMu.Unlock()
-	if !ok {
-		return life
-	}
-	return min(life, time.Since(at)+renewSlack)
-}
-
-// seriesLife is the life of series id's extended record (lifeOf's, capped by
-// Renew), and which API the call uses.
-func (t *TVDB) seriesLife(ctx context.Context, id int, ph Phase) (life time.Duration, legacy bool) {
-	key := seriesKey(id)
-	life = t.renewedLife(id, ph.Life(seriesTTL, key))
 	return life, t.useLegacy(ctx, key, life)
 }
 
@@ -607,7 +556,7 @@ func (t *TVDB) SeasonOverview(ctx context.Context, id, season int, ph Phase) (st
 		return "", nil
 	}
 	skey := seriesKey(id)
-	slife, legacy := t.seriesLife(ctx, id, ph)
+	slife, legacy := t.seriesLife(ctx, id, skey, ph)
 	if legacy {
 		return "", nil
 	}
@@ -678,7 +627,7 @@ func noLanguage(err error) bool {
 // number.
 func (t *TVDB) DetailsAndSeasons(ctx context.Context, id int, ph Phase) (Details, map[int]int, error) {
 	key := seriesKey(id)
-	life, legacy := t.seriesLife(ctx, id, ph)
+	life, legacy := t.seriesLife(ctx, id, key, ph)
 	if legacy {
 		d, err := t.details3(ctx, id, ph)
 		return d, nil, err
