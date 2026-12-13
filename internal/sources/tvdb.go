@@ -510,10 +510,9 @@ func (t *TVDB) dropToken(token string) {
 // downloaded. A page read in the first pass is not parsed again.
 func (t *TVDB) Episodes(ctx context.Context, id int) ([]Episode, error) {
 	keys := make([]string, 0, 2) // the pages' cache keys, built once for both passes
-	key0 := t.pageKey(&keys, id, 0)
-	// No login when page 0 is cached at all: this pass downloads only what
-	// isn't.
-	// Finished: v3's series record, the longest it may be kept.
+	key0 := pageKey(&keys, id, 0)
+	// Any age: no login while page 0 is cached, and only missing pages are
+	// downloaded. Finished: v3's series record is kept its longest too.
 	eps, err := t.episodeList(ctx, t.useLegacy(ctx, key0, cachedAnyAge), id, cachedAnyAge, Finished, &keys)
 	if err != nil {
 		return eps, err
@@ -528,7 +527,7 @@ func (t *TVDB) Episodes(ctx context.Context, id int) ([]Episode, error) {
 const cachedAnyAge = time.Duration(1<<63 - 1)
 
 // pageKey is episodesKey(id, page), built once per call of Episodes (keys).
-func (t *TVDB) pageKey(keys *[]string, id, page int) string {
+func pageKey(keys *[]string, id, page int) string {
 	if page < len(*keys) {
 		return (*keys)[page]
 	}
@@ -560,7 +559,7 @@ func (t *TVDB) episodeList(ctx context.Context, legacy bool, id int, ttl time.Du
 	var out []Episode
 	err := episodePages(id, 0, func(page int) (bool, error) {
 		path := fmt.Sprintf("/series/%d/episodes/official/eng?page=%d", id, page)
-		r, err := tvdbShared(ctx, t, t.pages, false, path, t.pageKey(keys, id, page), ttl)
+		r, err := tvdbShared(ctx, t, t.pages, false, path, pageKey(keys, id, page), ttl)
 		if err != nil {
 			return false, err
 		}
