@@ -6,8 +6,6 @@ import (
 	"kizuna/internal/handedit"
 )
 
-// anime-list-custom.xml as users edit it: a byte order mark, CRLF, huge
-// numbers, a file cut short.
 func TestCustomFileHandEdited(t *testing.T) {
 	sample := `<anime-list>
   <anime anidbid="1234" tvdbid="56789" defaulttvdbseason="2" episodeoffset="3" tmdbtv="77" tmdbseason="1" tmdboffset="2" imdbid="tt1">
@@ -15,6 +13,13 @@ func TestCustomFileHandEdited(t *testing.T) {
     <mapping-list>
       <mapping anidbseason="1" tvdbseason="0">;9-1;18-2+3;</mapping>
       <mapping anidbseason="1" tvdbseason="1" start="10" end="17" offset="-1"/>
+    </mapping-list>
+  </anime>
+  <anime anidbid="5678" tvdbid="56789" defaulttvdbseason="a" episodeoffset="61">
+    <mapping-list>
+      <mapping anidbseason="0" tvdbseason="0" start="101" offset="10"/>
+      <mapping anidbseason="1" tvdbseason="a" offset="3"/>
+      <mapping anidbseason="0" tmdbseason="0" start="101" end="104" offset="10"/>
     </mapping-list>
   </anime>
   <anime anidbid="12a" tvdbid="5"/>

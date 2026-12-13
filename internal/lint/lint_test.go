@@ -280,6 +280,9 @@ func TestHelpersExist(t *testing.T) {
 			t.Errorf("%s: no such function in the module", helpers[name])
 		}
 	}
+	if !strings.Contains(noHandEditCheck, "handedit.Check") || !have[modulePath+"/internal/handedit.Check"] {
+		t.Error("handedited's failure must name handedit.Check, and it must be in the module")
+	}
 	for _, name := range []string{"WriteFile", "Rename"} {
 		if !strings.Contains(noAtomicWrite, "fetch."+name) {
 			t.Errorf("the failure doesn't name fetch.%s", name)

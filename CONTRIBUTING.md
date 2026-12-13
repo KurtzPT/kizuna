@@ -75,6 +75,7 @@ docker build -t kizuna .
 | 🧪 | **Tests stay offline**: fixtures and `httptest`, never a real API | CI and contributors have no keys |
 | 🧯 | **Every goroutine recovers its own panic**, through the helpers the `internal/lint` failure names | a panic on any goroutine ends Kizuna for every show |
 | 💾 | **Files are written through `fetch.WriteFile` / `fetch.Rename`**, as the `internal/lint` failure names | a crash or a reader mid-write leaves half a file |
+| ✍️ | **A file users edit is named `<name>.env`, `<name>.conf` or `<name>-custom.<ext>`, and its parser runs through `handedit.Check`** in a test, as the `internal/lint` failure names | editors add a byte order mark or CRLF, and one huge number once hung the daily load |
 | 🎛️ | **Tests set every setting they read** (`t.Setenv`), or clear them all in `TestMain`: a machine's settings must not change a result | the suite passes on every machine, and CI runs it again with every setting at an odd value |
 | 📖 | **Docs and code change together.** Update the doc that describes what you change ([where](#%EF%B8%8F-code-map)) | the docs are the only manual |
 | 🔢 | **Leave the Go version alone.** Upgrades to `go.mod` and the `Dockerfile` are automated | keeps your pull request to one change |
@@ -147,7 +148,7 @@ internal/provider               modes, matching, show model, Plex JSON, HTTP rou
 internal/plex                   opening and ending titles, set through Plex's API (PLEX_URL)
 internal/report                 match reports (MATCH_REPORTS): an HTML page per show
 internal/lint                   the repository's own rules, run by go test
-internal/handedit               tests for parsers of files users edit (the lint rule handedited asks for one)
+internal/handedit               the test every parser of a file users edit runs (Ground rules)
 scripts/report-page_test.js     the report page's tests, on fixture pages in scripts/testdata/report
 scripts/kizuna-migrate.sh       .plexmatch hints for existing libraries (not in the image)
 scripts/kizuna-migrate_test.sh  its behaviour tests: sources it, runs it on a fixture library
