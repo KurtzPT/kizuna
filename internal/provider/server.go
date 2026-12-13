@@ -443,6 +443,11 @@ func readMatch(r *http.Request) (MatchRequest, error) {
 	req := MatchRequest{Title: fields["title"], ParentTitle: fields["parentTitle"], GrandparentTitle: fields["grandparentTitle"],
 		GUID: fields["guid"], Filename: fields["filename"], Index: num("index"), ParentIndex: num("parentIndex")}
 	req.Type = deref(num("type"), 2)
+	if req.GUID == "" && req.Type == 3 {
+		// Plex asks for a season the show's Children lacked by the show's
+		// GUID alone, with no file name: without it, only the title is left.
+		req.GUID = fields["parentGuid"]
+	}
 	req.Year = deref(num("year"), 0)
 	flag := func(k string) int {
 		if fields[k] == "1" || fields[k] == "true" {
