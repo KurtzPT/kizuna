@@ -49,6 +49,7 @@ func (n *tvdbNet) RoundTrip(r *http.Request) (*http.Response, error) {
 func newTVDBTest(t *testing.T, answers map[string]string, key, pin, legacy string) (*TVDB, *tvdbNet) {
 	t.Helper()
 	f := fetch.New(t.TempDir())
+	f.ThrottleAll(0) // no host waits, the one NewTVDB sets included
 	n := &tvdbNet{answers: answers}
 	f.SetTransport(n)
 	return NewTVDB(f, key, pin, legacy), n
