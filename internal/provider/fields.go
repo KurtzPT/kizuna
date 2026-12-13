@@ -159,12 +159,12 @@ func (ss *showSources) setPlex(ctx context.Context, r sources.PlexRef) {
 	}
 	ss.plexRef = r
 	ss.plexShow, ss.plexSeasonList, ss.plexImages = lazy[sources.PlexShow]{}, lazy[[]sources.PlexSeason]{}, lazy[sources.PlexImages]{}
-	ss.plexShow.from(missPlexShow, 1, true, func() (sources.PlexShow, error) { return p.plex.Show(ctx, r) })
+	ss.plexShow.from(missPlexShow, 1, true, func() (sources.PlexShow, error) { return p.plex.Show(ctx, r, ss.phase) })
 	if !r.Movie {
-		ss.plexSeasonList.from(missPlexSeasons, 1, true, func() ([]sources.PlexSeason, error) { return p.plex.Seasons(ctx, r) })
+		ss.plexSeasonList.from(missPlexSeasons, 1, true, func() ([]sources.PlexSeason, error) { return p.plex.Seasons(ctx, r, ss.phase) })
 	}
 	if p.cfg.ArtAllSources {
-		ss.plexImages.from(missPlexImages, 1, true, func() (sources.PlexImages, error) { return p.plex.Images(ctx, r) })
+		ss.plexImages.from(missPlexImages, 1, true, func() (sources.PlexImages, error) { return p.plex.Images(ctx, r, ss.phase) })
 	}
 }
 

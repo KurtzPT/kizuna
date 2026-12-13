@@ -62,7 +62,7 @@ func (p *Provider) episodeLists(ctx context.Context, entry mapping.Entry, x *imd
 	})
 	if p.plexEpisodesListed(entry.TVDB.ID, true) {
 		l.plex.x.from(missPlexEpisodes, entry.TVDB.ID, true, func() (episodeIndex[tvdbSite], error) {
-			return p.plexEpisodeIndex(ctx, entry.TVDB.ID)
+			return p.plexEpisodeIndex(ctx, entry.TVDB.ID, l.phase)
 		})
 		l.plex.crew = p.plexCrewRead(entry.TVDB.ID)
 		l.plexEarly = l.plex.crew ||
