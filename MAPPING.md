@@ -8,7 +8,7 @@
 
 [Home](README.md) &nbsp;·&nbsp; [Setup](SETUP.md) &nbsp;·&nbsp; [Guide](GUIDE.md) &nbsp;·&nbsp; [Settings](SETTINGS.md) &nbsp;·&nbsp; **Mapping** &nbsp;·&nbsp; [Migration](MIGRATION.md)
 
-<sub>On this page: [The file](#-the-file) · [Exceptions](#-reading-mapping-list) · [Use cases](#-use-cases) · [Checking it](#-checking-a-correction) · [Pairing](#-how-episodes-are-paired)</sub>
+<sub>On this page: [The file](#-the-file) · [Exceptions](#-reading-mapping-list) · [Use cases](#-use-cases) · [Checking it](#-checking-a-correction) · [Pairing](#-how-episodes-are-paired) · [IMDb scores](#-imdb-episode-scores)</sub>
 
 </div>
 
@@ -325,3 +325,31 @@ that isn't specials only. It also supplies the `/tvdb` show details. TheMovieDb 
 > [!TIP]
 > In `/tvdb` a show spans several AniDB entries, and AniDB [answers slowly](GUIDE.md#-anidb-fair-use): if some
 > episode titles are missing after the first scan, refresh the show later.
+
+## 🎯 IMDb episode scores
+
+An episode gets the [IMDb score](SETTINGS.md#imdb-scores) of the IMDb episode it matches. When IMDb and TheTVDB
+number a series differently, some episodes get no IMDb score, or the score of the episode next to them. Correct that
+in **`imdb-custom.conf`** in the data folder: Kizuna creates it with examples, all commented out.
+
+```text
+[tt0953916]              # the IMDb series: the tt… in the address of its imdb.com page
+imdb S1E6 = extra        # a recap only IMDb has
+tvdb S2E5 = none         # an episode IMDb doesn't have
+tvdb S2E8 = imdb S2E7    # the same episode, numbered differently
+tvdb S0E1 = tt1234567    # a special, by its IMDb episode id
+```
+
+| Line | Use it when |
+|---|---|
+| `imdb S1E6 = extra`, `imdb S1E6-8 = extra` | IMDb lists an episode TheTVDB doesn't, such as a recap. The episodes around it get their scores back |
+| `tvdb S2E5 = none`, `tvdb S2E5-6 = none` | TheTVDB lists an episode IMDb doesn't. It gets no IMDb score |
+| `tvdb S2E8 = imdb S2E7`, `tvdb S0E1 = tt1234567` | an episode has the wrong IMDb score, or a special has none |
+
+Episode numbers are TheTVDB's, in `/anidb` too, except on an `imdb` line. The [match report](GUIDE.md#-match-reports)
+shows both for each episode: its place on TheTVDB, and the IMDb episode it was matched with, as in
+`7.5: in order (IMDb S1E7)`.
+
+> [!IMPORTANT]
+> After an edit, restart Kizuna, then run **Refresh Metadata** on the show in Plex. A line Kizuna can't read is
+> skipped, and the log says which and why: `IMDb corrections: line skipped`.

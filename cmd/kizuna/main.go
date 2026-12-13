@@ -183,7 +183,8 @@ func setup(ctx context.Context, cfg config.Config) (p *provider.Provider, tvdb *
 	load := func() {
 		loadErr(ctx, "AniDB title list", titles.Load(ctx, f))
 		loadErr(ctx, "anime mapping", lists.Load(ctx, f, cfg.DataDir))
-		refreshIMDb() // after the mapping: its IMDb ids are what the index is built for
+		scores.SetFixes(imdb.LoadFixes(cfg.DataDir)) // the file is written, if missing, with IMDb's scores off too
+		refreshIMDb()                                // after the mapping: its IMDb ids are what the index is built for
 	}
 	keepLoaded = func(firstDone func(titles bool)) {
 		keepFresh(ctx, load, func() (bool, []string) { return titles.Ready(), lists.Missing() }, firstDone)

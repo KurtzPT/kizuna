@@ -108,6 +108,7 @@ type Ep struct {
 
 	scores   scores            // the episode's audience scores (SCORE_SOURCES), from its paired lists
 	imdbHow  imdb.How          // how its IMDb score was found, or why there is none (imdbMatch), for the match report
+	imdbAt   imdb.Slot         // the IMDb episode it was matched with, for the match report; zero for none
 	titles   map[string]string // source -> its title for this episode
 	titleSrc string            // source of Title, for the match report
 	pairs    map[string]string // source -> the episode there ("S01E05", "15207 · 3"), for the match report
@@ -501,7 +502,7 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, misses, er
 	b := newTVDBBuild(tvdbID, aid)
 	x := p.imdbIndex() // once: the show's IMDb score and its episodes' come from one index
 	series, _ := p.imdbTitles(entry)
-	b.imdbEps = x.Episodes(series)
+	b.imdbEps, b.imdbFix = x.Episodes(series), p.imdb.Fix(series)
 	b.startTMDB(ctx, p, tmdbShow) // while TheTVDB's episode list downloads
 	defer b.started.Wait()        // a failed build too: nothing it started outlives it
 

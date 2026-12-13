@@ -375,7 +375,7 @@ func TestIMDbPlexAnchors(t *testing.T) {
 		for _, e := range reportEpisodes(t, p, root) {
 			got[fmt.Sprintf("S%02dE%02d", e.Season, e.Index)] = e.IMDb
 		}
-		if got["S01E01"] != "3.0: anchor (TheTVDB)" || got["S01E02"] != "6.8: anchor (Plex)" {
+		if got["S01E01"] != "3.0: anchor (TheTVDB) (IMDb S1E1)" || got["S01E02"] != "6.8: anchor (Plex) (IMDb S1E3)" {
 			t.Errorf("%s: the report says %q for S01E01, %q for S01E02; want TheTVDB's anchor, then Plex's", root, got["S01E01"], got["S01E02"])
 		}
 		// Plex out of every setting that reads its list: IMDb doesn't ask for it.
@@ -414,9 +414,10 @@ func TestIMDbReport(t *testing.T) {
 		for _, e := range reportEpisodes(t, p, root) {
 			got[fmt.Sprintf("S%02dE%02d", e.Season, e.Index)] = e.IMDb
 		}
-		want := map[string]string{"S01E01": "7.5: anchor (TheTVDB)", "S01E02": "6.8: in order"}
+		// The special's IMDb episode has no numbers: no (IMDb …).
+		want := map[string]string{"S01E01": "7.5: anchor (TheTVDB) (IMDb S1E1)", "S01E02": "6.8: in order (IMDb S1E2)"}
 		if mode == "tvdb" {
-			want["S02E03"], want["S00E01"] = "9.0: in order", "7.2: anchor (TheTVDB)"
+			want["S02E03"], want["S00E01"] = "9.0: in order (IMDb S2E1)", "7.2: anchor (TheTVDB)"
 		}
 		if !maps.Equal(got, want) {
 			t.Errorf("%s: the report's IMDb lines are %v, want %v", root, got, want)
@@ -467,7 +468,7 @@ func TestIMDbReportReasons(t *testing.T) {
 	for _, e := range reportEpisodes(t, p, "tvdb-500") {
 		got[fmt.Sprintf("S%02dE%02d", e.Season, e.Index)] = e.IMDb
 	}
-	want := map[string]string{"S01E01": "7.5: anchor (TheTVDB)", "S01E02": "none: IMDb has no rating", "S02E03": "9.0: anchor (TheTVDB)",
+	want := map[string]string{"S01E01": "7.5: anchor (TheTVDB) (IMDb S1E1)", "S01E02": "none: IMDb has no rating (IMDb S1E2)", "S02E03": "9.0: anchor (TheTVDB) (IMDb S2E1)",
 		"S00E01": "none: special without an IMDb id"}
 	if !maps.Equal(got, want) {
 		t.Errorf("report lines %v, want %v", got, want)
@@ -633,14 +634,52 @@ func TestIMDbLeavesOutUnairedEpisodes(t *testing.T) {
 	for _, e := range reportEpisodes(t, p, "tvdb-500") {
 		got[fmt.Sprintf("S%02dE%02d", e.Season, e.Index)] = e.IMDb
 	}
-	for _, sp := range imdbEps {
-		if !strings.HasSuffix(got[sp], ": in order") {
-			t.Errorf("%s: report line %q, want a score in order", sp, got[sp])
+	for i, sp := range imdbEps {
+		if want := fmt.Sprintf(": in order (IMDb S1E%d)", i+1); !strings.HasSuffix(got[sp], want) {
+			t.Errorf("%s: report line %q, want a score %s", sp, got[sp], want[2:])
 		}
 	}
 	for _, sp := range []string{"S01E13", "S01E14"} {
 		if got[sp] != "" {
 			t.Errorf("%s (not aired): report line %q, want none", sp, got[sp])
 		}
+	}
+}
+
+// imdb-custom.conf's corrections reach the served scores and the report in
+// both modes: a pair names the IMDb episode, none takes the score away. On a
+// later /anidb entry with an IMDb title of its own, that title's section
+// applies.
+func TestIMDbFixes(t *testing.T) {
+	pair := imdb.Fixes{imdbSeries: {Pairs: []imdb.FixPair{{Slot: imdb.Slot{Season: 1, Number: 2}, ID: "tt503"}}}}
+	none := imdb.Fixes{imdbSeries: {None: []imdb.Slot{{Season: 1, Number: 2}}}}
+	for _, root := range []string{"tvdb-500", "anidb-100"} {
+		mode, _, _ := strings.Cut(root, "-")
+		for _, c := range []struct {
+			name         string
+			fixes        imdb.Fixes
+			served, line string
+		}{
+			{"pair", pair, "themoviedb 6.3, imdb 9", "9.0: anchor (imdb-custom.conf) (IMDb S2E1)"},
+			{"none", none, "themoviedb 6.3", "none: set in imdb-custom.conf"},
+		} {
+			p, _ := imdbProvider(t, imdbTestIndex(), withIMDbRecords(testAnchors, testSeries))
+			p.imdb.SetFixes(c.fixes)
+			_, _, episodes := servedScores(t, p, mode, root)
+			if episodes["S01E02"] != c.served {
+				t.Errorf("%s, %s: S01E02 carries %q, want %q", root, c.name, episodes["S01E02"], c.served)
+			}
+			for _, e := range reportEpisodes(t, p, root) {
+				if e.Season == 1 && e.Index == 2 && e.IMDb != c.line {
+					t.Errorf("%s, %s: S01E02's report line %q, want %q", root, c.name, e.IMDb, c.line)
+				}
+			}
+		}
+	}
+
+	p := laterEntries(t, "tt600")
+	p.imdb.SetFixes(imdb.Fixes{"tt600": {None: []imdb.Slot{{Season: 2, Number: 1}}}})
+	if _, _, episodes := servedScores(t, p, "anidb", "anidb-200"); episodes["S01E01"] != "themoviedb 9" {
+		t.Errorf("anidb-200: S01E01 carries %q, want TheMovieDb's alone", episodes["S01E01"])
 	}
 }

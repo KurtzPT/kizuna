@@ -30,7 +30,8 @@ const (
 type Store struct {
 	f     *fetch.Client
 	cur   atomic.Pointer[Index]
-	ready chan struct{} // closed by the first Refresh, once it built from disk or had nothing to build from
+	fixes atomic.Pointer[Fixes] // FixesFile, as it last loaded
+	ready chan struct{}         // closed by the first Refresh, once it built from disk or had nothing to build from
 
 	mu      sync.Mutex // one Refresh at a time; guards what follows
 	started bool       // the first Refresh's build from disk is done
@@ -64,6 +65,26 @@ func (s *Store) Ready() <-chan struct{} {
 		return closed
 	}
 	return s.ready
+}
+
+// SetFixes makes f the corrections Fix gives. Nil-safe: with IMDb's scores
+// off they are not kept.
+func (s *Store) SetFixes(f Fixes) {
+	if s != nil {
+		s.fixes.Store(&f)
+	}
+}
+
+// Fix returns FixesFile's corrections for the IMDb series id; nil for none.
+// Nil-safe.
+func (s *Store) Fix(series string) *Fix {
+	if s == nil {
+		return nil
+	}
+	if f := s.fixes.Load(); f != nil {
+		return (*f)[series]
+	}
+	return nil
 }
 
 // Index returns the current index; nil before the first one exists.

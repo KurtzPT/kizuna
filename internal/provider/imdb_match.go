@@ -2,6 +2,7 @@ package provider
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -36,9 +37,11 @@ func slotOf(e sources.Episode) imdb.Slot { return imdb.Slot{Season: e.Season, Nu
 // it) are left out: IMDb doesn't list them yet, and counted they would
 // break the count rules. They get no result. The anchors are exact ids:
 // TheTVDB's records of eps, then Plex's episodes (plex, at their TheTVDB
-// spots) for the slots the records don't name. Records still on their way,
-// or failed, are recorded in m: the show is built again soon, as for crew.
-func newIMDbMatch(eps []sources.Episode, series []imdb.Episode, records *lazy[episodeRecords], plex []sources.Episode, m *misses, today time.Time) imdbMatch {
+// spots) for the slots the records don't name. fix is the user's corrections
+// for the IMDb series (imdb.FixesFile), nil for none. Records still on their
+// way, or failed, are recorded in m: the show is built again soon, as for
+// crew.
+func newIMDbMatch(eps []sources.Episode, series []imdb.Episode, fix *imdb.Fix, records *lazy[episodeRecords], plex []sources.Episode, m *misses, today time.Time) imdbMatch {
 	var buf [len(time.DateOnly)]byte
 	day := today.AppendFormat(buf[:0], time.DateOnly)
 	var last imdb.Slot // the last regular episode aired; zero: none
@@ -76,7 +79,7 @@ func newIMDbMatch(eps []sources.Episode, series []imdb.Episode, records *lazy[ep
 			anchors = append(anchors, imdb.Anchor{Slot: slotOf(e), ID: e.IMDb, From: imdb.AnchorPlex})
 		}
 	}
-	return imdbMatch{slots, imdb.Match(slots, series, anchors)}
+	return imdbMatch{slots, imdb.Match(slots, series, anchors, fix)}
 }
 
 // of is the result for TheTVDB's episode at a season and number; false for
@@ -94,7 +97,7 @@ func (m imdbMatch) of(season, number int) (imdb.Result, bool) {
 func (m imdbMatch) give(ep *Ep, season, number int) {
 	if r, ok := m.of(season, number); ok {
 		ep.scores.note(scoreIMDb, r.Score)
-		ep.imdbHow = r.How
+		ep.imdbHow, ep.imdbAt = r.How, r.At
 	}
 }
 
@@ -127,19 +130,19 @@ func (p *Provider) imdbTitles(entry mapping.Entry) (series, own string) {
 }
 
 // imdbSeriesOf is the IMDb series an /anidb entry's episodes are matched
-// against, in x. With own, it is the entry's own title, which has episodes:
-// only the entry's episodes are matched against it. Otherwise it is the
-// TheTVDB series' IMDb series, and all of TheTVDB's list is. None for an
-// entry on no TheTVDB series.
-func (p *Provider) imdbSeriesOf(x *imdb.Index, entry mapping.Entry) (eps []imdb.Episode, own bool) {
+// against, in x, and the user's corrections for it. With own, it is the
+// entry's own title, which has episodes: only the entry's episodes are
+// matched against it. Otherwise it is the TheTVDB series' IMDb series, and
+// all of TheTVDB's list is. None for an entry on no TheTVDB series.
+func (p *Provider) imdbSeriesOf(x *imdb.Index, entry mapping.Entry) (eps []imdb.Episode, fix *imdb.Fix, own bool) {
 	if entry.TVDB.ID == 0 {
-		return nil, false
+		return nil, nil, false
 	}
 	series, ownID := p.imdbTitles(entry)
 	if eps := x.Episodes(ownID); len(eps) > 0 {
-		return eps, true
+		return eps, p.imdb.Fix(ownID), true
 	}
-	return x.Episodes(series), false
+	return x.Episodes(series), p.imdb.Fix(series), false
 }
 
 // imdbText is an episode's IMDb score for the match report: its value and
@@ -147,11 +150,15 @@ func (p *Provider) imdbSeriesOf(x *imdb.Index, entry mapping.Entry) (eps []imdb.
 // no IMDb series).
 func (ep *Ep) imdbText() string {
 	v := ep.scores.text("imdb")
-	switch {
-	case v != "":
-		return v + ": " + ep.imdbHow.String()
-	case ep.imdbHow != imdb.HowNone:
-		return "none: " + ep.imdbHow.String()
+	if v == "" {
+		if ep.imdbHow == imdb.HowNone {
+			return ""
+		}
+		v = "none"
 	}
-	return ""
+	v += ": " + ep.imdbHow.String()
+	if at := ep.imdbAt; at != (imdb.Slot{}) {
+		v += fmt.Sprintf(" (IMDb S%dE%d)", at.Season, at.Number)
+	}
+	return v
 }

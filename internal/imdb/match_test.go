@@ -2,6 +2,7 @@ package imdb
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -192,7 +193,7 @@ func TestMatch(t *testing.T) {
 			append(rep("- "+seas, 3), "1x6 "+tv)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got := Match(slotsOf(t, tc.slots), seriesOf(t, tc.series, tc.unrated), anchorsOf(t, tc.ancho))
+			got := Match(slotsOf(t, tc.slots), seriesOf(t, tc.series, tc.unrated), anchorsOf(t, tc.ancho), nil)
 			var names []string
 			for _, r := range got {
 				names = append(names, name(r))
@@ -222,6 +223,7 @@ func TestHowStrings(t *testing.T) {
 		HowAnchorTVDB: "anchor (TheTVDB)", HowAnchorPlex: "anchor (Plex)", HowBetween: "between anchors",
 		HowSeasonNumber: "by season and number", HowInOrder: "in order", NoGapCounts: "gap counts differ",
 		NoSeasons: "IMDb's seasons don't line up", NoSpecialID: "special without an IMDb id", NoRating: "IMDb has no rating",
+		HowAnchorFile: "anchor (imdb-custom.conf)", NoFile: "set in imdb-custom.conf",
 	} {
 		if how.String() != want {
 			t.Errorf("%d: %q, want %q", how, how.String(), want)
@@ -235,12 +237,89 @@ func TestMatchAllocations(t *testing.T) {
 	series := seriesOf(t, "1x1-25", "")
 	anchors := anchorsOf(t, "1x1=1x1 1x13=1x13 1x25=1x25")
 	var sink []Result
-	n := testing.AllocsPerRun(100, func() { sink = Match(slots, series, anchors) })
+	n := testing.AllocsPerRun(100, func() { sink = Match(slots, series, anchors, nil) })
 	t.Logf("Match of 25 episodes with 3 anchors: %v allocations", n)
 	if n > 4 {
 		t.Errorf("%v allocations, want at most 4", n)
 	}
 	if len(sink) != 25 {
 		t.Fatal("no result")
+	}
+}
+
+// The user's corrections (FixesFile) in Match.
+func TestMatchFix(t *testing.T) {
+	const (
+		tv    = "anchor (TheTVDB)"
+		file  = "anchor (imdb-custom.conf)"
+		btw   = "between anchors"
+		order = "in order"
+		gap   = "gap counts differ"
+		seas  = "IMDb's seasons don't line up"
+		set   = "set in imdb-custom.conf"
+	)
+	for _, tc := range []struct {
+		name                 string
+		slots, series, ancho string
+		fix                  Fix
+		want                 []string
+	}{
+		{"a recap only IMDb has, between anchors", "1x1-8", "1x1-9", "1x1=1x1 1x8=1x9", Fix{Extra: []Slot{{1, 4}}},
+			[]string{"1x1 " + tv, "1x2 " + btw, "1x3 " + btw, "1x5 " + btw, "1x6 " + btw, "1x7 " + btw, "1x8 " + btw, "1x9 " + tv}},
+		{"without the fix, that gap is lost", "1x1-8", "1x1-9", "1x1=1x1 1x8=1x9", Fix{},
+			append(append([]string{"1x1 " + tv}, rep("- "+gap, 6)...), "1x9 "+tv)},
+		{"a recap only IMDb has, no anchors", "1x1-4 2x1", "1x1-5 2x1", "", Fix{Extra: []Slot{{1, 2}}},
+			[]string{"1x1 " + order, "1x3 " + order, "1x4 " + order, "1x5 " + order, "2x1 " + order}},
+		{"an episode only TheTVDB has", "1x1-4", "1x1-3", "", Fix{None: []Slot{{1, 3}}},
+			[]string{"1x1 " + order, "1x2 " + order, "- " + set, "1x3 " + order}},
+		{"none drops TheTVDB's anchor on it", "1x1-3", "1x1-3", "1x2=1x2", Fix{None: []Slot{{1, 2}}},
+			// two against IMDb's three, the extra not at the end: nothing pairs
+			[]string{"- " + seas, "- " + set, "- " + seas}},
+		{"none on one side and extra on the other", "1x1-3", "1x1-3", "1x2=1x2", Fix{None: []Slot{{1, 2}}, Extra: []Slot{{1, 2}}},
+			[]string{"1x1 " + order, "- " + set, "1x3 " + order}},
+		{"a pair wins over TheTVDB's anchor on the same episode", "1x1-3", "1x1-3", "1x2=1x3",
+			Fix{Pairs: []FixPair{{Slot: Slot{1, 2}, At: Slot{1, 2}}}},
+			[]string{"1x1 " + order, "1x2 " + file, "1x3 " + order}},
+		{"a pair wins over an anchor out of order with it", "1x1-4", "1x1-4", "1x1=1x3",
+			Fix{Pairs: []FixPair{{Slot: Slot{1, 3}, ID: "tt1x3"}}},
+			[]string{"1x1 " + order, "1x2 " + order, "1x3 " + file, "1x4 " + order}},
+		{"a pair to a special, by id", "0x1 1x1-2", "1x1-2 ?1", "", Fix{Pairs: []FixPair{{Slot: Slot{0, 1}, ID: "ttu1"}}},
+			[]string{"u1 " + file, "1x1 " + order, "1x2 " + order}},
+		{"a pair to an episode IMDb doesn't have is left out", "1x1-2", "1x1-2", "",
+			Fix{Pairs: []FixPair{{Slot: Slot{1, 1}, At: Slot{9, 9}}}},
+			[]string{"1x1 " + order, "1x2 " + order}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := Match(slotsOf(t, tc.slots), seriesOf(t, tc.series, ""), anchorsOf(t, tc.ancho), &tc.fix)
+			var names []string
+			for _, r := range got {
+				names = append(names, name(r))
+			}
+			if strings.Join(names, "\n") != strings.Join(tc.want, "\n") {
+				t.Errorf("got\n  %s\nwant\n  %s", strings.Join(names, "\n  "), strings.Join(tc.want, "\n  "))
+			}
+		})
+	}
+}
+
+// Each result names the IMDb episode it was matched with, a rating or not.
+func TestMatchAt(t *testing.T) {
+	got := Match(slotsOf(t, "1x1-2 0x1"), seriesOf(t, "1x1-2 ?1", "1x2"), anchorsOf(t, "0x1=u1"), nil)
+	want := []Result{{101, HowInOrder, Slot{1, 1}}, {0, NoRating, Slot{1, 2}}, {9001, HowAnchorTVDB, Slot{}}}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// A fix changes no allocation when it has no pairs.
+func TestMatchFixAllocations(t *testing.T) {
+	slots := slotsOf(t, "1x1-25")
+	series := seriesOf(t, "1x1-26", "")
+	anchors := anchorsOf(t, "1x1=1x1 1x25=1x26")
+	fix := &Fix{Extra: []Slot{{1, 13}}, None: []Slot{{1, 20}}}
+	without := testing.AllocsPerRun(100, func() { Match(slots, series, anchors, nil) })
+	with := testing.AllocsPerRun(100, func() { Match(slots, series, anchors, fix) })
+	if with != without {
+		t.Errorf("%v allocations with extra and none, %v without", with, without)
 	}
 }
