@@ -18,7 +18,7 @@ internal/sources AniDB.validate 5f0b9bbd0b4c655e
 internal/sources inHead 9e172f3542635e42
 internal/sources headSize ed2a42e3edab34f9
 internal/sources AniDB.ask 29359c7203faf700
-internal/sources AniDB.anime c91d3ec33049cb18
+internal/sources AniDB.anime 6b3bd1c24cde994b
 internal/sources AniDB.Prefetch 7618d854a768b4f0
 internal/sources AniDB.prefetch eec6e879b4f194ea
 internal/sources AniDB.Stop b6bedd68a2a1ac3e

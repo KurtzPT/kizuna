@@ -217,7 +217,7 @@ func (c *AniDB) local(aid int) (a *AniDBAnime, fresh, memo bool, age time.Durati
 		return nil, false, false, 0
 	}
 	age = time.Since(mod)
-	fresh = age < anidbTTL(a.EndDate, time.Now())
+	fresh = age < anidbTTL(key, a.EndDate, time.Now())
 	c.remember(a, fresh, mod)
 	return a, fresh, false, age
 }
@@ -319,7 +319,7 @@ func (c *AniDB) anime(ctx context.Context, aid int, background bool) (*AniDBAnim
 		return a, nil
 	}
 	if fresh {
-		slog.Debug("anidb: from cache", "aid", aid, "age", age.Round(time.Minute), "ttl", anidbTTL(a.EndDate, time.Now()))
+		slog.Debug("anidb: from cache", "aid", aid, "age", age.Round(time.Minute), "ttl", anidbTTL(anidbKey(aid), a.EndDate, time.Now()))
 		fetch.Observe(ctx, anidbKey(aid), fetch.KindCache, start, nil)
 		return a, nil
 	}
@@ -419,41 +419,8 @@ func newAniDBMemo() *fetch.Memo[int, anidbMemo] {
 
 func anidbKey(aid int) string { return fmt.Sprintf("anidb/anime/%d.xml", aid) }
 
-// endedFor: a series that ended this long ago is finished, and its data
-// rarely changes. AniDB's entries and TheTVDB's crew records go by it.
-const endedFor = 60 * 24 * time.Hour
-
-// anidbTTL: finished long ago -> rarely changes; airing or ended lately -> refresh every 6 days.
-func anidbTTL(endDate string, now time.Time) time.Duration {
-	end, ok := LastDay(endDate)
-	if !ok || now.Sub(end) < endedFor {
-		return 6 * 24 * time.Hour
-	}
-	return 180 * 24 * time.Hour
-}
-
-// LastDay reads a date, such as an end date. Old entries often give only
-// "1989" or "1989-03": that is read as the last day it can mean, so a series
-// is never taken as finished sooner than it was. Empty or unreadable: false
-// (no date: for an end date, not ended).
-func LastDay(s string) (time.Time, bool) {
-	if s == "" { // most episodes without a date: no parse, and no error to allocate
-		return time.Time{}, false
-	}
-	// Chosen by length, so a full date (the usual case) is parsed once.
-	layout, months := "2006-01-02", 0 // months to add; less a day gives the last day it can mean
-	switch len(s) {
-	case len("2006-01"):
-		layout, months = "2006-01", 1
-	case len("2006"):
-		layout, months = "2006", 12
-	}
-	t, err := time.Parse(layout, s)
-	if err != nil {
-		return time.Time{}, false
-	}
-	if months > 0 {
-		t = t.AddDate(0, months, -1)
-	}
-	return t, true
+// anidbTTL: an entry's life, by its end date (Phase).
+func anidbTTL(key, endDate string, now time.Time) time.Duration {
+	end, _ := LastDay(endDate)
+	return PhaseAt(end, now).Life(6*24*time.Hour, key)
 }

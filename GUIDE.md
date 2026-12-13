@@ -123,7 +123,7 @@ AniDB details do.
 |---|---|
 | A large library fills in over **several days** | AniDB gives the details of at most 200 anime a day |
 | A show has *Episode N* titles and no summaries for a while | its turn hasn't come yet: a later *Refresh Metadata* fills it in |
-| A change on AniDB shows up late | details are kept for 6 days while a show airs, and up to 180 days once it has ended |
+| A change on AniDB shows up late | details are kept for 6 days while a show airs, and 30 to 40 days once it ended at least 60 days ago |
 | Nothing new from AniDB for a day | AniDB didn't answer, banned the IP, or rejected `ANIDB_CLIENT`: Kizuna waits up to 24 h before asking again |
 
 Restarting Kizuna doesn't reset the limits. While AniDB can't be asked, the other sources fill in.

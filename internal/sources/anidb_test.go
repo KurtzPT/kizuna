@@ -1008,12 +1008,14 @@ func TestAniDBRedirectNotFollowed(t *testing.T) {
 	}
 }
 
-// An entry that ended over 60 days ago is cached for 180 days, else for 6.
+// An entry that ended over 60 days ago is cached for the finished life (30
+// days and its stagger), else for 6.
 // A partial end date ("1989", "1989-03") counts from the last day it can
 // mean; an empty or unreadable one is "not ended".
 func TestAniDBTTL(t *testing.T) {
 	now := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)
-	const short, long = 6 * 24 * time.Hour, 180 * 24 * time.Hour
+	const key = "anidb/anime/1.xml"
+	short, long := 6*24*time.Hour, Finished.Life(0, key)
 	for _, c := range []struct {
 		end  string
 		want time.Duration
@@ -1035,7 +1037,7 @@ func TestAniDBTTL(t *testing.T) {
 		{"19890301", short},
 		{"1989-3", short},
 	} {
-		if got := anidbTTL(c.end, now); got != c.want {
+		if got := anidbTTL(key, c.end, now); got != c.want {
 			t.Errorf("anidbTTL(%q) = %v, want %v", c.end, got, c.want)
 		}
 	}

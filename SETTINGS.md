@@ -261,7 +261,7 @@ Kizuna keeps what the sources answer, so a change on a site reaches Plex a while
 
 | Source | A change there shows in Plex after at most |
 |---|---|
-| AniDB | 6 to 180 days ([AniDB fair use](GUIDE.md#-anidb-fair-use)) |
+| AniDB | 6 days, or 30 to 40 once the show ended at least 60 days ago ([AniDB fair use](GUIDE.md#-anidb-fair-use)) |
 | TheTVDB · TheMovieDb · Plex · Anime News Network | 7 days |
 | TheTVDB's episode directors, writers and producers | 7 days, or 30 once the series' last episode aired at least 60 days ago |
 | MyAnimeList | 30 days |
