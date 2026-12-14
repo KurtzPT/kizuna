@@ -53,9 +53,8 @@ type MALAnime struct {
 	Synopsis string
 	Poster   string
 	Details  Details // genres, studio, content rating, start date (no people in the API)
-	// MediaType is MyAnimeList's type (tv, ova, movie, special, tv_special,
-	// ona, music...), Episodes its episode count (0 = unknown): what tells
-	// the entries an AniDB entry links to apart.
+	// MAL's media_type (tv, ova, movie, special, tv_special, ona, music...)
+	// and num_episodes (0 = unknown).
 	MediaType string
 	Episodes  int
 }

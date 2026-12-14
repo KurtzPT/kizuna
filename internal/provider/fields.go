@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"log/slog"
-	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -174,11 +173,10 @@ func (ss *showSources) setPlex(ctx context.Context, r sources.PlexRef) {
 // starts it there.
 func (ss *showSources) plexFirst() bool { return ss.plexRef.Movie || ss.first.tvdb }
 
-// setAniDB sets AniDB's details (nil = none) and the ANN and MAL entries:
-// the mapping's, else the ones AniDB links to (setMAL), once per build. A
-// /tvdb build sets them once AniDB has answered: before that, only what
-// doesn't depend on its answer is asked (warmEarly: TheTVDB's and
-// TheMovieDb's values, Plex's art).
+// setAniDB sets AniDB's details (nil = none) and the ANN and MAL entries,
+// once per build. A /tvdb build sets them once AniDB has answered: before
+// that, only what doesn't depend on its answer is asked (warmEarly:
+// TheTVDB's and TheMovieDb's values, Plex's art).
 func (ss *showSources) setAniDB(ctx context.Context, a *sources.AniDBAnime, entry mapping.Entry) {
 	p := ss.p
 	ss.a = a
@@ -196,104 +194,6 @@ func (ss *showSources) setAniDB(ctx context.Context, a *sources.AniDBAnime, entr
 	if p.plex.Enabled() && !ss.movie && !ss.early && a != nil && a.IsMovie() {
 		ss.setPlex(ctx, sources.PlexIMDbMovie(entry.IMDB)) // none without an IMDb id: the series stays
 	}
-}
-
-// How the show's MyAnimeList entry was picked, for the match report.
-const (
-	malByMapping = "mapping"
-	malOnlyLink  = "AniDB's only link"
-	malNoFit     = "AniDB's first link (no type fit)"
-	malFailed    = "AniDB's first link (MAL failed)"
-	malNoClient  = "AniDB's first link (no MAL client id)"
-)
-
-// setMAL sets the show's MyAnimeList entry: mapped, the mapping's id, else
-// the one a (nil = none) links to. AniDB's MAL links name every entry tied
-// to its own (specials, recaps, parts) in no useful order, so with several
-// the one whose type fits (pickMALLink) is looked up, when MAL is first read.
-func (ss *showSources) setMAL(ctx context.Context, a *sources.AniDBAnime, mapped int) {
-	p := ss.p
-	var links []int
-	if a != nil {
-		links = a.MALIDs
-	}
-	id, how := mapped, malByMapping
-	switch {
-	case mapped != 0:
-	case len(links) == 0:
-		return
-	case len(links) == 1:
-		id, how = links[0], malOnlyLink
-	case !p.mal.Enabled():
-		id, how = links[0], malNoClient
-	default:
-		ss.mal.from(missMAL, links[0], true, func() (sources.MALAnime, error) { return ss.lookupMAL(ctx, a) })
-		return
-	}
-	if ss.rec != nil {
-		ss.rec.Step("MyAnimeList entry")(strconv.Itoa(id) + ": " + how)
-	}
-	ss.mal.from(missMAL, id, p.mal.Enabled(), func() (sources.MALAnime, error) { return p.mal.Anime(ctx, id, ss.phase) })
-}
-
-// lookupMAL asks MyAnimeList for each entry a links to and gives the one
-// pickMALLink picks. A call that fails gives AniDB's first link, with the
-// error, so the build counts MAL as failed: the pick doesn't depend on
-// which calls answered.
-func (ss *showSources) lookupMAL(ctx context.Context, a *sources.AniDBAnime) (sources.MALAnime, error) {
-	done := ss.rec.Step("MyAnimeList entry")
-	links := a.MALIDs
-	cands := make([]sources.MALAnime, len(links))
-	for i, id := range links {
-		c, err := ss.p.mal.Anime(ctx, id, ss.phase)
-		if err != nil {
-			if ss.rec != nil {
-				done(strconv.Itoa(links[0]) + ": " + malFailed)
-			}
-			return cands[0], err
-		}
-		cands[i] = c
-	}
-	i, fit := pickMALLink(a, cands)
-	if ss.rec != nil {
-		how := malNoFit
-		if fit {
-			how = "type match among " + strconv.Itoa(len(links))
-		}
-		done(strconv.Itoa(links[i]) + ": " + how)
-	}
-	return cands[i], nil
-}
-
-// malTypes: the MyAnimeList types each AniDB type fits.
-var malTypes = map[string][]string{
-	"TV Series": {"tv"}, "OVA": {"ova"}, "Movie": {"movie"}, "TV Special": {"special", "tv_special"},
-	"Web": {"ona"}, "Music Video": {"music"},
-}
-
-// pickMALLink picks among the MyAnimeList entries AniDB entry a links to
-// (cands, in AniDB's order) the one that is a's: among those whose type
-// fits a's, the nearest episode count, then the same start date, then the
-// first. It gives the index picked, and false when none fits (the first).
-func pickMALLink(a *sources.AniDBAnime, cands []sources.MALAnime) (int, bool) {
-	best, bestDiff, bestDate := -1, 0, false
-	for i, c := range cands {
-		if !slices.Contains(malTypes[a.Type], c.MediaType) {
-			continue
-		}
-		diff := math.MaxInt // an unknown count on either side: the farthest
-		if c.Episodes > 0 && a.EpisodeCount > 0 {
-			diff = max(c.Episodes-a.EpisodeCount, a.EpisodeCount-c.Episodes)
-		}
-		date := a.StartDate != "" && c.Details.Date == a.StartDate
-		if best < 0 || diff < bestDiff || diff == bestDiff && date && !bestDate {
-			best, bestDiff, bestDate = i, diff, date
-		}
-	}
-	if best < 0 {
-		return 0, false
-	}
-	return best, true
 }
 
 // seasonSummaries sets up the season summaries of an entry that doesn't

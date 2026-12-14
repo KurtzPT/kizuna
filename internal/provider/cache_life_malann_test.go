@@ -15,14 +15,18 @@ import (
 // entry's end date, /tvdb's by TheTVDB's episode list. Cached 10 days ago, an
 // entry costs a finished show nothing; an airing show asks ANN again (its
 // week is over) and keeps MyAnimeList's (30 days). 31 days old, a finished
-// show keeps both (MyAnimeList's entry 5 has a stagger of 9 days, ANN's 7
-// almost 8) and an airing one asks both. 41 days old, both are asked in
-// every case.
+// show keeps both and an airing one asks both. 41 days old, both are asked
+// in every case.
 func TestMALANNEntriesTakeTheBuildsPhase(t *testing.T) {
 	defaultLists(t)
 	t.Setenv("SUMMARY_SOURCES", "mal,ann") // both are read, so both are asked
 	const mal, ann = "api.myanimelist.net/v2/anime/5", "cdn.animenewsnetwork.com/encyclopedia/api.xml"
 	recent := time.Now().Add(-3 * day).Format("2006-01-02")
+	for _, key := range []string{"mal/v3-5.json", "ann/7.xml"} {
+		if life := sources.Finished.Life(0, key); life < 32*day {
+			t.Fatalf("%s: finished life %v, the test needs one over 32 days", key, life)
+		}
+	}
 	for _, c := range []struct {
 		name   string
 		root   string

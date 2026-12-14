@@ -16,9 +16,7 @@ const malURL = "api.myanimelist.net/v2/anime/%d?fields=synopsis,main_picture,gen
 
 // MAL's anime details (API v2, documented shape): the rewrite credit is
 // cut from the synopsis, the rating mapped to the US label, the large
-// picture preferred, the medium one when there's no large. The type and
-// episode count are read, and the answer is cached under the v3 key (the
-// fields MAL is asked for are in malURL).
+// picture preferred, the medium one when there's no large.
 func TestMALAnime(t *testing.T) {
 	f := fetch.New(t.TempDir())
 	f.SetTransport(&tvdbNet{answers: map[string]string{

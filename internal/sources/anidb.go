@@ -32,7 +32,7 @@ var errAniDBNotSetUp = fmt.Errorf("%w: not set up", errAniDBUnavailable)
 type AniDBAnime struct {
 	AID          int
 	Type         string // "TV Series", "Movie", "OVA"...
-	EpisodeCount int    // regular episodes AniDB expects (0 = unknown), aired or not
+	EpisodeCount int    // <episodecount>: AniDB's count of regular episodes, 0 = unknown
 	Restricted   bool
 	StartDate    string
 	EndDate      string

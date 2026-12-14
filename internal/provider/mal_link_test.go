@@ -13,8 +13,6 @@ import (
 	"kizuna/internal/sources"
 )
 
-// linkedXML is AniDB 100, a TV series of 26 episodes from 2006-04-05, whose
-// resources link to these MyAnimeList and ANN entries, in this order.
 func linkedXML(mal, ann []int) string {
 	ids := func(typ string, list []int) string {
 		var b strings.Builder
@@ -30,7 +28,6 @@ func linkedXML(mal, ann []int) string {
 <episodes><episode><epno type="1">1</epno><title xml:lang="en">The Start</title></episode></episodes></anime>`
 }
 
-// malEntries: what MyAnimeList answers for each id, the summary naming it.
 var malEntries = map[int]string{
 	3791: `{"synopsis":"MAL special.","media_type":"special","num_episodes":1,"start_date":"2007-02-21"}`,
 	857:  `{"synopsis":"MAL series.","media_type":"tv","num_episodes":25,"start_date":"2006-04-05"}`,
@@ -39,10 +36,9 @@ var malEntries = map[int]string{
 
 const malPath = "api.myanimelist.net/v2/anime/"
 
-// linkedProvider builds AniDB 100 with these links and this mapping entry,
-// MyAnimeList answering malEntries (with client, "" = no client id) and ANN
-// naming the entry asked in its summary.
-func linkedProvider(t *testing.T, mal, ann []int, entry mapping.Entry, client string) (*Provider, *fakeNet) {
+const withClientID, noClientID = "client", ""
+
+func linkedProvider(t *testing.T, mal, ann []int, entry mapping.Entry, malClientID string) (*Provider, *fakeNet) {
 	t.Helper()
 	anidb := linkedXML(mal, ann)
 	net := &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
@@ -63,7 +59,7 @@ func linkedProvider(t *testing.T, mal, ann []int, entry mapping.Entry, client st
 	p := newTestProvider(t, net)
 	f := fetch.New(t.TempDir())
 	f.SetTransport(net)
-	p.mal = sources.NewMAL(f, client)
+	p.mal = sources.NewMAL(f, malClientID)
 	p.ann = sources.NewANN(f)
 	f.ThrottleAll(0)
 	entry.AID = 100
@@ -80,13 +76,12 @@ func buildLinked(t *testing.T, p *Provider) *Show {
 	return s
 }
 
-// The mapping's MyAnimeList and ANN ids come before the entries AniDB
-// links to: Air Gear's AniDB entry lists its special first.
+// Air Gear's AniDB entry lists its special first.
 func TestSetAniDBLinksPreferMapping(t *testing.T) {
 	for _, c := range []struct{ sources, want string }{{"mal", "MAL series."}, {"ann", "ANN 1."}} {
 		t.Run(c.sources, func(t *testing.T) {
 			t.Setenv("SUMMARY_SOURCES", c.sources)
-			p, _ := linkedProvider(t, []int{3791, 857}, []int{2}, mapping.Entry{MAL: 857, ANN: 1}, "client")
+			p, _ := linkedProvider(t, []int{3791, 857}, []int{2}, mapping.Entry{MAL: 857, ANN: 1}, withClientID)
 			if s := buildLinked(t, p); s.Summary != c.want {
 				t.Errorf("summary %q, want %q", s.Summary, c.want)
 			}
@@ -112,8 +107,8 @@ func TestPickMALLink(t *testing.T) {
 		{"an unknown count is the farthest", series, []sources.MALAnime{tv(0, "2006-04-05"), tv(80, "")}, 1, true},
 		{"then the start date", series, []sources.MALAnime{tv(26, "2007-01-01"), tv(26, "2006-04-05")}, 1, true},
 		{"then AniDB's order", series, []sources.MALAnime{of("special"), tv(26, "2006-04-05"), tv(26, "2006-04-05")}, 1, true},
-		{"none fits: the first", series, []sources.MALAnime{of("special"), of("movie")}, 0, false},
-		{"an AniDB type without a MAL one", &sources.AniDBAnime{Type: "Other"}, []sources.MALAnime{tv(1, ""), of("")}, 0, false},
+		{"none fits", series, []sources.MALAnime{of("special"), of("movie")}, -1, false},
+		{"an AniDB type without a MAL one", &sources.AniDBAnime{Type: "Other"}, []sources.MALAnime{tv(1, ""), of("")}, -1, false},
 		{"TV Special takes special", &sources.AniDBAnime{Type: "TV Special"}, []sources.MALAnime{tv(1, ""), of("special")}, 1, true},
 		{"TV Special takes tv_special", &sources.AniDBAnime{Type: "TV Special"}, []sources.MALAnime{of("ova"), of("tv_special")}, 1, true},
 		{"Web takes ona", &sources.AniDBAnime{Type: "Web"}, []sources.MALAnime{tv(1, ""), of("ona")}, 1, true},
@@ -124,10 +119,6 @@ func TestPickMALLink(t *testing.T) {
 	}
 }
 
-// With no mapping id and several AniDB links, each link is asked once and
-// the one whose type fits gives MAL's data. A call that fails gives AniDB's
-// first link and an incomplete build (rebuilt soon); no client id, AniDB's
-// first link and no call; one link, that link alone.
 func TestSetAniDBMALLookup(t *testing.T) {
 	t.Setenv("SUMMARY_SOURCES", "mal")
 	links := []int{3791, 857, 900}
@@ -138,7 +129,7 @@ func TestSetAniDBMALLookup(t *testing.T) {
 		return n
 	}
 	t.Run("several links", func(t *testing.T) {
-		p, net := linkedProvider(t, links, nil, mapping.Entry{}, "client")
+		p, net := linkedProvider(t, links, nil, mapping.Entry{}, withClientID)
 		s := buildLinked(t, p)
 		if s.Summary != "MAL series." || !s.Complete {
 			t.Errorf("summary %q complete %v, want 857's, complete", s.Summary, s.Complete)
@@ -150,22 +141,40 @@ func TestSetAniDBMALLookup(t *testing.T) {
 		}
 	})
 	t.Run("a call fails", func(t *testing.T) {
-		p, net := linkedProvider(t, links, nil, mapping.Entry{}, "client")
+		p, net := linkedProvider(t, links, nil, mapping.Entry{}, withClientID)
 		net.drop = func(path string, _ map[string][]string) bool { return path == malPath+"900" }
 		s := buildLinked(t, p)
 		if s.Summary != "MAL special." || s.Complete {
 			t.Errorf("summary %q complete %v, want AniDB's first link's, incomplete", s.Summary, s.Complete)
 		}
 	})
+	t.Run("a later link 404", func(t *testing.T) {
+		p, _ := linkedProvider(t, []int{3791, 857, 404}, nil, mapping.Entry{}, withClientID)
+		if s := buildLinked(t, p); s.Summary != "MAL series." || !s.Complete {
+			t.Errorf("summary %q complete %v, want 857's, complete", s.Summary, s.Complete)
+		}
+	})
+	t.Run("the first link 404", func(t *testing.T) {
+		p, _ := linkedProvider(t, []int{404, 3791, 857}, nil, mapping.Entry{}, withClientID)
+		if s := buildLinked(t, p); s.Summary != "MAL series." || !s.Complete {
+			t.Errorf("summary %q complete %v, want 857's, complete", s.Summary, s.Complete)
+		}
+	})
+	t.Run("every link 404", func(t *testing.T) {
+		p, _ := linkedProvider(t, []int{404, 405}, nil, mapping.Entry{}, withClientID)
+		if s := buildLinked(t, p); strings.HasPrefix(s.Summary, "MAL") || !s.Complete {
+			t.Errorf("summary %q complete %v, want no MAL summary, complete", s.Summary, s.Complete)
+		}
+	})
 	t.Run("no client id", func(t *testing.T) {
-		p, net := linkedProvider(t, links, nil, mapping.Entry{}, "")
+		p, net := linkedProvider(t, links, nil, mapping.Entry{}, noClientID)
 		buildLinked(t, p)
 		if n := asked(net); n != 0 {
 			t.Errorf("MAL asked %d times, want none", n)
 		}
 	})
 	t.Run("one link", func(t *testing.T) {
-		p, net := linkedProvider(t, []int{857}, nil, mapping.Entry{}, "client")
+		p, net := linkedProvider(t, []int{857}, nil, mapping.Entry{}, withClientID)
 		if s := buildLinked(t, p); s.Summary != "MAL series." {
 			t.Errorf("summary %q, want 857's", s.Summary)
 		}
@@ -175,20 +184,27 @@ func TestSetAniDBMALLookup(t *testing.T) {
 	})
 }
 
-// The match report's trace says which MyAnimeList entry was used and how
-// it was picked.
 func TestReportMALPick(t *testing.T) {
 	t.Setenv("SUMMARY_SOURCES", "mal")
 	for _, c := range []struct {
-		name  string
-		entry mapping.Entry
-		want  string
+		name   string
+		links  []int
+		entry  mapping.Entry
+		client string
+		want   string
 	}{
-		{"lookup", mapping.Entry{}, "857: type match among 3"},
-		{"mapping", mapping.Entry{MAL: 900}, "900: mapping"},
+		{"mapping", []int{3791, 857, 900}, mapping.Entry{MAL: 900}, withClientID, "900: mapping"},
+		{"only link", []int{857}, mapping.Entry{}, withClientID, "857: AniDB's only link"},
+		{"type match", []int{3791, 857, 900}, mapping.Entry{}, withClientID, "857: type match among 3"},
+		{"type match past a 404", []int{3791, 404, 857}, mapping.Entry{}, withClientID, "857: type match among 2"},
+		{"no type fit", []int{3791, 404}, mapping.Entry{}, withClientID, "3791: AniDB's first link (no type fit)"},
+		{"MAL failed", []int{3791, 857, 500}, mapping.Entry{}, withClientID, "3791: AniDB's first link (MAL failed)"},
+		{"no client id", []int{3791, 857}, mapping.Entry{}, noClientID, "3791: AniDB's first link (no MAL client id)"},
+		{"every link 404", []int{404, 405}, mapping.Entry{}, withClientID, "none (every link 404)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			p, _ := linkedProvider(t, []int{3791, 857, 900}, nil, c.entry, "client")
+			p, net := linkedProvider(t, c.links, nil, c.entry, c.client)
+			net.drop = func(path string, _ map[string][]string) bool { return path == malPath+"500" }
 			store, dir, serve := reportsOn(t, p)
 			serve("GET", "/anidb/library/metadata/anidb-100", "")
 			store.Flush()
@@ -204,5 +220,18 @@ func TestReportMALPick(t *testing.T) {
 				t.Errorf("MyAnimeList entry rows %q, want one: %q", notes, c.want)
 			}
 		})
+	}
+}
+
+func TestSetAniDBNoMALReadNoLookup(t *testing.T) {
+	for _, v := range []string{"SUMMARY_SOURCES", "POSTER_SOURCES", "GENRE_SOURCES", "STUDIO_SOURCES", "RATING_SOURCES", "DATE_SOURCES"} {
+		t.Setenv(v, "anidb")
+	}
+	p, net := linkedProvider(t, []int{3791, 857, 900}, nil, mapping.Entry{}, withClientID)
+	buildLinked(t, p)
+	for _, id := range []int{3791, 857, 900} {
+		if c := net.count(malPath + strconv.Itoa(id)); c != 0 {
+			t.Errorf("MAL %d asked %d times, want none", id, c)
+		}
 	}
 }

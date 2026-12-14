@@ -54,7 +54,7 @@ func TestANNAnimeLife(t *testing.T) {
 // stagger: kept past 30 days, until the life the key's hash gives.
 func TestMALAnimeLife(t *testing.T) {
 	url := func(id int) string { return fmt.Sprintf(malURL, id) }
-	const id = 2 // its key's stagger: 9 days
+	const id = 2
 	life := Finished.Life(malTTL, fmt.Sprintf("mal/v3-%d.json", id))
 	if life < malTTL+2*day {
 		t.Fatalf("finished life %v: the test needs a stagger over 2 days", life)

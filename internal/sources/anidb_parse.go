@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/xml"
 	"errors"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -236,6 +237,16 @@ func (a *AniDBAnime) Details() Details {
 
 // IsMovie: an AniDB movie becomes S01E01 in a TV library.
 func (a *AniDBAnime) IsMovie() bool { return a.Type == "Movie" }
+
+// FitsMALType: MyAnimeList's media type mediaType can be this entry's.
+func (a *AniDBAnime) FitsMALType(mediaType string) bool {
+	return slices.Contains(malTypesOf[a.Type], mediaType)
+}
+
+var malTypesOf = map[string][]string{
+	"TV Series": {"tv"}, "OVA": {"ova"}, "Movie": {"movie"}, "TV Special": {"special", "tv_special"},
+	"Web": {"ona"}, "Music Video": {"music"},
+}
 
 // capitalize: "action" -> "Action", "science fiction" -> "Science Fiction".
 func capitalize(s string) string {
