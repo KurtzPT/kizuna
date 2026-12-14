@@ -229,6 +229,7 @@ func (p *pkg) allowed(rule string, n ast.Node) bool {
 // rules maps a rule's name (the one `//lint:allow` takes) to its check.
 var rules = map[string]func(*pkg) []string{
 	"complete":   completeWrites,
+	"filelength": fileLength,
 	"goroutine":  bareGoroutines,
 	"handedited": handEdited,
 	"modes":      wrongModes,
@@ -338,7 +339,7 @@ func b() { time.Sleep(1) }
 		want int
 	}{{"linux", 0}, {"windows", 1}} {
 		m := newModule(c.goos)
-		if err := m.parse("x/a_windows.go", []byte(src)); err != nil {
+		if err := m.parse("x/a_windows.go", []byte(src+strings.Repeat("\n", maxLines))); err != nil {
 			t.Fatal(err)
 		}
 		if err := m.parse("x/a_windows_test.go", []byte(test)); err != nil {
