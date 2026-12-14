@@ -60,6 +60,10 @@ func parseAnimeListsFile(data []byte, file string) (map[int]Entry, error) {
 			TMDBOf string `xml:"tmdboffset,attr"`
 			TMDB   string `xml:"tmdbid,attr"`
 			IMDB   string `xml:"imdbid,attr"`
+			MAL    string `xml:"malid,attr"`
+			ANN    string `xml:"annid,attr"`
+			AL     string `xml:"anilistid,attr"`
+			Kitsu  string `xml:"kitsuid,attr"`
 			Maps   []struct {
 				AniDBSeason string `xml:"anidbseason,attr"`
 				TVDBSeason  string `xml:"tvdbseason,attr"`
@@ -88,7 +92,8 @@ func parseAnimeListsFile(data []byte, file string) (map[int]Entry, error) {
 			TVDB: Placement{ID: atoi(tvdb), Season: listSeason(a.Season), Offset: atoi(a.Offset), Mapped: true},
 			TMDB: Placement{ID: atoi(a.TMDBTV), Season: listSeason(a.TMDBSn), Offset: atoi(a.TMDBOf),
 				Mapped: strings.TrimSpace(a.TMDBSn) != ""},
-			TMDBMovie: atoi(first(a.TMDB)), IMDB: imdbID(strings.Split(a.IMDB, ",")...)}
+			TMDBMovie: atoi(first(a.TMDB)), IMDB: imdbID(strings.Split(a.IMDB, ",")...),
+			MAL: atoi(a.MAL), ANN: atoi(a.ANN), AniList: atoi(a.AL), Kitsu: atoi(a.Kitsu)}
 		e.noTVDB = e.TVDB.ID == 0 && tvdb != "" && !strings.EqualFold(tvdb, "unknown")
 		// A <mapping> is for TheTVDB (tvdbseason), TheMovieDb (tmdbseason) or both.
 		var tvdbPairs, tmdbPairs int // explicit pairs so far, at the start of Episodes

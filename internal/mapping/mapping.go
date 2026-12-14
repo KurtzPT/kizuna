@@ -17,6 +17,7 @@
 package mapping
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"errors"
@@ -213,6 +214,9 @@ func (l *Lists) Load(ctx context.Context, f *fetch.Client, dataDir string) error
 		errs = append(errs, fmt.Errorf("%s unreadable, keeping the %d entries of its last good version: %w", customFile, len(extra), customErr))
 	}
 	for aid, e := range extra {
+		merged := entries[aid]
+		e.MAL, e.ANN = cmp.Or(e.MAL, merged.MAL), cmp.Or(e.ANN, merged.ANN)
+		e.AniList, e.Kitsu = cmp.Or(e.AniList, merged.AniList), cmp.Or(e.Kitsu, merged.Kitsu)
 		entries[aid] = e
 	}
 	if extra != nil {
