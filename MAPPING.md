@@ -53,8 +53,8 @@ To turn your corrections off, delete the file or leave only `<anime-list/>` in i
 
 > [!WARNING]
 > **An entry replaces that AniDB id's whole entry from both lists**, except the MyAnimeList, ANN, AniList and Kitsu
-> ids: one the entry sets wins, one it leaves out comes from the Fribb list, so a `[mal-…]`-style folder tag still
-> matches. With the same `anidbid` twice in the file, the later entry wins.
+> ids (`malid` and the others, above), so a `[mal-…]`-style folder tag still matches. With the same `anidbid` twice in
+> the file, the later entry wins.
 
 ## 📖 Reading `<mapping-list>`
 
