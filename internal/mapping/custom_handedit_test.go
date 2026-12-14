@@ -23,7 +23,7 @@ func TestCustomFileHandEdited(t *testing.T) {
     </mapping-list>
   </anime>
   <anime anidbid="12a" tvdbid="5"/>
-  <anime anidbid="99" tvdbid="movie" tmdbid="12"/>
+  <anime anidbid="99" tvdbid="movie" tmdbid="12" malid="21" annid="1" anilistid="x" kitsuid=" 7 "/>
 </anime-list>
 `
 	handedit.Check(t, []byte(sample), func(data []byte) any {

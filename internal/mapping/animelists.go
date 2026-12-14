@@ -51,16 +51,20 @@ func (c pairConflict) String() string {
 func parseAnimeListsFile(data []byte, file string) (map[int]Entry, error) {
 	var doc struct {
 		Anime []struct {
-			AID    string `xml:"anidbid,attr"`
-			TVDB   string `xml:"tvdbid,attr"`
-			Season string `xml:"defaulttvdbseason,attr"`
-			Offset string `xml:"episodeoffset,attr"`
-			TMDBTV string `xml:"tmdbtv,attr"`
-			TMDBSn string `xml:"tmdbseason,attr"`
-			TMDBOf string `xml:"tmdboffset,attr"`
-			TMDB   string `xml:"tmdbid,attr"`
-			IMDB   string `xml:"imdbid,attr"`
-			Maps   []struct {
+			AID     string `xml:"anidbid,attr"`
+			TVDB    string `xml:"tvdbid,attr"`
+			Season  string `xml:"defaulttvdbseason,attr"`
+			Offset  string `xml:"episodeoffset,attr"`
+			TMDBTV  string `xml:"tmdbtv,attr"`
+			TMDBSn  string `xml:"tmdbseason,attr"`
+			TMDBOf  string `xml:"tmdboffset,attr"`
+			TMDB    string `xml:"tmdbid,attr"`
+			IMDB    string `xml:"imdbid,attr"`
+			MAL     string `xml:"malid,attr"`
+			ANN     string `xml:"annid,attr"`
+			AniList string `xml:"anilistid,attr"`
+			Kitsu   string `xml:"kitsuid,attr"`
+			Maps    []struct {
 				AniDBSeason string `xml:"anidbseason,attr"`
 				TVDBSeason  string `xml:"tvdbseason,attr"`
 				TMDBSeason  string `xml:"tmdbseason,attr"`
@@ -88,7 +92,8 @@ func parseAnimeListsFile(data []byte, file string) (map[int]Entry, error) {
 			TVDB: Placement{ID: atoi(tvdb), Season: listSeason(a.Season), Offset: atoi(a.Offset), Mapped: true},
 			TMDB: Placement{ID: atoi(a.TMDBTV), Season: listSeason(a.TMDBSn), Offset: atoi(a.TMDBOf),
 				Mapped: strings.TrimSpace(a.TMDBSn) != ""},
-			TMDBMovie: atoi(first(a.TMDB)), IMDB: imdbID(strings.Split(a.IMDB, ",")...)}
+			TMDBMovie: atoi(first(a.TMDB)), IMDB: imdbID(strings.Split(a.IMDB, ",")...),
+			MAL: atoi(a.MAL), ANN: atoi(a.ANN), AniList: atoi(a.AniList), Kitsu: atoi(a.Kitsu)}
 		e.noTVDB = e.TVDB.ID == 0 && tvdb != "" && !strings.EqualFold(tvdb, "unknown")
 		// A <mapping> is for TheTVDB (tvdbseason), TheMovieDb (tmdbseason) or both.
 		var tvdbPairs, tmdbPairs int // explicit pairs so far, at the start of Episodes

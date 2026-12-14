@@ -13,7 +13,9 @@
 // exceptions (merge takes a placement only for an id the entry lacks).
 //
 // An optional anime-list-custom.xml in the data folder (Anime-Lists format)
-// replaces whole entries and always wins, also while no list has loaded yet.
+// always wins, also while no list has loaded yet: its entry replaces the
+// lists' entry, except that the MAL, AniList, Kitsu and ANN ids it leaves as
+// 0 come from the lists.
 package mapping
 
 import (
@@ -213,6 +215,7 @@ func (l *Lists) Load(ctx context.Context, f *fetch.Client, dataDir string) error
 		errs = append(errs, fmt.Errorf("%s unreadable, keeping the %d entries of its last good version: %w", customFile, len(extra), customErr))
 	}
 	for aid, e := range extra {
+		fillLinks(&e, entries[aid])
 		entries[aid] = e
 	}
 	if extra != nil {
@@ -273,17 +276,13 @@ func merge(dst, src map[int]Entry) (added, filled int) {
 			place(&d.TVDB, s.TVDB)
 		}
 		place(&d.TMDB, s.TMDB)
-		fill := func(dv *int, sv int) {
-			if *dv == 0 && sv != 0 {
-				*dv = sv
-				changed = true
-			}
+		if fillLinks(&d, s) {
+			changed = true
 		}
-		fill(&d.TMDBMovie, s.TMDBMovie)
-		fill(&d.MAL, s.MAL)
-		fill(&d.AniList, s.AniList)
-		fill(&d.Kitsu, s.Kitsu)
-		fill(&d.ANN, s.ANN)
+		if d.TMDBMovie == 0 && s.TMDBMovie != 0 {
+			d.TMDBMovie = s.TMDBMovie
+			changed = true
+		}
 		if d.IMDB == "" && s.IMDB != "" {
 			d.IMDB = s.IMDB
 			changed = true
@@ -294,6 +293,20 @@ func merge(dst, src map[int]Entry) (added, filled int) {
 		}
 	}
 	return added, filled
+}
+
+func fillLinks(dst *Entry, src Entry) (changed bool) {
+	fill := func(dv *int, sv int) {
+		if *dv == 0 && sv != 0 {
+			*dv = sv
+			changed = true
+		}
+	}
+	fill(&dst.MAL, src.MAL)
+	fill(&dst.AniList, src.AniList)
+	fill(&dst.Kitsu, src.Kitsu)
+	fill(&dst.ANN, src.ANN)
+	return changed
 }
 
 // set builds s's reverse indexes from s.byAID and swaps it in. s.sum is

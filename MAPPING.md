@@ -21,7 +21,7 @@ Kizuna learns which AniDB entry is which TVDB series, season and episode from th
 
 | A correction changes | How |
 |---|---|
-| 🎯 Matching | which AniDB entry a `[tvdb-…]`, `[tmdb-…]` or `[imdb-…]` tag points to |
+| 🎯 Matching | which AniDB entry a `[tvdb-…]`, `[tmdb-…]`, `[imdb-…]` or `[mal-…]`-style tag points to |
 | 📺 `/tvdb` shows | which AniDB entries make up a TVDB series, and which one supplies the show details |
 | 🖼️ `/anidb` episodes | which TVDB episode gives each AniDB episode its thumbnail, summary and date |
 | 🏷️ Episode titles | which episodes are [paired](#-how-episodes-are-paired) across AniDB, TheTVDB and TheMovieDb, in both modes |
@@ -46,14 +46,14 @@ Kizuna learns which AniDB entry is which TVDB series, season and episode from th
 | `defaulttvdbseason` | the TVDB season the entry's episodes are in; `a` is TheTVDB's absolute order, `0` its specials. **Always set it when `tvdbid` is a number:** left out, it counts as `0`, so the entry becomes specials only and is its own show in every mode |
 | `episodeoffset` | AniDB episode 1 is TVDB episode 1 + offset in that season. Default `0`. Episodes that land at 0 or below get no pair |
 | `tmdbtv` · `tmdbid` · `imdbid` | TheMovieDb TV show (one number) · TheMovieDb movie · IMDb id, `tt…` |
+| `malid` · `annid` · `anilistid` · `kitsuid` | MyAnimeList · Anime News Network · AniList · Kitsu id, from the show's page there. Left out, `0` or not a number: the Fribb list's |
 | `tmdbseason` · `tmdboffset` | the same as `defaulttvdbseason` · `episodeoffset`, for the `tmdbtv` show, whose seasons often differ from TheTVDB's. Without `tmdbseason`, `tmdboffset` is ignored, TheMovieDb is paired at the TVDB season and number in `/anidb` and by absolute number in `/tvdb`, and the entry never [starts](#-how-episodes-are-paired) the TheMovieDb show |
 
 To turn your corrections off, delete the file or leave only `<anime-list/>` in it.
 
 > [!WARNING]
-> **An entry replaces that AniDB id's whole entry from both lists**, including the MyAnimeList, AniList, Kitsu and
-> ANN ids that only the Fribb list has. Those can't be written in this format, so for a corrected show a
-> `[mal-…]`-style folder tag no longer matches: use an `[anidb-…]` or `[tvdb-…]` tag. With the same `anidbid` twice in
+> **An entry replaces that AniDB id's whole entry from both lists**, except the MyAnimeList, ANN, AniList and Kitsu
+> ids (`malid` and the others, above), so a `[mal-…]`-style folder tag still matches. With the same `anidbid` twice in
 > the file, the later entry wins.
 
 ## 📖 Reading `<mapping-list>`
@@ -260,10 +260,10 @@ AniDB has 24 episodes in one entry; TheTVDB splits them into S01 (1–12) and S0
 <summary><b><a id="uc9"></a>9 · A movie, kept out of the TV series</b></summary>
 
 `tvdbid="movie"` marks the entry as having no TVDB series. `tmdbid` is the TheMovieDb movie, used for artwork and
-details:
+details, and `malid` its MyAnimeList entry:
 
 ```xml
-<anime anidbid="1260" tvdbid="movie" tmdbid="98765" imdbid="tt1234567" />
+<anime anidbid="1260" tvdbid="movie" tmdbid="98765" imdbid="tt1234567" malid="4321" />
 ```
 
 </details>
