@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -30,20 +31,34 @@ var errAniDBNotSetUp = fmt.Errorf("%w: not set up", errAniDBUnavailable)
 
 // AniDBAnime is the parsed AniDB entry, reduced to what the provider uses.
 type AniDBAnime struct {
-	AID         int
-	Type        string // "TV Series", "Movie", "OVA"...
-	Restricted  bool
-	StartDate   string
-	EndDate     string
-	Titles      []anidb.Title
-	Description string
-	Picture     string // full URL
-	Genres      []string
-	Creators    []AniDBCreator
-	Characters  []AniDBCharacter
-	MALIDs      []int
-	ANNIDs      []int          // Anime News Network
-	Episodes    []AniDBEpisode // sorted by Season, Index
+	AID          int
+	Type         string // "TV Series", "Movie", "OVA"...
+	EpisodeCount int    // <episodecount>: AniDB's count of regular episodes, 0 = unknown
+	Restricted   bool
+	StartDate    string
+	EndDate      string
+	Titles       []anidb.Title
+	Description  string
+	Picture      string // full URL
+	Genres       []string
+	Creators     []AniDBCreator
+	Characters   []AniDBCharacter
+	MALIDs       []int
+	ANNIDs       []int          // Anime News Network
+	Episodes     []AniDBEpisode // sorted by Season, Index
+}
+
+// IsMovie: an AniDB movie becomes S01E01 in a TV library.
+func (a *AniDBAnime) IsMovie() bool { return a.Type == "Movie" }
+
+// FitsMALType: MyAnimeList's media type mediaType can be this entry's.
+func (a *AniDBAnime) FitsMALType(mediaType string) bool {
+	return slices.Contains(malTypesOf[a.Type], mediaType)
+}
+
+var malTypesOf = map[string][]string{
+	"TV Series": {"tv"}, "OVA": {"ova"}, "Movie": {"movie"}, "TV Special": {"special", "tv_special"},
+	"Web": {"ona"}, "Music Video": {"music"},
 }
 
 type AniDBCreator struct{ Role, Name string }

@@ -1,6 +1,6 @@
 == default / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -33,7 +33,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == default / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -81,7 +81,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == default / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -112,7 +112,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == default / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -158,7 +158,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == default / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -179,7 +179,7 @@ logos []
 complete true
 == default / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -216,7 +216,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == default / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -251,7 +251,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == default / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -306,7 +306,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == default, cast photos / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -340,7 +340,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == default, cast photos / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -389,7 +389,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == default, cast photos / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -421,7 +421,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == default, cast photos / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -468,7 +468,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == default, cast photos / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -489,7 +489,7 @@ logos []
 complete true
 == default, cast photos / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -526,7 +526,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == default, cast photos / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -562,7 +562,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == default, cast photos / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -1034,7 +1034,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == none / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -1054,7 +1054,7 @@ logos []
 complete true
 == none / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -1322,7 +1322,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == none, cast photos / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -1342,7 +1342,7 @@ logos []
 complete true
 == none, cast photos / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -1462,7 +1462,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == cast none, cast photos / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -1495,7 +1495,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == cast none, cast photos / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -1543,7 +1543,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == cast none, cast photos / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -1574,7 +1574,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == cast none, cast photos / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -1620,7 +1620,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == cast none, cast photos / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -1641,7 +1641,7 @@ logos []
 complete true
 == cast none, cast photos / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -1678,7 +1678,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == cast none, cast photos / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -1713,7 +1713,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == cast none, cast photos / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -1916,7 +1916,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == anidb only / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -1936,7 +1936,7 @@ logos []
 complete true
 == anidb only / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -2208,7 +2208,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == anidb only, cast photos / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -2228,7 +2228,7 @@ logos []
 complete true
 == anidb only, cast photos / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -2500,7 +2500,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == tvdb only / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -2520,7 +2520,7 @@ logos []
 complete true
 == tvdb only / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -2792,7 +2792,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == tmdb only / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -2812,7 +2812,7 @@ logos []
 complete true
 == tmdb only / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -2934,7 +2934,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == mal only / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -2965,7 +2965,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == mal only / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -3011,7 +3011,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == mal only / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -3041,7 +3041,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == mal only / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -3086,7 +3086,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == mal only / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -3106,7 +3106,7 @@ logos []
 complete true
 == mal only / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -3142,7 +3142,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == mal only / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -3175,7 +3175,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == mal only / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -3378,7 +3378,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex only / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -3398,7 +3398,7 @@ logos []
 complete true
 == plex only / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -3672,7 +3672,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == ann only / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -3693,7 +3693,7 @@ logos []
 complete true
 == ann only / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -3897,7 +3897,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex first / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -3928,7 +3928,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == plex first / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -3974,7 +3974,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex first / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -3995,7 +3995,7 @@ logos []
 complete true
 == plex first / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -4203,7 +4203,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex first, cast photos / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4235,7 +4235,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == plex first, cast photos / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4282,7 +4282,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex first, cast photos / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -4303,7 +4303,7 @@ logos []
 complete true
 == plex first, cast photos / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -4430,7 +4430,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex last / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4463,7 +4463,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == plex last / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4511,7 +4511,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex last / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4542,7 +4542,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == plex last / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4588,7 +4588,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex last / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -4609,7 +4609,7 @@ logos []
 complete true
 == plex last / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -4646,7 +4646,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == plex last / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4681,7 +4681,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == plex last / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4817,7 +4817,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == reversed / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4848,7 +4848,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == reversed / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -4894,7 +4894,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == reversed / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -4915,7 +4915,7 @@ logos []
 complete true
 == reversed / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -5514,7 +5514,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == mixed / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5548,7 +5548,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == mixed / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5597,7 +5597,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == mixed / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5628,7 +5628,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == mixed / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5674,7 +5674,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == mixed / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -5695,7 +5695,7 @@ logos []
 complete true
 == mixed / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -5732,7 +5732,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == mixed / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5768,7 +5768,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == mixed / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5824,7 +5824,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == mixed, no plex key / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5852,7 +5852,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == mixed, no plex key / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5895,7 +5895,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == mixed, no plex key / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5921,7 +5921,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == mixed, no plex key / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -5962,7 +5962,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == mixed, no plex key / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -5981,7 +5981,7 @@ logos []
 complete true
 == mixed, no plex key / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -6016,7 +6016,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == mixed, no plex key / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -6046,7 +6046,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == mixed, no plex key / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -6246,7 +6246,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == title tvdb, rest none / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -6266,7 +6266,7 @@ logos []
 complete true
 == title tvdb, rest none / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -6536,7 +6536,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == summary tmdb, rest none / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -6556,7 +6556,7 @@ logos []
 complete true
 == summary tmdb, rest none / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask metadata.provider.plex.tv/library/metadata/matches/1/tmdb://900?
@@ -6676,7 +6676,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == tvdb fails / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -6710,7 +6710,7 @@ logos []
 complete false
 == tvdb fails / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -6759,7 +6759,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "pl
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 == tvdb fails / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -6791,7 +6791,7 @@ logos []
 complete false
 == tvdb fails / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -6838,7 +6838,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "pl
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 == tvdb fails / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -6859,7 +6859,7 @@ logos []
 complete true
 == tvdb fails / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -6896,7 +6896,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == tvdb fails / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -6932,7 +6932,7 @@ logos []
 == tvdb fails / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -6988,7 +6988,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "pl
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] used [] offered ["tvdb=" "tmdb=" "plex="]
 == plex fails / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7021,7 +7021,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == plex fails / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7069,7 +7069,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex fails / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7100,7 +7100,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == plex fails / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7146,7 +7146,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex fails / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -7167,7 +7167,7 @@ logos []
 complete true
 == plex fails / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -7204,7 +7204,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == plex fails / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7239,7 +7239,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == plex fails / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7294,7 +7294,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex fails, plex first / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7328,7 +7328,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete false
 == plex fails, plex first / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7377,7 +7377,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex fails, plex first / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7408,7 +7408,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == plex fails, plex first / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7454,7 +7454,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex fails, plex first / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -7475,7 +7475,7 @@ logos []
 complete true
 == plex fails, plex first / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -7512,7 +7512,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == plex fails, plex first / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7548,7 +7548,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == plex fails, plex first / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7604,7 +7604,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex fails, cast photos / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7638,7 +7638,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete false
 == plex fails, cast photos / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7687,7 +7687,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex fails, cast photos / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7719,7 +7719,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == plex fails, cast photos / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7766,7 +7766,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == plex fails, cast photos / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -7787,7 +7787,7 @@ logos []
 complete true
 == plex fails, cast photos / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -7824,7 +7824,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == plex fails, cast photos / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7860,7 +7860,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == plex fails, cast photos / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7916,7 +7916,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == scores none / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7949,7 +7949,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == scores none / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -7997,7 +7997,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == scores none / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8028,7 +8028,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == scores none / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8074,7 +8074,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == scores none / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -8095,7 +8095,7 @@ logos []
 complete true
 == scores none / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -8132,7 +8132,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == scores none / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8167,7 +8167,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == scores none / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8222,7 +8222,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == scores tmdb / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8255,7 +8255,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == scores tmdb / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8303,7 +8303,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == scores tmdb / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8334,7 +8334,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == scores tmdb / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8380,7 +8380,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == scores tmdb / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -8401,7 +8401,7 @@ logos []
 complete true
 == scores tmdb / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -8438,7 +8438,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == scores tmdb / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8473,7 +8473,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == scores tmdb / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8528,7 +8528,7 @@ field Season 2 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 2 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == rating of another country / anidb-100 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8562,7 +8562,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == rating of another country / anidb-100 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8611,7 +8611,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == rating of another country / anidb-200 / reports false
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8642,7 +8642,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 complete true
 == rating of another country / anidb-200 / reports true
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/6?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8688,7 +8688,7 @@ field Season 1 backgrounds order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tv
 field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb"] used ["tvdb"] offered ["tvdb=1 logos"]
 == rating of another country / anidb-300 / reports false
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -8709,7 +8709,7 @@ logos []
 complete true
 == rating of another country / anidb-300 / reports true
 ask api.anidb.net/httpapi?aid=300&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/movie/900/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/movie/900?api_key=key&append_to_response=credits%2Crelease_dates&language=en-US
 ask cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=7
@@ -8746,7 +8746,7 @@ field Season 1 logos order ["tvdb" "tmdb" "plex"] asked ["tvdb" "tmdb" "plex"] u
 == rating of another country / tvdb-500 / reports false
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
@@ -8782,7 +8782,7 @@ logos ["https://artworks.thetvdb.com/logo.png"]
 == rating of another country / tvdb-500 / reports true
 ask api.anidb.net/httpapi?aid=100&client=kizunatest&clientver=1&protover=1&request=anime
 ask api.anidb.net/httpapi?aid=200&client=kizunatest&clientver=1&protover=1&request=anime
-ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating
+ask api.myanimelist.net/v2/anime/5?fields=synopsis%2Cmain_picture%2Cgenres%2Cstudios%2Cstart_date%2Crating%2Cmedia_type%2Cnum_episodes
 ask api.themoviedb.org/3/tv/77/images?api_key=key&include_image_language=en%2Cja%2Cnull
 ask api.themoviedb.org/3/tv/77/season/1?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US
 ask api.themoviedb.org/3/tv/77/season/2?api_key=key&append_to_response=images&include_image_language=en%2Cja%2Cnull&language=en-US

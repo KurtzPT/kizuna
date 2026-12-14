@@ -12,7 +12,7 @@ import (
 	"kizuna/internal/fetch"
 )
 
-const malURL = "api.myanimelist.net/v2/anime/%d?fields=synopsis,main_picture,genres,studios,start_date,rating"
+const malURL = "api.myanimelist.net/v2/anime/%d?fields=synopsis,main_picture,genres,studios,start_date,rating,media_type,num_episodes"
 
 // MAL's anime details (API v2, documented shape): the rewrite credit is
 // cut from the synopsis, the rating mapped to the US label, the large
@@ -26,7 +26,7 @@ func TestMALAnime(t *testing.T) {
 		  "synopsis": "  During their decade-long quest...\n\n[Written by MAL Rewrite]\n", "mean": 9.3,
 		  "genres": [{"id": 2, "name": "Adventure"}, {"id": 8, "name": "Drama"}],
 		  "studios": [{"id": 11, "name": "Madhouse"}, {"id": 2, "name": "Other"}],
-		  "start_date": "2023-09-29", "rating": "pg_13"}`,
+		  "start_date": "2023-09-29", "rating": "pg_13", "media_type": "tv", "num_episodes": 28}`,
 		fmt.Sprintf(malURL, 1): `{"id": 1, "title": "Cowboy Bebop",
 		  "main_picture": {"medium": "https://cdn.myanimelist.net/images/anime/4/19644.jpg"},
 		  "synopsis": "Bounty hunters.", "genres": [], "studios": [], "start_date": "1998-04", "rating": "unknown"}`,
@@ -43,6 +43,12 @@ func TestMALAnime(t *testing.T) {
 	d := a.Details
 	if d.Date != "2023-09-29" || strings.Join(d.Genres, ",") != "Adventure,Drama" || d.Studio != "Madhouse" || d.Ratings["US"] != "PG-13" {
 		t.Errorf("details %+v", d)
+	}
+	if a.MediaType != "tv" || a.Episodes != 28 {
+		t.Errorf("type %q, %d episodes, want tv, 28", a.MediaType, a.Episodes)
+	}
+	if _, _, ok := f.Cached("mal/v3-52991.json"); !ok {
+		t.Error("the answer isn't cached under mal/v3-52991.json")
 	}
 
 	b, err := m.Anime(ctx, 1, Airing)

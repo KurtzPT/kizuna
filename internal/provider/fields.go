@@ -173,26 +173,21 @@ func (ss *showSources) setPlex(ctx context.Context, r sources.PlexRef) {
 // starts it there.
 func (ss *showSources) plexFirst() bool { return ss.plexRef.Movie || ss.first.tvdb }
 
-// setAniDB sets AniDB's details (nil = none) and the ANN and MAL entries
-// they link to (else the mapping's), once per build. A /tvdb build sets them
-// once AniDB has answered: before that, only what doesn't depend on its
-// answer is asked (warmEarly: TheTVDB's and TheMovieDb's values, Plex's art).
+// setAniDB sets AniDB's details (nil = none) and the ANN and MAL entries,
+// once per build. A /tvdb build sets them once AniDB has answered: before
+// that, only what doesn't depend on its answer is asked (warmEarly:
+// TheTVDB's and TheMovieDb's values, Plex's art).
 func (ss *showSources) setAniDB(ctx context.Context, a *sources.AniDBAnime, entry mapping.Entry) {
 	p := ss.p
 	ss.a = a
-	annID, malID := entry.ANN, entry.MAL
-	if a != nil && len(a.ANNIDs) > 0 {
+	annID := entry.ANN
+	if annID == 0 && a != nil && len(a.ANNIDs) > 0 {
 		annID = a.ANNIDs[0]
-	}
-	if a != nil && len(a.MALIDs) > 0 {
-		malID = a.MALIDs[0]
 	}
 	if annID != 0 { // the closures only when used: they allocate
 		ss.ann.from(missANN, annID, true, func() (sources.ANNAnime, error) { return p.ann.Anime(ctx, annID, ss.phase) })
 	}
-	if malID != 0 {
-		ss.mal.from(missMAL, malID, p.mal.Enabled(), func() (sources.MALAnime, error) { return p.mal.Anime(ctx, malID, ss.phase) })
-	}
+	ss.setMAL(ctx, a, entry.MAL)
 	// A movie only AniDB's type says is one (no TheMovieDb movie id) is
 	// asked for as a movie, by its IMDb id: known only now. Not in a /tvdb
 	// build, whose Plex lazies warmEarly may already use (a series anyway).

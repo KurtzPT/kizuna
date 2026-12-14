@@ -389,7 +389,7 @@ func TestSourceOfKey(t *testing.T) {
 		"tvdb3/series/5.json":                           "tvdb",
 		"tvdb4/x.json":                                  "tvdb",
 		"tmdb/tv/77.json":                               "tmdb",
-		"mal/v2-21-full.json":                           "mal",
+		"mal/v3-21.json":                                "mal",
 		"ann/5.xml":                                     "ann",
 		"mapping/anime-list-master.xml":                 "map",
 		"https://api4.thetvdb.com/v4/login":             "tvdb",
