@@ -30,7 +30,7 @@ says why.
 
 | | Report it |
 |---|---|
-| ✅ | an API key, AniDB client name or Plex token in a log, an answer or an error page |
+| ✅ | an API key, AniDB client name, or Plex token in a log, an answer, or an error page |
 | ✅ | a request from outside `ALLOW_FROM`, or for a host name outside `ALLOWED_HOSTS`, that gets through |
 | ✅ | a request that makes Kizuna read or write files outside its data folder |
 | ✅ | a request that crashes Kizuna, or makes it use unbounded memory or disk |
@@ -59,7 +59,7 @@ may talk to it, and what it exposes:
 |---|---|---|
 | **Private clients only** | an accidental port forward: a request from a public address gets `403`. Kizuna checks the connection's own address, never `X-Forwarded-For`, which a client can fake | [`ALLOW_FROM`](SETTINGS.md#%EF%B8%8F-access), default `private` |
 | **Known host names only** | DNS rebinding: a web page that points its own domain at your LAN to reach Kizuna through your browser. Kizuna doesn't know that name, so it refuses | [`ALLOWED_HOSTS`](SETTINGS.md#%EF%B8%8F-access) |
-| **Secrets hidden** | API keys, the AniDB client name and Plex tokens never appear in answers or logs | built in |
+| **Secrets hidden** | API keys, the AniDB client name, and Plex tokens never appear in answers or logs | built in |
 | **Locked-down container** | non-root user, read-only filesystem, no Linux capabilities, no privilege gain, no shell in the image | `compose.yml`, Unraid template, `Dockerfile` |
 | **AniDB fair use** | a burst of requests breaking AniDB's limits and getting your IP banned | built in, [fixed](GUIDE.md#-anidb-fair-use) |
 | **Checked code** | GitHub Actions pinned to exact commits. CodeQL and `govulncheck` on every change, and `govulncheck` weekly on the published images. Dependabot updates | `.github/workflows` |
@@ -83,6 +83,6 @@ Kizuna connects only to these:
 |---|---|---|
 | AniDB, TheTVDB, TheMovieDb, MyAnimeList, Anime News Network | to look up the shows in your library | the show's id, and that service's own key or client name, never another's |
 | Your Plex server (`PLEX_URL`), only if you set it | to name openings and endings | your `PLEX_TOKEN`, only to that server |
-| Plex's metadata service, `metadata.provider.plex.tv`, only if you set `PLEX_TOKEN` | the `plex` source: to look up the shows in your library | the show's TheTVDB, TheMovieDb or IMDb id, and your `PLEX_TOKEN`, only to that service |
+| Plex's metadata service, `metadata.provider.plex.tv`, only if you set `PLEX_TOKEN` | the `plex` source: to look up the shows in your library | the show's TheTVDB, TheMovieDb, or IMDb id, and your `PLEX_TOKEN`, only to that service |
 | IMDb's dataset files, `datasets.imdbws.com`, unless `SCORE_SOURCES` leaves out `imdb` | to show IMDb's audience scores | nothing: public files, no key |
 | GitHub | to download the public id mapping and AniDB title lists | nothing about you or your library |

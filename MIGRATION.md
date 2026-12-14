@@ -37,15 +37,15 @@ flowchart LR
 | **`tvdb3`** | `[tvdb3-81797]`, absolute `S02E26` | `-m tvdb` → `/tvdb` | every episode outside season 1 |
 | **`tvdb`** | `[tvdb-81797]`, per season `S02E01` | `-m tvdb` → `/tvdb` | every episode outside season 1, [renumbered](#plain-tvdb-folders-per-season-numbers) to absolute |
 | a mix | any | `-m auto` → `/auto` | per folder, by its tag ([rules](#auto-rules)) |
-| `anidb2`–`anidb4`, `tvdb2`, `tvdb4`–`tvdb6` | `[anidb2-23]`, `[tvdb4-81797]`… | `-m anidb` or `-m tvdb`, with a warning | as for `anidb` or `tvdb3`, in Kizuna's numbering, not HAMA's |
+| `anidb2`–`anidb4`, `tvdb2`, `tvdb4`–`tvdb6` | `[anidb2-23]`, `[tvdb4-81797]`… | `-m anidb` → `/anidb`, `-m tvdb` → `/tvdb`, with a warning | as for `anidb` or `tvdb3`, in Kizuna's numbering, not HAMA's |
 
-- **`[anidb2-…]`, `[tvdb4-…]` and the other orders in the last row** still find the right show. Check their hints
+- **`[anidb2-…]`, `[tvdb4-…]`, and the other orders in the last row** still find the right show. Check their hints
   against your files.
-- **`[tmdb-…]` and `[imdb-…]` folders** get the mode's rules, or [Kizuna's](#auto-rules) in `-m auto`, with no
-  warning.
+- **`[tmdb-…]` and `[imdb-…]` folders** get the rules of the `-m` mode. With `-m auto` they get the default mode's
+  rules, as [`auto` rules](#auto-rules) says. The script gives no warning for them.
 - **Openings and endings** such as `NCOP1` stay [extras](#openings-and-endings) and get no hints.
-- **Left out on purpose:** HAMA's collections, online theme songs and rating badges. Local `theme.mp3` files still
-  work through *Plex Local Media* ([setup step 3](SETUP.md#-3-register-kizuna-in-plex)).
+- **Left out on purpose:** HAMA's collections, online theme songs, and rating badges. Local `theme.mp3` files still
+  work through *Plex Local Media*, which [setup step 3](SETUP.md#-3-register-kizuna-in-plex) adds.
 
 > [!IMPORTANT]
 > **Tag plain HAMA `tvdb` shows `[tvdb-…]`**, with no digit after `tvdb`, before the dry run. Without the tag, the
@@ -76,7 +76,7 @@ chmod +x kizuna-migrate.sh
 
 | | Needs | Library path |
 |---|---|---|
-| **Linux, NAS** | `bash` 4.4+, `curl`, `jq`. On a NAS such as Unraid, Synology or TrueNAS, run it on the host, with its path | `/mnt/user/Anime` |
+| **Linux, NAS** | `bash` 4.4+, `curl`, and `jq`. On a NAS such as Unraid, Synology, or TrueNAS, run it on the host, with its path | `/mnt/user/Anime` |
 | **macOS** | `brew install bash jq`, then start it as `"$(brew --prefix)/bin/bash" kizuna-migrate.sh …` (macOS ships bash 3.2) | `/Volumes/Anime` |
 | **Windows, WSL** (recommended) | `wsl --install`, then `sudo apt install curl jq` in Ubuntu. For a share: `sudo mkdir -p /mnt/anime && sudo mount -t drvfs '\\nas\Anime' /mnt/anime` | `/mnt/d/Anime` |
 | **Windows, Git Bash** | [Git for Windows](https://git-scm.com/download/win) and `winget install jqlang.jq` | `/d/Anime`, `//nas/Anime` |
@@ -105,13 +105,13 @@ grep '^WARNING' plan.txt         # everything the script left alone
 grep 'files to write' plan.txt   # summary
 ```
 
-Without Kizuna, `curl` or `jq`, `tvdb` mode stops. `anidb` and `auto` carry on, with a `note:` on what they can't
+If Kizuna, `curl`, or `jq` is missing, `tvdb` mode stops. `anidb` and `auto` carry on, with a `note:` on what they can't
 plan.
 
 | Look for | Means | Fix |
 |---|---|---|
 | an episode number that doesn't match the file | the name was misread | write that hint [by hand](#-your-own-plexmatch-files) |
-| a special, opening or ending on an unexpected `S00E` number | AniDB's own numbering | check the [variants](#openings-and-endings-with-variants) |
+| a special, opening, or ending on an unexpected `S00E` number | AniDB's own numbering | check the [variants](#openings-and-endings-with-variants) |
 | `SP1` and `OVA1` both on `S00E01` | Plex shows them as one episode | rename them, or write their hints [by hand](#-your-own-plexmatch-files) |
 | a `tvdb` season that's off, `S03` where you expect `S02` | TheTVDB's seasons differ, or a wrong mapping | [fix the mapping](MAPPING.md) |
 | renumbered `[tvdb-…]` files off by one, or one with no hint | see [plain `tvdb` folders](#plain-tvdb-folders-per-season-numbers) | compare with TheTVDB |
@@ -155,8 +155,8 @@ A new episode outside season 1 in a `tvdb` show, such as `Show - 038.mkv`, has n
 - **re-run the script**, dry run then `-a`, which adds `ep: S02E38: Show - 038.mkv`, or
 - **name the file the way Kizuna numbers it**: `Show - S02E38.mkv`.
 
-Then run **Scan Library Files**. The same goes for `anidb` specials and trailers (`S00Exx`,
-[Kizuna's number](README.md#anidb-one-anidb-entry-per-show)) and a lone movie (`S01E01`).
+Then run **Scan Library Files**. The same goes for `anidb` specials and trailers, named `S00Exx` with
+[Kizuna's number](README.md#anidb-one-anidb-entry-per-show), and for a lone movie, named `S01E01`.
 
 ---
 
@@ -167,9 +167,9 @@ Then run **Scan Library Files**. The same goes for `anidb` specials and trailers
 | Your ASS layout | The scanner reads | Action |
 |---|---|---|
 | `Show [anidb-23]/Show - 01.mkv` … `- 148.mkv`, `S01E05`, `Specials/Show - 01.mkv` | the right number | none |
-| specials: `SP3` `Special 3` `OVA2` `OAD` | skipped | 🔧 `ep: S00E03: … SP3.mkv`. A bare `OVA`, `OAD` or `Special` is `S00E01` |
+| specials: `SP3` `Special 3` `OVA2` `OAD` | skipped | 🔧 `ep: S00E03: … SP3.mkv`. A bare `OVA`, `OAD`, or `Special` is `S00E01` |
 | trailers: `PV` `PV2` `CM` `Trailer` `Teaser` `Promo` `Preview` | skipped | 🔧 `ep: S00E201: … PV.mkv`, `PV2` is `S00E202` |
-| a movie: the **only** video in the folder, not counting specials, trailers, openings and endings: `Movie (2016).mkv` | skipped | 🔧 `ep: S01E01: Movie (2016).mkv` |
+| a movie: the **only** video in the folder, not counting specials, trailers, openings, and endings: `Movie (2016).mkv` | skipped | 🔧 `ep: S01E01: Movie (2016).mkv` |
 | other videos without a number: `Movie Part A.mkv` next to `Movie Part B.mkv`, `Show - Recap.mkv` next to episodes | skipped | ✋ add a number, or write their hints [by hand](#-your-own-plexmatch-files) |
 | openings and endings | made extras | none ([below](#openings-and-endings)) |
 | HAMA `anidb.id`, `tvdb.id`… | ignored by Plex | ✋ rename the folder ([`.id` files](#hama-id-files)) |
@@ -181,7 +181,7 @@ Then run **Scan Library Files**. The same goes for `anidb` specials and trailers
 
 <sub>🔧 the script does it &nbsp;·&nbsp; ✋ you do it</sub>
 
-A file numbered ` - 13`, `E13`, `Ep 13`, `Episode 13` or `S01E13` is an episode whatever its title says, so
+A file numbered ` - 13`, `E13`, `Ep 13`, `Episode 13`, or `S01E13` is an episode whatever its title says, so
 `Show Ep 13 - Christmas Special.mkv` gets no hint. `Show 13 - Christmas Special.mkv`, numbered before the dash, is
 planned as a special: rename it, or write its `ep:` line [by hand](#-your-own-plexmatch-files) first. Underscores
 read as spaces: `[Group]_Show_-_SP3_[1080p].mkv` is `Show - SP3.mkv`.
@@ -225,12 +225,12 @@ openings 1a and 1b, gets 1a's number with a warning.
 > [!NOTE]
 > The numbers need **Kizuna running with AniDB details** for the show, at [`-u`](#-command-line-reference). Without
 > it, `OP1` and `ED2` get `S00E101` and `S00E152` from the name, and variants get none. If Kizuna sends opening and
-> ending titles in another language, the script gives no numbers and says so. For the run, put `en` first in
+> ending titles in a language other than English or Japanese, the script gives no numbers and says so. For the run, put `en` first in
 > [`EPISODE_LANGS`](SETTINGS.md#-matching--titles), restart Kizuna, then set it back.
 
 ### HAMA `.id` files
 
-**Plex never reads** HAMA's `anidb.id`, `tvdb.id`, `tvdb3.id`, `tmdb.id` or `imdb.id`. For a folder without an id
+**Plex never reads** HAMA's `anidb.id`, `tvdb.id`, `tvdb3.id`, `tmdb.id`, or `imdb.id`. For a folder without an id
 tag, the script plans as if the tag were there and warns with the folder name to use:
 
 ```text
@@ -242,7 +242,7 @@ WARNING: …/Cowboy Bebop: anidb.id says [anidb-23], but Plex never reads .id fi
 > **Rename those folders before step 4**, or Kizuna matches them by title. The hints stay valid.
 
 `tvdb.id` becomes a plain [`[tvdb-…]`](#plain-tvdb-folders-per-season-numbers) tag, `tvdb3.id` a `[tvdb3-…]` one. A
-folder that already has a tag ignores its `.id` file. With several, the first of `anidb`, `tvdb`, `tmdb` and `imdb`
+folder that already has a tag ignores its `.id` file. With several, the first of `anidb`, `tvdb`, `tmdb`, and `imdb`
 wins, with a warning.
 
 ### `tvdb` rules
@@ -263,9 +263,9 @@ hint with its season and absolute number, `S02E26` and not `S02E01`:
   `Movie (2016)-trailer.mkv`. Rename an episode whose name ends in a Plex extras suffix such as `-trailer` or
   `-scene`.
 - **Episode numbers** come from ` - 033`, `E33`, `Ep 33`, `Episode 33`, or a number at the end of the name, not from
-  `[…]`, `(…)` or `{…}` groups. The script reports a file with no number.
-- **A lone unnumbered movie** gets `ep: S01E01`. Tag its folder `[anidb-…]`, not with the series' tag
-  ([why](GUIDE.md#-movies-and-specials)).
+  `[…]`, `(…)`, or `{…}` groups. The script reports a file with no number.
+- **A lone unnumbered movie** gets `ep: S01E01`. Tag its folder `[anidb-…]`, not with the series' tag.
+  [Movies and specials](GUIDE.md#-movies-and-specials) says why.
 - **Specials** are only reported: add their `ep: S00Exx:` lines [yourself](#-your-own-plexmatch-files).
 
 ### Plain `tvdb` folders: per-season numbers
@@ -299,8 +299,8 @@ the first id tag in the folder name or a file name.
 
 > [!IMPORTANT]
 > **Tag your untagged folders.** In Plex, `/auto` also follows a show's existing HAMA GUID, which the script can't
-> see: it plans an untagged folder with [`AUTO_DEFAULT`](SETTINGS.md#-matching--titles) instead. A tag decides for
-> both.
+> see: it plans an untagged folder with [`AUTO_DEFAULT`](SETTINGS.md#-matching--titles) instead. With a tag, Plex
+> and the script pick the same mode.
 
 ## 📄 Your own `.plexmatch` files
 
@@ -327,13 +327,13 @@ kizuna-migrate.sh [-m anidb|tvdb|auto] [-u URL] [-a] LIBRARY
 
 | Option | Meaning | Default |
 |---|---|---|
-| `-m` | mode: `anidb`, `tvdb` or `auto` | `anidb` |
+| `-m` | mode: `anidb`, `tvdb`, or `auto` | `anidb` |
 | `-u` | Kizuna's address, needed by `tvdb`, by `auto` except for `[anidb-N]` folders, and by `anidb` for opening and ending numbers | `$KIZUNA_URL`, else `http://localhost:32600` |
 | `-a` | write the plan | off: dry run |
 
 - **It only writes `.plexmatch` files** in show folders, never one that is a symlink: it lists that file's hints for
   you to add.
 - **Every folder in `LIBRARY` is a show**, except hidden ones. Loose videos in `LIBRARY` are ignored. It reads
-  `mkv`, `mp4`, `avi`, `m4v`, `ts`, `m2ts`, `wmv`, `mov`, `webm`, `ogm`, `flv` and `mpg` files up to 6 levels below a
+  `mkv`, `mp4`, `avi`, `m4v`, `ts`, `m2ts`, `wmv`, `mov`, `webm`, `ogm`, `flv`, and `mpg` files up to 6 levels below a
   show folder, except in `extras/` and hidden subfolders, and follows symlinks as Plex does.
 - **Running it twice changes nothing.** After you add episodes, it only adds their hints.

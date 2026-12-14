@@ -76,13 +76,13 @@ Kizuna [finds the show](#-how-a-show-is-found) and describes it.
 
 Each mode has its own provider URL. A library uses one.
 
-| Mode | A show in Plex is… | Files look like | Pick it when | On with |
+| Mode | A show in Plex is… | Files look like | Pick it when | Needs |
 |---|---|---|---|---|
 | **`/anidb`** | one **AniDB entry** | `Show - 01.mkv` … `Show - 148.mkv` | every season or sequel is its own folder | `ANIDB_CLIENT` |
 | **`/tvdb`** | one **TVDB series** | `Show - S02E26.mkv` | one folder per series, with seasons | a TheTVDB key |
 | **`/auto`** | either, **per folder** | both, side by side | your library mixes the two | either |
 
-A mode is **on** when the [key](SETUP.md#-1-get-your-keys) in its last column is set, and **off** without it.
+A mode is **on** when the [key](SETUP.md#-1-get-your-keys) in its **Needs** column is set, and **off** without it.
 
 *Attack on Titan* in `/anidb` and `/tvdb`:
 
@@ -151,14 +151,14 @@ flowchart LR
 - **Seasons and episodes** are TheTVDB's, and numbers keep counting: season 2 starts at **26**. A `Season 02/`
   folder works, but `S02` in the name is enough.
 - **Specials** are season 0, with TheTVDB's numbers.
-- **Show details** come from the series' first AniDB entry, **episode titles** from each season's entry.
+- **Show details** come from the series' first AniDB entry, and **episode titles** come from each season's entry.
 - **Movies and OVAs** without a TVDB series, or among the series' specials, are their own `/anidb`
   shows. See [movies and specials](GUIDE.md#-movies-and-specials).
 - A series with no episodes on TheTVDB needs `/anidb`.
 
 ### `/auto`: both in one library
 
-Each show folder picks its rules:
+`/auto` picks the mode for each show folder:
 
 ```mermaid
 flowchart TD
@@ -175,11 +175,11 @@ flowchart TD
  └─ 📁 Cowboy Bebop                            ← the default mode
 ```
 
-A folder with no AniDB or TVDB tag gets the default mode, `/anidb` unless you set
+A folder with no AniDB or TVDB tag or GUID gets the default mode, `/anidb` unless you set
 [`AUTO_DEFAULT`](SETTINGS.md#-matching--titles).
 
 > [!NOTE]
-> With only one of `/anidb` and `/tvdb` on, `/auto` gives every show that mode's rules, except a show tagged for the
+> With only one of `/anidb` and `/tvdb` on, `/auto` uses that mode for every show, except a show tagged for the
 > other mode, which gets no match.
 
 ## 🔍 How a show is found
@@ -192,7 +192,8 @@ The first piece of evidence that names a show wins:
 | 2 | **The GUID Plex already has** from another agent | `com.plexapp.agents.thetvdb://81797`, a HAMA `anidb-69` GUID, `imdb://tt0388629` |
 | 3 | **AniDB title search** | `Hunter x Hunter` + year 2011 → *Hunter x Hunter (2011)*, not the 1999 series |
 
-- **Fix Match** lists the show the tag or GUID names first, then results for the title you type. No need to unmatch.
+- **Fix Match** lists the show the tag or GUID names first, then results for the title you type. You don't need to
+  unmatch the show first.
 - **Ids from other sites** lead to an AniDB entry through the [id mapping](#-id-mapping).
 
 > [!TIP]
@@ -221,8 +222,8 @@ Two community lists connect AniDB to every other site:
 
 | List | Adds |
 |---|---|
-| [Anime-Lists](https://github.com/Anime-Lists/anime-lists) | TVDB, TMDB, and IMDb ids, and how episodes line up with TheTVDB's seasons |
-| [Fribb/anime-lists](https://github.com/Fribb/anime-lists) | MyAnimeList, AniList, Kitsu, and ANN ids, and the TVDB, TMDB, and IMDb ids Anime-Lists lacks |
+| [Anime-Lists](https://github.com/Anime-Lists/anime-lists) | TheTVDB, TheMovieDb, and IMDb ids, and how episodes line up with TheTVDB's seasons |
+| [Fribb/anime-lists](https://github.com/Fribb/anime-lists) | MyAnimeList, AniList, Kitsu, and ANN ids, and the TheTVDB, TheMovieDb, and IMDb ids Anime-Lists lacks |
 
 To fix a wrong mapping or IMDb episode score, see [MAPPING.md](MAPPING.md).
 

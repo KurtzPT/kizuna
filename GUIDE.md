@@ -15,8 +15,8 @@
 ---
 ## 🔍 Matching in detail
 
-Kizuna tries the id tag, then Plex's GUID, then the title ([how a show is found](README.md#-how-a-show-is-found)),
-with these exceptions:
+Kizuna tries the id tag, then Plex's GUID, then the title, as [how a show is found](README.md#-how-a-show-is-found)
+says. These cases are the exceptions:
 
 | Case | What happens |
 |---|---|
@@ -24,12 +24,12 @@ with these exceptions:
 | A `[tmdb-…]` tag or a `tmdb://` GUID | A TheMovieDb **TV show** id, unless only a movie has that number. If both do, a matching title can pick the movie |
 | In `/anidb`, an id with several AniDB entries, such as a TVDB series split by season | The first entry in that site's order, with movies and specials last |
 | An *[Unknown Show]* folder, such as `[Oshi no Ko]`, whose brackets Plex drops | The title search uses the folder's name, for every file inside it |
-| **Fix Match** on a show its tags left unmatched | Still lists results for the title you type, for a show only |
+| **Fix Match** on a show | Lists the show its tag or GUID names first, then up to 10 AniDB titles that match the title you type, even below `MIN_SCORE`. Two id tags, or a tag for a mode that is off, don't empty the list |
 
 ## 🎬 Movies and specials
 
 TheTVDB often files movies, OVAs, and specials among a series' specials: One Piece Film Red is S00E46 of One Piece.
-Kizuna makes each **its own show, in every mode**, with the `/anidb` rules: the movie is `S01E01`.
+Kizuna makes each **its own show, in every mode**, with the `/anidb` numbering: the movie is `S01E01`.
 
 | You have | You get |
 |---|---|
@@ -45,14 +45,14 @@ Kizuna makes each **its own show, in every mode**, with the `/anidb` rules: the 
 
 ## 📺 Plex as a source
 
-The source `plex` is what Plex's own *Plex Series* agent shows. By default only Anime News Network comes after it,
-so it fills what AniDB, TheTVDB, TheMovieDb, and MyAnimeList leave empty: often logos, backgrounds, cast photos,
-and episode thumbnails.
+The source `plex` is what Plex's own *Plex Series* agent shows. In the default source lists, only Anime News Network
+comes after `plex`. So `plex` fills what AniDB, TheTVDB, TheMovieDb, and MyAnimeList leave empty: often logos,
+backgrounds, cast photos, and episode thumbnails.
 
 - **Turn it on:** set [`PLEX_TOKEN`](SETTINGS.md#-accounts--keys).
 - **Prefer it, or turn it off:** move `plex` up in a [source list](SETTINGS.md#-sources-per-field), or take it out.
 - **Plex's photos for another source's people:** set [`CAST_PHOTOS_FROM_PLEX=true`](SETTINGS.md#-sources-per-field).
-  The cast stays the one `CAST_SOURCES` picks, and each person gets Plex's photo. `CREW_PHOTOS_FROM_PLEX=true` does
+  The cast stays the one `CAST_SOURCES` picks, and each person Plex knows gets Plex's photo. `CREW_PHOTOS_FROM_PLEX=true` does
   the same for the episodes' directors, writers, and producers.
 - **Each show needs an id for Plex:** a series needs a TheTVDB id in the [id mapping](README.md#-id-mapping), and a
   movie a TheMovieDb or IMDb id. A show without one gets nothing from Plex.
@@ -62,8 +62,8 @@ and episode thumbnails.
 
 ## 🎵 Openings and endings
 
-Plex Media Server 1.43.5 picks openings and endings by file name alone, before Kizuna or a
-[`.plexmatch`](MIGRATION.md#-how-it-works) hint has a say:
+Plex Media Server 1.43.5 picks openings and endings by file name alone, before it reads Kizuna's data or a
+[`.plexmatch`](MIGRATION.md#-how-it-works) hint:
 
 | The name has, as a separate word | Example | Plex makes the file |
 |---|---|---|
@@ -111,7 +111,8 @@ never refreshes a show in Plex itself, so run **Refresh Metadata** later to see 
 | A change on AniDB shows up late | Within 6 days, later for a show that ended: see [Cache cleanup](SETTINGS.md#-cache-cleanup) |
 | Nothing new from AniDB for a day | Kizuna waits up to 24 hours after a failure: see [Sources and keys](#sources-and-keys) |
 
-Restarts don't reset the limits. Meanwhile, other sources fill in.
+Restarts don't reset the limits, as long as Kizuna can write to its data folder. While Kizuna waits for AniDB, the
+other sources fill in.
 
 ## 📜 Logs
 
@@ -134,7 +135,7 @@ Logs go to `docker logs kizuna` and `logs/kizuna.log` in the data folder, kept p
 2. Open **`reports/index.html`** in the data folder in a browser. No server is needed.
 
 The index lists every show and unmatched title, newest first, and filters by title, id, mode, or status. A show's
-page covers its last 5 refreshes:
+page covers its last 5 builds, one per refresh:
 
 | Part | Shows |
 |---|---|
@@ -170,7 +171,7 @@ from Kizuna's [log](#-logs), except those marked *Plex*.
 | An id tag seems ignored | Kizuna doesn't know that id, such as after a typo or when the [id mapping](README.md#-id-mapping) lacks it. It skips the tag without a warning and [matches by GUID or title](#-matching-in-detail) |
 | A new anime isn't found by its AniDB id | AniDB's daily title list doesn't have it yet. Refresh the show a day later |
 | `match: more than one id tag; only one is allowed` | Keep one tag in the folder and file names |
-| `/auto`: `match: id tag needs /tvdb, which is off`, or `/anidb` | Set [that mode's key](SETUP.md#-1-get-your-keys) to turn it on, or change the tag |
+| `/auto`: `match: id tag needs /tvdb, which is off`, or the same for `/anidb` | Set [that mode's key](SETUP.md#-1-get-your-keys) to turn it on, or change the tag |
 | `a request for a mode that is off` | The library's provider URL is for a mode that is off. Set its key, or change the URL |
 
 ### Episodes and details
