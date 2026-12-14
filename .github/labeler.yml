@@ -13,14 +13,11 @@ metadata:
           - internal/provider/**
           - internal/report/**
           - internal/sources/**
-          - GUIDE.md
-          - MAPPING.md
 
 migration:
   - changed-files:
       - any-glob-to-any-file:
           - scripts/kizuna-migrate*
-          - MIGRATION.md
 
 running:
   - changed-files:
@@ -33,8 +30,6 @@ running:
           - .env.sample
           - Dockerfile
           - compose.yml
-          - SETTINGS.md
-          - SETUP.md
 
 documentation:
   - changed-files:
