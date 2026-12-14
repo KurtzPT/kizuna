@@ -163,8 +163,8 @@ flowchart LR
 ```mermaid
 flowchart TD
     D["📁 show folder"] --> Q{"id tag, or<br/>existing GUID?"}
-    Q -- "[anidb-8550]<br/>[anidb2-…]" --> AN["/anidb rules"]
-    Q -- "[tvdb-267440]<br/>[tvdb3-…]" --> TV["/tvdb rules"]
+    Q -- "[anidb-8550]<br/>[anidb2-…]" --> AN["/anidb mode"]
+    Q -- "[tvdb-267440]<br/>[tvdb3-…]" --> TV["/tvdb mode"]
     Q -- "other id,<br/>or none" --> DEF["the default mode"]
 ```
 
