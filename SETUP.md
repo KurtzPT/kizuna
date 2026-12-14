@@ -10,59 +10,53 @@
 
 <sub>On this page: [Before you start](#-before-you-start) · [1. Keys](#-1-get-your-keys) · [2. Run](#-2-run-kizuna) · [3. Plex](#-3-register-kizuna-in-plex) · [4. Library](#-4-point-a-library-at-it) · [Troubleshooting](#-troubleshooting)</sub>
 
-<sub>New to Kizuna? Read the <a href="README.md">README</a> first. It explains the three modes.</sub>
-
 </div>
 
 ---
 
 ## 📋 Before you start
 
-| You need | Why |
-|---|---|
-| **Plex Media Server 1.43 or newer** | Kizuna plugs into Plex as a custom metadata provider |
-| **Docker** (Compose, plain Docker or Unraid) | Kizuna ships as a container image |
-| **A host Plex can reach** on port 32600 | Plex calls Kizuna for every match and refresh |
-| **A free AniDB account, a TheTVDB key, or both** | at least one source to match against: see [step 1](#-1-get-your-keys) |
+- **Plex Media Server 1.43 or newer**
+- **Docker**: Compose, plain Docker or Unraid
+- **A host Plex can reach** on port 32600
+- **A free AniDB account, a TheTVDB key, or both** ([step 1](#-1-get-your-keys))
 
 > [!TIP]
-> **Coming from HAMA + Absolute Series Scanner?** Do steps 1–3 here, then follow [MIGRATION.md](MIGRATION.md) instead
-> of step 4.
+> **Coming from HAMA + Absolute Series Scanner?** Do steps 1–3, then follow [MIGRATION.md](MIGRATION.md), which
+> says when to do step 4.
 
 ## 🔑 1. Get your keys
 
 | Source | Setting | Where to get it | Needed for |
 |---|---|---|---|
-| **AniDB** | `ANIDB_CLIENT` | [anidb.net](https://anidb.net) → *Settings → Client → Add client*, protocol **HTTP** | `/anidb`; show details and episode titles in every mode |
-| **TheTVDB** | `TVDB_API_KEY` (v4), plus `TVDB_PIN` if your key needs one, or a legacy `TVDB_LEGACY_API_KEY` | [thetvdb.com](https://thetvdb.com/api-information); the PIN is your subscriber PIN, on your TheTVDB account page | `/tvdb` |
+| **AniDB** | `ANIDB_CLIENT` | [anidb.net](https://anidb.net) → *Settings → Client → Add client*, protocol **HTTP** | `/anidb`; details and episode titles in every mode |
+| **TheTVDB** | `TVDB_API_KEY` (v4) and maybe `TVDB_PIN`, or a legacy `TVDB_LEGACY_API_KEY` | [thetvdb.com](https://thetvdb.com/api-information) | `/tvdb` |
 | **TheMovieDb** | `TMDB_API_KEY` | [themoviedb.org](https://www.themoviedb.org/settings/api) | optional: more details and art |
 | **MyAnimeList** | `MAL_CLIENT_ID` | [myanimelist.net/apiconfig](https://myanimelist.net/apiconfig) | optional: more details |
 | **Anime News Network** | – | no key | – |
-| **Plex** | `PLEX_TOKEN` | [a token of your Plex account](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/) | optional: [Plex's own metadata](GUIDE.md#-plex-as-a-source), and readable opening and ending titles (with `PLEX_URL`) |
+| **Plex** | `PLEX_TOKEN` | [your account's token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/) | optional: [Plex's own metadata](GUIDE.md#-plex-as-a-source); readable opening and ending titles with `PLEX_URL` |
 
-What each key setting does: [SETTINGS.md](SETTINGS.md#-accounts--keys).
+Each key's details: [SETTINGS.md](SETTINGS.md#-accounts--keys).
 
 > [!IMPORTANT]
-> **TheTVDB's PIN:** a user-supported v4 key works only together with your subscriber PIN in `TVDB_PIN`; without it
-> TheTVDB rejects the key ([what the log says](GUIDE.md#-metadata-problems)). Any other key needs no PIN: leave
-> `TVDB_PIN` unset.
+> **TheTVDB's PIN.** A user-supported v4 key needs your subscriber PIN, from your TheTVDB account page, in
+> `TVDB_PIN`, or TheTVDB [rejects it](GUIDE.md#sources-and-keys). Other keys: leave `TVDB_PIN` unset.
 
 ## 🐳 2. Run Kizuna
 
-Kizuna runs in Docker and keeps everything in one **data folder**: its settings file `kizuna.env`, the cache, logs
-and reports. Follow the part for your setup, then check that it's up.
+Kizuna keeps its settings file `kizuna.env`, logs and reports in one **data folder**.
 
 > [!WARNING]
-> Kizuna has **no login** ([why](SECURITY.md#%EF%B8%8F-how-kizuna-is-protected)). Keep port 32600 on your LAN and
-> never forward it to the internet.
+> Kizuna has **no login**. Never forward port 32600 to the internet.
+> [How Kizuna is protected](SECURITY.md#%EF%B8%8F-how-kizuna-is-protected).
 
 ### Docker Compose or plain Docker
 
-1. **Create the data folder**, owned by (or writable for) `1000:1000`: Kizuna's user, not root.
-2. **Add the settings file:** copy [`.env.sample`](.env.sample) into it as `kizuna.env` and fill in your keys from
+1. **Create the data folder**, writable for Kizuna's user `1000:1000`, not root.
+2. **Add the settings file:** copy [`.env.sample`](.env.sample) into it as `kizuna.env`, with your keys from
    [step 1](#-1-get-your-keys).
 3. **Start it:** download [`compose.yml`](compose.yml), replace `/change/me` with your data folder and run
-   `docker compose up -d`. Without Compose, use the command below.
+   `docker compose up -d`, or use the command below.
 
 <details>
 <summary><b>Plain Docker command</b></summary>
@@ -84,51 +78,49 @@ docker run -d --name kizuna \
 > [!IMPORTANT]
 > Unraid runs Kizuna as **`nobody:users` (99:100)**, not `1000:1000`. Keep that owner.
 
-1. **Create the data folder:** a `kizuna` folder in the `appdata` share. Made through the share, it already belongs to
-   `nobody:users`.
-2. **Add the settings file:** copy [`.env.sample`](.env.sample) into it as `kizuna.env` and fill in your keys from
+1. **Create the data folder:** a `kizuna` folder in the `appdata` share. The share gives it that owner.
+2. **Add the settings file:** copy [`.env.sample`](.env.sample) into it as `kizuna.env`, with your keys from
    [step 1](#-1-get-your-keys).
 3. **Add the template:** save [`unraid/kizuna.xml`](unraid/kizuna.xml) as `my-kizuna.xml` in the `flash` share,
    folder `config/plugins/dockerMan/templates-user`.
-4. **Start it:** **Docker → Add Container**, pick **kizuna** under *Template*, click *Apply*.
+4. **Start it:** open **Docker → Add Container**, pick **kizuna** under **Template**, click **Apply**.
 
 ### Choosing a version
 
-Every setup runs `:latest` unless you change it. The version is the part after `:` in
-`ghcr.io/kurtzpt/kizuna:latest`: under `image:` in `compose.yml`, on the last line of `docker run`, or in
-*Repository* when you edit the container on Unraid.
+Every setup runs `:latest`. To change it, edit the tag after `:` under `image:` in `compose.yml`, on the last line
+of `docker run`, or in **Repository** in Unraid's container settings.
 
 | Tag | Use it |
 |---|---|
-| **`:latest`** | normally: the newest stable release |
+| **`:latest`** | the newest stable release |
 | `:1.2.3`, `:1.2` | to stay on one version |
 | `:1.2.3-beta.1` | to test a pre-release |
-| `:dev` | to try fixes before release; may break |
+| `:dev` | to try fixes early; may break |
 
 ### Check that it's up
 
-From the machine that runs Plex, open `http://<kizuna-host>:32600/health`:
+From Plex's machine, open `http://<kizuna-host>:32600/health`:
 
 | Answer | Means |
 |---|---|
 | `"status":"ok"` | ✅ ready |
-| `"status":"starting"` | starting up: wait a few seconds, longer on the first start. Stuck there: check that Kizuna has internet access |
-| `"status":"degraded"` | the id mapping lists didn't download: check that Kizuna can reach GitHub |
-| `403` | Kizuna refused the caller: see [access](SETTINGS.md#%EF%B8%8F-access) |
+| `"status":"starting"` | wait a few seconds, longer the first time. Stuck there: check that Kizuna can reach GitHub |
+| `"status":"degraded"` | the id mapping lists didn't download: same check |
+| `403` | refused: see [access](SETTINGS.md#%EF%B8%8F-access) |
 | no answer | wrong address, a firewall, or Kizuna [didn't start](#kizuna-doesnt-start) |
 
 > [!IMPORTANT]
-> **Plex in Docker?** Inside the Plex container, `localhost` is Plex itself. Use the host's LAN IP, or put both
-> containers on one Docker network and use `http://kizuna:32600`.
+> **Plex in Docker?** There, `localhost` is the Plex container. Use the host's LAN IP, or `http://kizuna:32600`
+> with both containers on one Docker network.
 
 ### Changing settings
 
-- **Edit `kizuna.env`, then restart the container.** [SETTINGS.md](SETTINGS.md) explains every setting.
-- **Keep the file private:** it holds your keys and maybe your Plex token. Only Kizuna's user needs to read it.
+- **Edit `kizuna.env`, then restart the container.** [All settings](SETTINGS.md).
+- **Keep the file private:** only Kizuna's user needs to read it.
 
 > [!TIP]
-> **For a quick test, set a variable on the container**, such as `LOG_LEVEL=debug`: `environment:` in
-> `compose.yml`, `-e` with `docker run`, a variable in the Unraid template. It wins over the file, even when empty.
+> **For a quick test, set a variable on the container**, such as `LOG_LEVEL=debug`: `environment:` in `compose.yml`,
+> `-e` with `docker run`, or the Unraid template. It wins over the file, even when empty.
 
 ## 🔌 3. Register Kizuna in Plex
 
@@ -138,68 +130,69 @@ In Plex Web, open **Settings → Metadata Agents**.
 
    | URL | Shows up as | For |
    |---|---|---|
-   | `http://<host>:32600/anidb` | Kizuna (AniDB) | every season its own show, episodes 1…n |
+   | `http://<host>:32600/anidb` | Kizuna (AniDB) | each season its own show, episodes 1…n |
    | `http://<host>:32600/tvdb` | Kizuna (TVDB) | one show per series, with TVDB seasons |
-   | `http://<host>:32600/auto` | Kizuna (Auto) | a library that mixes both |
+   | `http://<host>:32600/auto` | Kizuna (Auto) | both, mixed in one library |
 
-2. **Add Agent** (name it e.g. *Kizuna Anime*) with these providers, in this order:
+2. **Add Agent**, such as *Kizuna Anime*, with these providers in order:
 
    | # | Provider | What it does |
    |---|---|---|
-   | 1 | **Kizuna**, the provider you just added | matching and all metadata. Always first |
-   | 2 | **Plex Local Media** (optional) | uses your own `poster.jpg`, `fanart.jpg`, `theme.mp3` and subtitles, which Kizuna never reads |
+   | 1 | **Kizuna**, the provider above | matching and all metadata, always first |
+   | 2 | **Plex Local Media** (optional) | uses your own `poster.jpg`, `fanart.jpg`, `theme.mp3` and subtitles |
 
 > [!TIP]
-> **Libraries in different modes?** Add one provider per mode and one agent for each, e.g. *Kizuna AniDB* with
-> `/anidb` for one library and *Kizuna TVDB* with `/tvdb` for another. Each agent holds only one Kizuna provider:
-> the modes number episodes differently. One Kizuna serves all of them, with the same settings.
+> **Libraries in different modes?** Add one provider and one agent per mode, such as *Kizuna AniDB* with `/anidb`.
+> Give each agent only one Kizuna provider: the modes number episodes differently. One Kizuna serves them all.
 
 ## 📚 4. Point a library at it
 
 > [!WARNING]
 > **Changing an existing library's agent makes Plex re-match every show.** Back up the Plex database first.
 
-1. **Titles and artwork the way you want them?** Change them in `kizuna.env` ([SETTINGS.md](SETTINGS.md)) and restart
-   Kizuna *now*: changing them after the first scan means refreshing every show again.
+1. **Titles and artwork:** set them in `kizuna.env` ([choices](SETTINGS.md)) and restart Kizuna *now*. Later
+   changes mean refreshing every show.
 2. In **Manage Library → Edit → Advanced**, set:
 
    | Field | Value |
    |---|---|
-   | **Scanner** | `Plex TV Series`: the only one that works. Legacy scanners, such as Absolute Series Scanner, don't |
+   | **Scanner** | `Plex TV Series`. Legacy scanners, such as Absolute Series Scanner, don't work |
    | **Agent** | the agent from step 3 |
 
 3. Save, then run **Scan Library Files** and **Refresh All Metadata**.
 
-A large library takes **several days** to get all its AniDB details ([AniDB's limits](GUIDE.md#-anidb-fair-use)):
-shows fill in on later refreshes.
+A large library takes **several days** to fill in its AniDB details ([AniDB's limits](GUIDE.md#-anidb-fair-use)).
 
 ---
 
 ## 🧰 Troubleshooting
 
-Kizuna's messages are in its log: `docker logs kizuna`, or `logs/kizuna.log` in the data folder.
+Start with Kizuna's [log](GUIDE.md#-logs).
 
 ### Kizuna doesn't start
 
 | Log says | Fix |
 |---|---|
-| `port 32600 is already in use`, or Docker says *port is already allocated* | Another program (often a second Kizuna) has the port. Stop it, or change the host port: the first number in `32600:32600` (*Port* on Unraid) |
-| `no mode can build shows` | Set `ANIDB_CLIENT` or a TheTVDB key ([step 1](#-1-get-your-keys)). Already set? The `settings file` log line shows which file Kizuna read |
-| `holds a character it can't have` | The named key has quotes around it, a comment after it, or was copied wrong. Keep only the key itself: letters, digits and `-` `.` `_` `~` |
-| `ANIDB_CLIENTVER is not a whole number` | Set the version you registered with your AniDB client, such as `1` |
-| `can't read the settings file` | Kizuna's user can't read `kizuna.env` (or `KIZUNA_CONFIG` names a missing file) |
-| `can't write the log file` | The data folder isn't writable by Kizuna's user: `1000:1000`, on Unraid `nobody:users`. No logs or cache until then |
+| `port 32600 is already in use`, or Docker says *port is already allocated* | Stop the other program, often a second Kizuna, or change the host port: the first number in `32600:32600`, **Port** on Unraid |
+| `no mode can build shows` | Set `ANIDB_CLIENT` or a TheTVDB key ([step 1](#-1-get-your-keys)). Already set? The `settings file` log line shows which file Kizuna read, and `no settings file` where it looked |
+| `holds a character it can't have` | Remove quotes, a comment or stray text around the named key: only letters, digits and `-` `.` `_` `~` |
+| `ANIDB_CLIENTVER is not a whole number` | Set your AniDB client's registered version, such as `1` |
+| `can't read the settings file` | Let Kizuna's user read `kizuna.env`, or fix the file `KIZUNA_CONFIG` names |
+
+`can't write the log file`: Kizuna runs, but the data folder isn't writable. Fix its owner as in [step 2](#-2-run-kizuna) and
+restart. Until then, read its messages with `docker logs kizuna`.
 
 ### Plex can't reach Kizuna
 
 | You see | Fix |
 |---|---|
-| `/health` isn't `ok`, or Plex can't add the provider | See [check that it's up](#check-that-its-up), including *Plex in Docker* |
-| Log: `refused a request from an address outside ALLOW_FROM` | Add the address from that log line to [`ALLOW_FROM`](SETTINGS.md#%EF%B8%8F-access) |
+| `/health` isn't `ok`, or Plex can't add the provider | [Check that it's up](#check-that-its-up), including *Plex in Docker* |
+| Log: `refused a request from an address outside ALLOW_FROM` | Add the logged address to [`ALLOW_FROM`](SETTINGS.md#%EF%B8%8F-access) |
 | Log: `refused a request for an unknown host name` | Add the domain name to [`ALLOWED_HOSTS`](SETTINGS.md#%EF%B8%8F-access) |
 
 ### A show doesn't match or lacks details
 
-No match, the wrong show, missing episodes or summaries, episodes in the wrong season: see [metadata problems](GUIDE.md#-metadata-problems) in the guide.
+No match or the wrong show, missing episodes or summaries, or the wrong season: see
+[metadata problems](GUIDE.md#-metadata-problems).
 
 **Still stuck?** [Open an issue](CONTRIBUTING.md#-reporting-a-problem).

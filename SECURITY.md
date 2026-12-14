@@ -14,17 +14,19 @@
 
 ## 📮 Reporting a vulnerability
 
-> [!CAUTION]
+> [!IMPORTANT]
 > **Never open a public issue for a security problem.** Report it privately.
 
 1. Open the repository's **Security** tab and click **Report a vulnerability**.
-2. Describe the problem, how to trigger it, and your Kizuna version (`curl http://<host>:32600/health` shows it).
+2. Describe the problem, how to trigger it, and your Kizuna version. `curl http://<host>:32600/health` shows the
+   version.
 
 Once a fix is released, the report can be published, with credit to you if you want it.
 
 ## 🎯 What counts as a vulnerability
 
-Kizuna has **no login, by design** ([why](#%EF%B8%8F-how-kizuna-is-protected)): anyone it lets in can query it.
+Kizuna has **no login, by design**: anyone it lets in can query it. [How Kizuna is protected](#%EF%B8%8F-how-kizuna-is-protected)
+says why.
 
 | | Report it |
 |---|---|
@@ -32,10 +34,10 @@ Kizuna has **no login, by design** ([why](#%EF%B8%8F-how-kizuna-is-protected)): 
 | ✅ | a request from outside `ALLOW_FROM`, or for a host name outside `ALLOWED_HOSTS`, that gets through |
 | ✅ | a request that makes Kizuna read or write files outside its data folder |
 | ✅ | a request that crashes Kizuna, or makes it use unbounded memory or disk |
-| ✅ | a way to make Kizuna break AniDB's rate limits (that gets *your* IP banned) |
+| ✅ | a way to make Kizuna break AniDB's rate limits, which gets *your* IP banned |
 | ✅ | the migration script touching anything but the `.plexmatch` files in the library you gave it |
 | ❌ | "anyone on my LAN can query it": that's the design |
-| ❌ | anything that needs Kizuna reachable from the internet (port forward, public reverse proxy): unsupported |
+| ❌ | anything that needs Kizuna reachable from the internet, through a port forward or a public reverse proxy: unsupported |
 
 ## 📦 Supported versions
 
@@ -46,7 +48,7 @@ Kizuna has **no login, by design** ([why](#%EF%B8%8F-how-kizuna-is-protected)): 
 | Betas (`:1.2.3-beta.1`), `:dev` | ❌ not supported, though they usually get the fix first |
 
 > [!TIP]
-> Update with `docker compose pull && docker compose up -d`. All tags: [SETUP.md](SETUP.md#-2-run-kizuna).
+> Update with `docker compose pull && docker compose up -d`. All tags: [Choosing a version](SETUP.md#choosing-a-version).
 
 ## 🛡️ How Kizuna is protected
 
@@ -63,9 +65,8 @@ may talk to it, and what it exposes:
 | **Checked code** | GitHub Actions pinned to exact commits; CodeQL and `govulncheck` on every change, `govulncheck` weekly on the published images; Dependabot updates | `.github/workflows` |
 | **Signed images** | a tampered or look-alike image: every published image has a signed build provenance attestation | `docker.yml` |
 
-> [!NOTE]
-> **Behind a reverse proxy**, every request comes from the proxy's address, so `ALLOW_FROM` can't tell clients
-> apart. The host name check still refuses a public domain you haven't listed.
+**Behind a reverse proxy**, every request comes from the proxy's address, so `ALLOW_FROM` can't tell clients
+apart. The host name check still refuses a public domain you haven't listed.
 
 > [!WARNING]
 > These checks reduce the risk; they don't make Kizuna safe on the internet. Keep port `32600` on your local
@@ -73,15 +74,15 @@ may talk to it, and what it exposes:
 
 ## 🔒 Your data
 
-> [!IMPORTANT]
-> **What Kizuna handles belongs to you alone.** It has no telemetry and sends nothing to its developers or anyone
-> else. Your settings, API keys, cache, logs and match reports stay in your data folder.
+**What Kizuna handles belongs to you alone.** It has no telemetry and sends nothing to its developers or anyone
+else. Your settings, API keys, cache, logs, and match reports stay in your data folder.
 
-Kizuna only connects to:
+Kizuna connects only to these:
 
 | Where | Why | What it sends |
 |---|---|---|
 | AniDB, TheTVDB, TheMovieDb, MyAnimeList, Anime News Network | to look up the shows in your library | the show's id or title, and that service's own key or client name, never another's |
 | Your Plex server (`PLEX_URL`), only if you set it | to name openings and endings | your `PLEX_TOKEN`, only to that server |
 | Plex's metadata service, `metadata.provider.plex.tv`, only if you set `PLEX_TOKEN` | the `plex` source: to look up the shows in your library | the show's TheTVDB, TheMovieDb or IMDb id, and your `PLEX_TOKEN`, only to that service |
+| IMDb's dataset files, `datasets.imdbws.com`, unless `SCORE_SOURCES` leaves out `imdb` | to show IMDb's audience scores | nothing: public files, no key |
 | GitHub | to download the public id mapping and AniDB title lists | nothing about you or your library |

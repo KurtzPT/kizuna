@@ -6,8 +6,8 @@
 
 **An anime metadata provider for Plex that keeps your absolute episode numbers.**
 
-*Kizuna* means "bond". It ties AniDB, TheTVDB, TheMovieDb, MyAnimeList and Anime News Network together
-into one Plex provider.
+*Kizuna* means "bond". It ties AniDB, TheTVDB, TheMovieDb, MyAnimeList, Anime News Network, IMDb, and Plex's
+own metadata service into one Plex provider.
 
 ![Plex Media Server 1.43+](https://img.shields.io/badge/Plex_Media_Server-1.43%2B-e5a00d?style=flat-square&logo=plex&logoColor=white)
 ![Docker image](https://img.shields.io/badge/Docker-~10_MB-2496ed?style=flat-square&logo=docker&logoColor=white)
@@ -28,26 +28,24 @@ into one Plex provider.
 
 ## ✨ What it is
 
-Kizuna is a **custom metadata provider**: the new kind of Plex agent, running as a small web service next to Plex.
+Kizuna is a **custom metadata provider**, the new kind of Plex agent, running next to Plex as a small web service.
 
 | Feature | What you get |
 |---|---|
 | 🔢 **Absolute numbering** | Episode 148 stays episode 148, in every mode |
-| 🗂️ **Three modes** | One AniDB entry per show, one TVDB series per show (its movies and OVAs apart), or [both in one library](#auto-both-in-one-library) |
-| 🏷️ **Matches by id** | `[anidb-8550]`, `[tvdb-81797]`, `[mal-21]`… in the folder name. No guessing |
-| 🔀 **Per-field sources** | Pick the source order for titles, summaries, posters, cast… separately |
-| 🖼️ **Your files win**\* | `poster.jpg`, `fanart.jpg`, `theme.mp3` next to your files override every online source |
-| 📊 **Match reports** | An optional [page per show](#-match-reports) that says how it was matched and where each value came from |
-| 🤝 **Plays fair** | Kizuna keeps to every source's [usage rules](#-fair-use), so your IP stays welcome |
+| 🗂️ **Three modes** | One AniDB entry per show, one TVDB series per show, or [both in one library](#auto-both-in-one-library) |
+| 🏷️ **Matches by id** | An id tag such as `[anidb-8550]` or `[mal-21]` in the folder name picks the show |
+| 🔀 **Per-field sources** | Set the source order for each field: titles, summaries, posters, cast… |
+| ⭐ **Audience scores** | TheMovieDb's and IMDb's scores on shows and episodes |
+| 🖼️ **Your files win** | `poster.jpg`, `fanart.jpg`, and `theme.mp3` beat every online source, with [Plex Local Media](SETUP.md#-3-register-kizuna-in-plex) added |
+| 📊 **Match reports** | An optional [page per show](#-match-reports): how it matched, where each value came from |
+| 🤝 **Plays fair** | Keeps to every source's [usage rules](#-fair-use), so none blocks your IP |
 | 🪶 **Small** | A ~10 MB Docker image, for amd64 and arm64 |
-
-<sub>\* Done by *Plex Local Media*, Plex's own provider, when you add it to the agent next to Kizuna (optional,
-[setup](SETUP.md#-3-register-kizuna-in-plex)).</sub>
 
 ## 🚀 Quick start
 
 1. [Get an AniDB client name and the API keys](SETUP.md#-1-get-your-keys) for the sources you want.
-2. [Run Kizuna](SETUP.md#-2-run-kizuna) with Docker Compose, plain Docker or Unraid.
+2. [Run Kizuna](SETUP.md#-2-run-kizuna) with Docker Compose, plain Docker, or Unraid.
 3. [Add it to Plex](SETUP.md#-3-register-kizuna-in-plex) as a metadata provider, with the URL of your [mode](#%EF%B8%8F-modes).
 4. [Point a library at it](SETUP.md#-4-point-a-library-at-it), then scan and refresh.
 
@@ -62,25 +60,21 @@ flowchart LR
     F["📁 Your files<br/>Show [anidb-23]/Show - 05.mkv"] --> S["Plex TV Series<br/>scanner"]
     S -- "show · S01E05" --> K(["絆 Kizuna"])
     K -- "titles, summaries,<br/>artwork, cast…" --> P["📺 Plex library"]
-    K <--> A[("AniDB · TheTVDB · TheMovieDb<br/>MyAnimeList · Anime News Network")]
+    K <--> A[("AniDB · TheTVDB · TheMovieDb<br/>MyAnimeList · Anime News Network<br/>IMDb · Plex")]
     L["🖼️ Plex Local Media <i>(optional)</i><br/>poster.jpg, theme.mp3"] -.-> P
 ```
 
-| Step | Who | Does |
-|---|---|---|
-| 1 | Plex's **Plex TV Series** scanner | reads your file names and `.plexmatch` hints, and sets each file's season and episode |
-| 2 | **Kizuna** | gets the show name and file path from Plex, [finds the show](#-how-a-show-is-found), and describes it |
-| 3 | **Plex Local Media** *(optional)* | Plex's own provider: adds your own artwork and theme songs on top, when the agent has it |
+Kizuna [finds the show](#-how-a-show-is-found) and describes it.
 
 > [!IMPORTANT]
-> Kizuna never reads your media folders and can't move an episode to another number. **The folder layout of your
-> [mode](#%EF%B8%8F-modes) is what puts each file in the right place.**
+> Plex's scanner sets each file's season and episode from its name and `.plexmatch` hints, and Kizuna can't change
+> them. **Name your files and folders the way your [mode](#%EF%B8%8F-modes) expects.**
 
 ---
 
 ## 🗂️ Modes
 
-Each mode is its own provider URL; a library's agent uses one of them.
+Each mode has its own provider URL. A library uses one.
 
 | Mode | A show in Plex is… | Files look like | Pick it when |
 |---|---|---|---|
@@ -88,7 +82,7 @@ Each mode is its own provider URL; a library's agent uses one of them.
 | **`/tvdb`** | one **TVDB series** | `Show - S02E26.mkv` | one folder per series, with seasons |
 | **`/auto`** | either, **per folder** | both, side by side | your library mixes the two |
 
-The same anime in both models, *Attack on Titan* (25 + 12 episodes):
+*Attack on Titan* in `/anidb` and `/tvdb`:
 
 ```mermaid
 flowchart LR
@@ -122,7 +116,7 @@ flowchart LR
  └─ Hunter x Hunter - S00E101.mkv    →  Specials · opening 1
 ```
 
-**Season 1** holds every regular episode, 1…n. **Season 0** holds everything else, in number blocks:
+**Season 1** holds every regular episode. **Season 0** holds the rest, in number blocks:
 
 | AniDB type | Plex episodes |
 |---|---|
@@ -134,14 +128,13 @@ flowchart LR
 | `O` other | `S00E401` … |
 
 > [!TIP]
-> Openings and endings don't have to be specials. Named `OP1`, `NCED2`…, Plex makes them **extras** of the show
-> instead, and Kizuna can give them readable titles such as *Opening 1*
-> ([openings and endings](GUIDE.md#-openings-and-endings)).
+> Name openings and endings `OP1`, `NCED2`…, and Plex makes them **extras** instead of specials.
+> Kizuna can title them *Opening 1*. See [openings and endings](GUIDE.md#-openings-and-endings).
 
-- **Movies** are one-episode AniDB entries: `S01E01`, with the movie's own title and summary.
-- **Episode thumbnails**, and summaries and dates AniDB lacks, come from TheTVDB.
-- **Without AniDB details** (AniDB paused, or its daily limit reached), every episode still exists as
-  *Episode N*. A later refresh fills it in.
+- **Movies** are one episode, `S01E01`, with the movie's title and summary.
+- **Episode thumbnails**, and the summaries, dates, and runtimes AniDB lacks, come from TheTVDB, then Plex.
+  [`EPISODE_FILL_SOURCES`](SETTINGS.md#-sources-per-field) changes that order.
+- **While AniDB is paused** or at its daily limit, episodes show as *Episode N* until a later refresh.
 
 ### `/tvdb`: one TVDB series per show
 
@@ -153,13 +146,13 @@ flowchart LR
  └─ Attack on Titan - S02E37.mkv     →  Season 2 · episode 37
 ```
 
-- **Seasons and episodes** are TheTVDB's, and episode numbers keep counting across seasons: season 1 ends at 25,
-  so season 2 starts at **26**. A `Season 02/` folder works, but the `S02` in the name is enough.
+- **Seasons and episodes** are TheTVDB's, and numbers keep counting: season 2 starts at **26**. A `Season 02/`
+  folder works, but `S02` in the name is enough.
 - **Specials** are season 0, with TheTVDB's numbers.
-- **Show details** come from the series' first AniDB entry, **episode titles** from each season's own entry.
-- **Movies and OVAs** with no TVDB series of their own, or that TheTVDB lists among the series' specials, are
-  their own show with the `/anidb` rules ([movies and specials](GUIDE.md#-movies-and-specials)).
-- A series TheTVDB has no episodes for finds nothing here: use `/anidb` for it.
+- **Show details** come from the series' first AniDB entry, **episode titles** from each season's entry.
+- **Movies and OVAs** without a TVDB series, or among the series' specials, are their own `/anidb`
+  shows. See [movies and specials](GUIDE.md#-movies-and-specials).
+- A series with no episodes on TheTVDB needs `/anidb`.
 
 ### `/auto`: both in one library
 
@@ -170,7 +163,7 @@ flowchart TD
     D["📁 show folder"] --> Q{"id tag, or<br/>existing GUID?"}
     Q -- "[anidb-8550]<br/>[anidb2-…]" --> AN["/anidb rules"]
     Q -- "[tvdb-267440]<br/>[tvdb3-…]" --> TV["/tvdb rules"]
-    Q -- "other id,<br/>or none" --> DEF["AUTO_DEFAULT<br/>(anidb unless set)"]
+    Q -- "other id,<br/>or none" --> DEF["AUTO_DEFAULT<br/>anidb by default"]
 ```
 
 ```text
@@ -180,9 +173,10 @@ flowchart TD
  └─ 📁 Cowboy Bebop                            ← AUTO_DEFAULT
 ```
 
+[`AUTO_DEFAULT`](SETTINGS.md#-matching--titles) sets the rules for a folder with no AniDB or TVDB tag.
+
 > [!NOTE]
-> With only one of the two modes set up, every show gets that mode's rules, except a show tagged `[anidb-…]` or
-> `[tvdb-…]` for the mode that's off: it gets no match.
+> With only `/anidb` or `/tvdb` set up, every show gets its rules, and a show tagged for the other mode gets no match.
 
 ## 🔍 How a show is found
 
@@ -194,16 +188,14 @@ The first piece of evidence that names a show wins:
 | 2 | **The GUID Plex already has** from another agent | `com.plexapp.agents.thetvdb://81797`, a HAMA `anidb-69` GUID, `imdb://tt0388629` |
 | 3 | **AniDB title search** | `Hunter x Hunter` + year 2011 → *Hunter x Hunter (2011)*, not the 1999 series |
 
-- **Fix Match** in Plex lists the show the tag or GUID names first, then the results for the title you type, so a
-  wrong match can be changed without unmatching first.
-- **Ids from other sites** are turned into an AniDB entry through the [id mapping](#-id-mapping).
+- **Fix Match** lists the show the tag or GUID names first, then results for the title you type. No need to unmatch.
+- **Ids from other sites** lead to an AniDB entry through the [id mapping](#-id-mapping).
 
 > [!TIP]
-> **Tag your show folders.** An id tag is the sure way to the right show. Use **one id tag per show**: two different
-> ones give no match; the same tag in the folder and the file name is fine.
+> **Tag your show folders**, with **one id tag per show**: two different tags give no match. The same tag in
+> folder and file name is fine.
 
-How an id that fits several entries is resolved, and when a tag blocks the match: [matching in
-detail](GUIDE.md#-matching-in-detail).
+More in [matching in detail](GUIDE.md#-matching-in-detail).
 
 ---
 
@@ -214,44 +206,42 @@ detail](GUIDE.md#-matching-in-detail).
 - [**TheMovieDb**](https://www.themoviedb.org)
 - [**MyAnimeList**](https://myanimelist.net)
 - [**Anime News Network**](https://www.animenewsnetwork.com/encyclopedia/)
-- **Plex** ([its own metadata service](GUIDE.md#-plex-as-a-source))
+- [**IMDb**](https://www.imdb.com), for [audience scores](SETTINGS.md#imdb-scores).
+- **Plex**, through [its own metadata service](GUIDE.md#-plex-as-a-source).
 
-Each field has its own source order, which you can change. **More:** [which keys each mode needs](SETUP.md#-1-get-your-keys) ·
-[what each source can supply](SETTINGS.md#which-source-answers) · [changing the order per field](SETTINGS.md#-sources-per-field).
+See [which keys each mode needs](SETUP.md#-1-get-your-keys), [what each source supplies](SETTINGS.md#which-source-answers),
+and [how to set each field's source order](SETTINGS.md#-sources-per-field).
 
 ### 🔗 Id mapping
 
-Two community lists connect AniDB to every other site. Anime-Lists is used first, and Fribb fills in what it
-lacks:
+Two community lists connect AniDB to every other site:
 
 | List | Adds |
 |---|---|
-| [Anime-Lists](https://github.com/Anime-Lists/anime-lists) | TVDB, TMDB and IMDb ids, plus each entry's TVDB season, episode offset and per-episode exceptions |
-| [Fribb/anime-lists](https://github.com/Fribb/anime-lists) | MyAnimeList, AniList, Kitsu and ANN ids, plus TVDB, TMDB and IMDb ids Anime-Lists lacks |
+| [Anime-Lists](https://github.com/Anime-Lists/anime-lists) | TVDB, TMDB, and IMDb ids, and how episodes line up with TheTVDB's seasons |
+| [Fribb/anime-lists](https://github.com/Fribb/anime-lists) | MyAnimeList, AniList, Kitsu, and ANN ids, and the TVDB, TMDB, and IMDb ids Anime-Lists lacks |
 
-Wrong mapping? Correct it yourself with `anime-list-custom.xml`: see [MAPPING.md](MAPPING.md).
+To fix a wrong mapping or IMDb episode score, see [MAPPING.md](MAPPING.md).
 
 ### 🏷️ Episode titles and pairing
 
-Episode titles come from AniDB, TheTVDB or TheMovieDb ([order](SETTINGS.md#-sources-per-field),
-[language](SETTINGS.md#-matching--titles)). To take a title from another site, Kizuna **pairs** each episode with
-the same episode there, through the [id mapping](#-id-mapping). When an episode gets the wrong title or thumbnail,
-the mapping is what to [fix](MAPPING.md). [How pairing works](MAPPING.md#-how-episodes-are-paired).
+Episode titles come from AniDB, TheTVDB, TheMovieDb, or Plex, in the [order](SETTINGS.md#-sources-per-field) and
+[language](SETTINGS.md#-matching--titles) you set. Kizuna **pairs** each episode with the same one on the other
+site through the [id mapping](#-id-mapping). Wrong title or thumbnail? [Fix the mapping](MAPPING.md#-how-episodes-are-paired).
 
 <a name="-anidb-fair-use"></a>
 
 ### 🤝 Fair use
 
-Each source has usage rules, and Kizuna keeps to them: no setting turns this off. AniDB is the strictest, so a
-large library takes several days to fill in: [AniDB's limits](GUIDE.md#-anidb-fair-use).
+Kizuna always keeps to each source's usage rules. AniDB's are the strictest: a large library takes several days
+to fill in. See [AniDB fair use](GUIDE.md#-anidb-fair-use).
 
 ---
 
 ## 📊 Match reports
 
-Wondering why a show matched the way it did, or where a title came from? Set [**`MATCH_REPORTS=true`**](SETTINGS.md#-logging) and Kizuna
-writes one page per show: how it was matched, which source gave each value, and what looks wrong. Titles that
-matched nothing get a page too. [More about the reports](GUIDE.md#-match-reports).
+Set [`MATCH_REPORTS=true`](SETTINGS.md#-logging) for a page per show, matched or not: how it matched, which
+source gave each value, and what looks wrong. See [match reports](GUIDE.md#-match-reports).
 
 ---
 
@@ -260,13 +250,15 @@ matched nothing get a page too. [More about the reports](GUIDE.md#-match-reports
 **[Set it up →](SETUP.md)**
 
 <sub>Metadata from <a href="https://anidb.net">AniDB</a>, <a href="https://thetvdb.com">TheTVDB</a>,
-<a href="https://www.themoviedb.org">TheMovieDb</a>, <a href="https://myanimelist.net">MyAnimeList</a> and the
-<a href="https://www.animenewsnetwork.com/encyclopedia/">Anime News Network encyclopedia</a>. Id mappings from
+<a href="https://www.themoviedb.org">TheMovieDb</a>, <a href="https://myanimelist.net">MyAnimeList</a>, the
+<a href="https://www.animenewsnetwork.com/encyclopedia/">Anime News Network encyclopedia</a>, and
+<a href="https://www.imdb.com">IMDb</a>. Id mappings from
 <a href="https://github.com/Anime-Lists/anime-lists">Anime-Lists</a> and
 <a href="https://github.com/Fribb/anime-lists">Fribb/anime-lists</a>.</sub>
 
-<sub>Copyright © 2026 KurtzPT · Kizuna is free software under the <a href="LICENSE">GNU General Public License v3.0</a>:
-you may use, change and share it, and anything you distribute that's built on it must stay under the same license.
-It comes with no warranty.</sub>
+<sub>Information courtesy of IMDb (https://www.imdb.com). Used with permission.</sub>
+
+<sub>Copyright © 2026 KurtzPT · Kizuna is free software under the <a href="LICENSE">GNU General Public License v3.0</a>,
+with no warranty.</sub>
 
 </div>
