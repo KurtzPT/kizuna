@@ -46,7 +46,7 @@ Kizuna learns which AniDB entry is which TVDB series, season and episode from th
 | `defaulttvdbseason` | the TVDB season the entry's episodes are in; `a` is TheTVDB's absolute order, `0` its specials. **Always set it when `tvdbid` is a number:** left out, it counts as `0`, so the entry becomes specials only and is its own show in every mode |
 | `episodeoffset` | AniDB episode 1 is TVDB episode 1 + offset in that season. Default `0`. Episodes that land at 0 or below get no pair |
 | `tmdbtv` · `tmdbid` · `imdbid` | TheMovieDb TV show (one number) · TheMovieDb movie · IMDb id, `tt…` |
-| `malid` · `annid` · `anilistid` · `kitsuid` | MyAnimeList · Anime News Network · AniList · Kitsu id, from the show's page there. Left out: the Fribb list's |
+| `malid` · `annid` · `anilistid` · `kitsuid` | MyAnimeList · Anime News Network · AniList · Kitsu id, from the show's page there. Left out, `0` or not a number: the Fribb list's |
 | `tmdbseason` · `tmdboffset` | the same as `defaulttvdbseason` · `episodeoffset`, for the `tmdbtv` show, whose seasons often differ from TheTVDB's. Without `tmdbseason`, `tmdboffset` is ignored, TheMovieDb is paired at the TVDB season and number in `/anidb` and by absolute number in `/tvdb`, and the entry never [starts](#-how-episodes-are-paired) the TheMovieDb show |
 
 To turn your corrections off, delete the file or leave only `<anime-list/>` in it.
