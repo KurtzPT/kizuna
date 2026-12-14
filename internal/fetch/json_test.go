@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -88,7 +91,6 @@ func TestGetJSONRejectsWrongShape(t *testing.T) {
 	}
 }
 
-// decodes counts how often a counted is decoded.
 var decodes atomic.Int32
 
 type counted struct{ A int }
@@ -136,9 +138,9 @@ func TestGetJSONJoined(t *testing.T) {
 		bg.Background = true
 		first <- c.GetJSON(context.Background(), bg, &a, nil)
 	}()
-	l.waitQueue(func() bool { return len(l.bg) == 1 })
+	waitQueue(t, l, "the background download to queue", func() bool { return len(l.bg) == 1 })
 	go func() { second <- c.GetJSON(context.Background(), r, &b, nil) }()
-	l.waitQueue(func() bool { return len(l.fg) == 1 }) // joined: the download moved up
+	waitQueue(t, l, "the second caller to move the download up", func() bool { return len(l.fg) == 1 }) // joined: the download moved up
 	c.Throttle(host, 0)
 	if err := <-first; err != nil || a.A != 3 {
 		t.Errorf("first caller: %+v, %v", a, err)
@@ -161,7 +163,6 @@ func brokenCopy(t *testing.T, c *Client, key string) string {
 	return body
 }
 
-// cachedBody returns key's cached bytes.
 func cachedBody(t *testing.T, c *Client, key string) string {
 	t.Helper()
 	data, _, ok := c.Cached(key)
@@ -188,7 +189,6 @@ func traced() (context.Context, func() []Event) {
 	}
 }
 
-// kinds lists events' kinds.
 func kinds(events []Event) []Kind {
 	var k []Kind
 	for _, e := range events {
@@ -216,14 +216,12 @@ func (l *lockedBuffer) String() string {
 	return l.b.String()
 }
 
-// count says how many times msg was logged.
 func (l *lockedBuffer) count(msg string) int {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return strings.Count(l.b.String(), "msg=\""+msg+"\"")
 }
 
-// captureLogs sends the default logger to a buffer for the test.
 func captureLogs(t *testing.T) *lockedBuffer {
 	logs := &lockedBuffer{}
 	old := slog.Default()
@@ -385,6 +383,77 @@ func TestGetJSONReady(t *testing.T) {
 	}
 }
 
+// A failed ready is reported to the observer like a failed download: KindFail
+// when nothing answers (using the asked key or redacted URL, even if ready
+// returns a zero Request), and KindStale when a stale copy stands in.
+func TestGetJSONReadyObserve(t *testing.T) {
+	c := New(t.TempDir())
+	net := &bodyNet{body: `{"A": 9}`}
+	c.SetTransport(net)
+	down := errors.New("key rejected")
+	failZero := func(Request) (Request, error) { return Request{}, down }
+	failNoStale := func(r Request) (Request, error) {
+		r.NoStale = true
+		return r, down
+	}
+
+	var out struct{ A int }
+
+	// No cached copy, keyed request: KindFail with the asked key.
+	r := Request{URL: "https://api.example/r", Key: "r.json", TTL: time.Hour}
+	ctx, events := traced()
+	if err := c.GetJSON(ctx, r, &out, failZero); !errors.Is(err, down) {
+		t.Fatalf("no copy: err %v, want %v", err, down)
+	}
+	if ev := events(); !slices.Equal(kinds(ev), []Kind{KindFail}) || ev[0].Key != r.Key || !errors.Is(ev[0].Err, down) {
+		t.Errorf("no copy: trace %+v, want one fail for %q with %v", ev, r.Key, down)
+	}
+
+	// No cached copy, uncached request: KindFail with the redacted URL.
+	uncached := Request{URL: "https://api.example/u?api_key=secret"}
+	ctx, events = traced()
+	if err := c.GetJSON(ctx, uncached, &out, failZero); !errors.Is(err, down) {
+		t.Fatalf("uncached: err %v, want %v", err, down)
+	}
+	if ev := events(); !slices.Equal(kinds(ev), []Kind{KindFail}) || ev[0].Key != Redact(uncached.URL) || strings.Contains(ev[0].Key, "secret") || !errors.Is(ev[0].Err, down) {
+		t.Errorf("uncached: trace %+v, want one fail with redacted URL and %v", ev, down)
+	}
+
+	// Stale copy exists: KindStale (not KindFail), even if ready returned a zero Request.
+	if err := WriteFile(c.path(r.Key), []byte(`{"A": 1}`)); err != nil {
+		t.Fatal(err)
+	}
+	expire(t, c, r.Key)
+	ctx, events = traced()
+	if err := c.GetJSON(ctx, r, &out, failZero); err != nil || out.A != 1 {
+		t.Fatalf("stale copy: %+v, %v; want the stale copy", out, err)
+	}
+	if ev := events(); !slices.Equal(kinds(ev), []Kind{KindStale}) || ev[0].Key != r.Key || !errors.Is(ev[0].Err, down) {
+		t.Errorf("stale copy: trace %+v, want one stale for %q with %v", ev, r.Key, down)
+	}
+
+	// Stale copy exists, NoStale set by ready or by the caller: KindFail.
+	for name, tc := range map[string]struct {
+		req   Request
+		ready func(Request) (Request, error)
+	}{
+		"ready sets NoStale":  {r, failNoStale},
+		"caller sets NoStale": {Request{URL: r.URL, Key: r.Key, TTL: r.TTL, NoStale: true}, failZero},
+	} {
+		ctx, events = traced()
+		if err := c.GetJSON(ctx, tc.req, &out, tc.ready); !errors.Is(err, down) {
+			t.Errorf("%s: err %v, want %v", name, err, down)
+		}
+		if ev := events(); !slices.Equal(kinds(ev), []Kind{KindFail}) || ev[0].Key != r.Key || !errors.Is(ev[0].Err, down) {
+			t.Errorf("%s: trace %+v, want one fail for %q with %v", name, ev, r.Key, down)
+		}
+	}
+
+	if n := net.sent.Load(); n != 0 {
+		t.Errorf("%d requests sent, want none", n)
+	}
+}
+
 // out is replaced, not merged into, whichever way the answer comes: a field
 // only the first value had is gone after the second, and a copy that
 // doesn't decode leaves nothing of itself.
@@ -529,6 +598,109 @@ func TestNotFoundRemembered(t *testing.T) {
 	}
 	if _, err := os.Stat(c.notFoundPath(r.Key)); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("the 404 is still remembered after a 200 (stat: %v)", err)
+	}
+}
+
+// A caller that found nothing in the cache, but reaches the download only
+// once another caller's download of the same key has stored its answer (a
+// copy, or a remembered 404) and ended, gets that answer: one request, not
+// two. The second caller's ready holds it in that gap, as a slow goroutine
+// would (a movie's text and details, read side by side in one build).
+func TestDownloadEndedWhileLooking(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{"copy", http.StatusOK, `{"A": 1}`},
+		{"not found", http.StatusNotFound, `{}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := New(t.TempDir())
+			net := &bodyNet{status: tc.status, body: tc.body}
+			c.SetTransport(net)
+			r := Request{URL: "https://api.example/a", Key: "a.json", TTL: time.Hour,
+				NotFoundTTL: 24 * time.Hour, NotFound: []int{http.StatusNotFound}}
+			inReady, goOn := make(chan struct{}), make(chan struct{})
+			var once sync.Once
+			hold := func(req Request) (Request, error) {
+				once.Do(func() { close(inReady); <-goOn })
+				return req, nil
+			}
+			second := make(chan error, 1)
+			var a, b struct{ A int }
+			ctx, events := traced()
+			go func() { second <- c.GetJSON(ctx, r, &b, hold) }()
+			<-inReady
+			firstErr := c.GetJSON(context.Background(), r, &a, nil) // its download has ended when it returns
+			close(goOn)
+			secondErr := <-second
+			if n := net.sent.Load(); n != 1 {
+				t.Errorf("%d requests sent, want 1", n)
+			}
+			if got := kinds(events()); !slices.Equal(got, []Kind{KindCache}) {
+				t.Errorf("second caller's reads %v, want one cache hit", got)
+			}
+			if tc.status == http.StatusOK {
+				if firstErr != nil || secondErr != nil || a.A != 1 || b.A != 1 {
+					t.Errorf("first %+v %v, second %+v %v; want both the copy", a, firstErr, b, secondErr)
+				}
+			} else if !IsNotFound(firstErr) || !IsNotFound(secondErr) {
+				t.Errorf("first %v, second %v; want both the 404", firstErr, secondErr)
+			}
+		})
+	}
+}
+
+// A call that looks in the cache again runs ready once. What ready checked,
+// a login or a rejected key, may have changed since, and the call's answer
+// must not. ready holds the call while another download ends. If that download
+// is of the same key, it stored the answer, so the cache answers and nothing
+// more is sent. If it is of another key, the cache still has nothing, so the
+// request ready returned goes out once.
+func TestLookAgainRunsReadyOnce(t *testing.T) {
+	for _, other := range []string{"a", "b"} {
+		t.Run("download of "+other+" ended", func(t *testing.T) {
+			c := New(t.TempDir())
+			var mu sync.Mutex
+			sent := map[string][]string{} // path: the Authorization header of each request
+			c.SetTransport(roundTrip(func(r *http.Request) (*http.Response, error) {
+				mu.Lock()
+				sent[r.URL.Path] = append(sent[r.URL.Path], r.Header.Get("Authorization"))
+				mu.Unlock()
+				return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(`{"A": 1}`)),
+					Header: http.Header{}, Request: r}, nil
+			}))
+			request := func(name string) Request {
+				return Request{URL: "https://api.example/" + name, Key: name + ".json", TTL: time.Hour}
+			}
+			readies := 0
+			ready := func(r Request) (Request, error) {
+				readies++
+				if readies == 1 {
+					var out struct{ A int }
+					if err := c.GetJSON(context.Background(), request(other), &out, nil); err != nil {
+						t.Errorf("download of %s: %v", other, err)
+					}
+				}
+				r.Headers = map[string]string{"Authorization": "token " + strconv.Itoa(readies)}
+				return r, nil
+			}
+			var out struct{ A int }
+			if err := c.GetJSON(context.Background(), request("a"), &out, ready); err != nil || out.A != 1 {
+				t.Errorf("got %+v %v, want the answer", out, err)
+			}
+			if readies != 1 {
+				t.Errorf("ready ran %d times, want 1", readies)
+			}
+			want := map[string][]string{"/a": {""}} // the other call's, which has no ready
+			if other == "b" {
+				want = map[string][]string{"/b": {""}, "/a": {"token 1"}}
+			}
+			if !maps.EqualFunc(sent, want, slices.Equal[[]string]) {
+				t.Errorf("sent %v, want %v", sent, want)
+			}
+		})
 	}
 }
 

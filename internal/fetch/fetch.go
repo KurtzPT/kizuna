@@ -22,6 +22,8 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"testing"
 	"time"
 )
 
@@ -40,6 +42,11 @@ type Client struct {
 	mu       sync.Mutex
 	inflight map[string]*call      // cache key -> running download
 	limits   map[string]*hostLimit // host -> throttle
+	allGap   time.Duration         // ThrottleAll's, once allSet
+	allSet   bool
+	// ended counts the downloads that have left inflight, of every key. It
+	// changes under mu, with inflight; it is read without it.
+	ended atomic.Uint64
 }
 
 type call struct {
@@ -127,11 +134,13 @@ func (c *Client) Throttle(host string, gap time.Duration) {
 	c.ThrottleFrom(host, gap, time.Time{})
 }
 
-// ThrottleAll changes the gap of every host throttled so far (tests set it
-// to 0 to run without the sources' waits).
+// ThrottleAll sets the gap of every host throttled so far, and of each host
+// throttled for the first time after it, whatever gap that first Throttle
+// names. A later Throttle of a known host still sets that host's gap.
 func (c *Client) ThrottleAll(gap time.Duration) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	c.allGap, c.allSet = gap, true
 	for _, l := range c.limits {
 		l.setGap(gap)
 	}
@@ -145,6 +154,9 @@ func (c *Client) ThrottleFrom(host string, gap time.Duration, last time.Time) {
 	defer c.mu.Unlock()
 	l := c.limits[host]
 	if l == nil {
+		if c.allSet {
+			gap = c.allGap
+		}
 		l = newHostLimit(gap)
 		c.limits[host] = l
 	} else {
@@ -153,18 +165,15 @@ func (c *Client) ThrottleFrom(host string, gap time.Duration, last time.Time) {
 	l.sentAt(last)
 }
 
-// Waiting says how many requests to host wait for their turn, foreground
-// and background (tests wait on it).
-func (c *Client) Waiting(host string) (fg, bg int) {
+// WaitQueue waits until done says the queue to host is as wanted. Tests
+// use it instead of polling. done gets the number of foreground and
+// background requests waiting for their turn. It returns ctx's error if ctx
+// ends first. host must be throttled.
+func (c *Client) WaitQueue(ctx context.Context, host string, done func(fg, bg int) bool) error {
 	c.mu.Lock()
 	l := c.limits[host]
 	c.mu.Unlock()
-	if l == nil {
-		return 0, 0
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return len(l.fg), len(l.bg)
+	return l.waitQueue(ctx, func() bool { return done(len(l.fg), len(l.bg)) })
 }
 
 // Cached returns a cached file and its age, without any network access.
@@ -231,6 +240,7 @@ func modTime(path string) (time.Time, bool) {
 // a stale cached copy is returned instead (sources go down; old data beats none).
 func (c *Client) Get(ctx context.Context, r Request) ([]byte, error) {
 	start := time.Now()
+	looked := c.ended.Load() // before the cache is read: see download
 	data, at, ok, _ := c.freshKnown(ctx, r, nil)
 	if ok {
 		observe(ctx, r, start, KindCache, nil)
@@ -240,7 +250,10 @@ func (c *Client) Get(ctx context.Context, r Request) ([]byte, error) {
 		observe(ctx, r, start, KindCache, err)
 		return nil, err
 	}
-	data, err := c.download(ctx, r)
+	data, err := c.download(ctx, r, looked)
+	if errors.Is(err, errLookAgain) {
+		return c.Get(ctx, r)
+	}
 	if err != nil {
 		if r.NoStale {
 			observe(ctx, r, start, KindFail, err)
@@ -305,23 +318,39 @@ func (c *Client) freshKnown(ctx context.Context, r Request, known func(time.Time
 	return data, at, ok, hit
 }
 
+// errLookAgain: download didn't start, because a download that may have
+// stored the answer ended after the caller read the cache. The caller reads
+// it again. Never returned by Get or GetJSON.
+var errLookAgain = errors.New("look in the cache again")
+
 // download runs at most one network request per key at a time; concurrent
 // callers wait for the same result. The download itself is not cancelled when
 // a caller gives up (ctx), so a slow AniDB answer still lands in the cache.
-func (c *Client) download(ctx context.Context, r Request) ([]byte, error) {
+//
+// looked is c.ended as it was before the caller read the cache. A download
+// that ended since then may have stored r's answer (a copy, a remembered
+// 404) after the caller found none: starting another would ask the source
+// twice. So a request the cache can answer gets errLookAgain instead. One
+// count for all keys: a download of another key costs a needless second
+// look, not a request.
+func (c *Client) download(ctx context.Context, r Request, looked uint64) ([]byte, error) {
 	id := r.Key
 	if id == "" {
 		id = cmp.Or(r.Method, http.MethodGet) + " " + r.URL
 	}
 	c.mu.Lock()
 	cl, running := c.inflight[id]
+	if !running && r.Key != "" && r.TTL > 0 && c.ended.Load() != looked {
+		c.mu.Unlock()
+		return nil, errLookAgain
+	}
 	if running && !r.Background {
 		cl.ticket.promote()
 	}
 	if !running {
 		cl = &call{done: make(chan struct{}), ticket: c.enqueue(r)}
 		c.inflight[id] = cl
-		go c.run(id, r, cl)
+		go c.run(id, r, cl) //lint:allow goroutine: run recovers each step that can panic itself: fetchSafe, then Done
 	}
 	c.mu.Unlock()
 	select {
@@ -346,6 +375,7 @@ func (c *Client) run(id string, r Request, cl *call) {
 	// call in Done's caller).
 	c.mu.Lock()
 	delete(c.inflight, id)
+	c.ended.Add(1) // with the delete: a caller that finds the download gone sees the count changed
 	c.mu.Unlock()
 	if r.Done != nil {
 		defer func() {
@@ -473,17 +503,9 @@ func (c *Client) do(r Request, t *ticket) (data []byte, status int, waited time.
 	switch {
 	case r.Key == "":
 	case !r.Revalidate:
-		c.store(r.Key, data)
+		_ = c.store(r.Key, data)
 	default:
-		// The old ETag goes first: it must never be paired with other bytes,
-		// or a 304 would vouch for the wrong copy. No new ETag (or a failed
-		// write) just means a full download next time.
-		_ = os.Remove(c.etagPath(r.Key))
-		if c.store(r.Key, data) {
-			if tag := resp.Header.Get("ETag"); tag != "" {
-				_ = os.WriteFile(c.etagPath(r.Key), []byte(tag), 0o644)
-			}
-		}
+		_ = c.replace(r.Key, resp.Header.Get("ETag"), func() error { return c.store(r.Key, data) })
 	}
 	if r.Key != "" && r.NotFoundTTL > 0 {
 		// The source has it now. Also when the copy couldn't be written:
@@ -536,35 +558,69 @@ func (c *Client) enqueue(r Request) *ticket {
 	return nil
 }
 
-// store writes a cache file and reports whether it did.
-func (c *Client) store(key string, data []byte) bool {
-	if err := WriteFile(c.path(key), data); err != nil {
+func (c *Client) store(key string, data []byte) error {
+	err := WriteFile(c.path(key), data)
+	if err != nil {
 		slog.Warn("cache write failed", "key", key, "err", err)
-		return false
 	}
-	return true
+	return err
+}
+
+// replace has put replace key's file, and keeps the file's ETag paired with
+// its bytes: the old ETag goes first, so a 304 never vouches for other
+// bytes, and the new one (etag) is written only once put has replaced the
+// file. No new ETag, or a failed write of it, just means a full download
+// next time.
+func (c *Client) replace(key, etag string, put func() error) error {
+	_ = os.Remove(c.etagPath(key))
+	if err := put(); err != nil {
+		return err
+	}
+	if etag != "" {
+		_ = WriteFile(c.etagPath(key), []byte(etag))
+	}
+	return nil
 }
 
 // Rename moves from to to, replacing a file there, the way WriteFile does:
 // on Windows it waits out a short sharing violation.
 func Rename(from, to string) error { return rename(from, to) }
 
+// noSync is atomic: downloads left running by earlier tests read it while
+// a test sets it.
+var noSync atomic.Bool
+
+// fileSyncs and skippedSyncs count WriteFile's syncs and the ones it left
+// out. Only fetch's tests read them: a sync leaves nothing else they can see.
+var fileSyncs, skippedSyncs atomic.Int64
+
+// SkipSyncInTests makes WriteFile leave out its sync for the rest of the
+// test binary's run. A package's TestMain calls it: on macOS each sync also
+// flushes the drive's cache, and tests never read their files back after a
+// crash. Outside a test binary it does nothing, so Kizuna itself always
+// syncs.
+func SkipSyncInTests() {
+	if testing.Testing() {
+		noSync.Store(true)
+	}
+}
+
 // WriteFile replaces path with data atomically: a reader (or the next start,
 // after a crash or with a full disk) sees the old file or the new one, never
 // half of it. The data goes to path+".tmp" in the same folder first, which
 // one writer at a time may use.
 func WriteFile(path string, data []byte) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
 		return err
 	}
 	tmp := path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o666) //lint:allow writes: WriteFile itself: this is the temp file
 	if err != nil {
 		return err // nothing of ours to clean up
 	}
 	_, err = f.Write(data)
 	if err == nil {
-		err = f.Sync() // on disk before the rename makes it the file
+		err = syncFile(f) // on disk before the rename makes it the file
 	}
 	if cerr := f.Close(); err == nil {
 		err = cerr
@@ -578,6 +634,17 @@ func WriteFile(path string, data []byte) error {
 	return err
 }
 
+// syncFile syncs f, a temporary file about to be renamed over a cached one,
+// and counts it (fileSyncs, skippedSyncs).
+func syncFile(f *os.File) error {
+	if noSync.Load() {
+		skippedSyncs.Add(1)
+		return nil
+	}
+	fileSyncs.Add(1)
+	return f.Sync()
+}
+
 // touch marks a cached file as fresh again (a 304 answer: the source says
 // the cached copy is still current).
 func (c *Client) touch(key string) {
@@ -589,11 +656,8 @@ func (c *Client) path(key string) string {
 	return filepath.Join(c.dir, filepath.FromSlash(key))
 }
 
-// etagPath: where a Revalidate request keeps its ETag, next to the file.
 func (c *Client) etagPath(key string) string { return c.path(key) + ".etag" }
 
-// notFoundPath: where a NotFound answer of key is remembered, next to the
-// file the key's copy would be.
 func (c *Client) notFoundPath(key string) string { return c.path(key) + ".notfound" }
 
 // remembers: r's answer with this status is kept as its "nothing there".
@@ -605,8 +669,8 @@ func remembers(r Request, code int) bool {
 // or cut short in a crash only costs a request.
 func (c *Client) rememberNotFound(key string, se *StatusError) {
 	path := c.notFoundPath(key)
-	if os.MkdirAll(filepath.Dir(path), 0o755) == nil {
-		_ = os.WriteFile(path, []byte(strconv.Itoa(se.Code)+" "+se.URL), 0o644)
+	if os.MkdirAll(filepath.Dir(path), 0o777) == nil {
+		_ = os.WriteFile(path, []byte(strconv.Itoa(se.Code)+" "+se.URL), 0o666) //lint:allow writes: a lost or cut-short note only costs a request, so it skips the temp file and the sync
 	}
 }
 

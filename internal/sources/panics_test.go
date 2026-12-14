@@ -103,10 +103,10 @@ func TestTMDBSeasonPanicRaisedOnCaller(t *testing.T) {
 	}})
 	tm := NewTMDB(f, "key")
 	f.ThrottleAll(0)
-	p := raised(t, func() { _, _, _ = tm.EpisodesAndPosters(panicsOn("tv-77-s2-"), 77) })
+	p := raised(t, func() { _, _, _ = tm.EpisodesAndPosters(panicsOn("tv-77-s2-"), 77, Airing) })
 	checkRaised(t, p, "EpisodesAndPosters")
 	// The panic was taken: the next call has none.
-	if eps, _, err := tm.EpisodesAndPosters(context.Background(), 77); err != nil || len(eps) != 3 {
+	if eps, _, err := tm.EpisodesAndPosters(context.Background(), 77, Airing); err != nil || len(eps) != 3 {
 		t.Errorf("next call: %d episodes, %v; want 3 and no error", len(eps), err)
 	}
 }
@@ -123,15 +123,14 @@ func TestTVDBCrewWorkerPanicRaisedOnCaller(t *testing.T) {
 		answers[v4+"/episodes/"+strconv.Itoa(id)+"/extended"] = `{"data":{"characters":[{"personName":"Dir","peopleType":"Director"}]}}`
 	}
 	tv, n := newTVDBTest(t, answers, "v4key", "", "")
-	tv.f.ThrottleAll(0)
-	p := raised(t, func() { _, _ = tv.EpisodeCrew(panicsOn("episodes/"), ids, time.Time{}) })
+	p := raised(t, func() { _, _ = tv.EpisodeRecords(panicsOn("episodes/"), ids, Airing) })
 	checkRaised(t, p, "crewJob")
 	if c := n.count(v4 + "/episodes/" + strconv.Itoa(len(ids)) + "/extended"); c != 1 {
 		t.Errorf("the last record asked %d times, want 1: every record is taken", c)
 	}
 	tv.WaitIdle()
 	// Nothing was left queued or held: the records are read from the cache.
-	crew, pending := tv.EpisodeCrew(context.Background(), ids, time.Time{})
+	crew, pending := tv.EpisodeRecords(context.Background(), ids, Airing)
 	if len(crew) != len(ids) || pending {
 		t.Errorf("next call: %d records, pending %v; want all %d", len(crew), pending, len(ids))
 	}
@@ -141,9 +140,8 @@ func TestTVDBCrewWorkerPanicRaisedOnCaller(t *testing.T) {
 // record: it leaves the queue, and the batch goes on with the next one.
 func TestTVDBBackgroundCrewPanicLogged(t *testing.T) {
 	tv, _ := newTVDBTest(t, map[string]string{v4 + "/login": `{"data":{"token":"t"}}`}, "v4key", "", "") // the records: 404
-	tv.f.ThrottleAll(0)
 	logs := panicLogs(t, "tvdb: episode record not available")
-	tv.queueCrew([]int{1, 2}, crewTTL)
+	tv.queueCrew([]int{1, 2}, Airing)
 	tv.WaitIdle()
 	if c := strings.Count(logs.String(), `msg="tvdb: background episode record panicked"`); c != 2 {
 		t.Fatalf("%d panics logged, want 2 (one per record):\n%s", c, logs)
@@ -280,10 +278,9 @@ func (c *AniDB) endBackoff() {
 }
 
 // A panic in an AniDB call's download (here its transport; it could come
-// after AniDB answered) is handled as a network error is (DECISIONS.md,
-// "AniDB fair use"): the call isn't counted, the anime isn't blocked, the
-// backoff steps up. The process goes on, and the next call goes out once
-// the backoff allows it.
+// after AniDB answered) is handled as a network error is: the call isn't
+// counted, the anime isn't blocked, the backoff steps up. The process goes
+// on, and the next call goes out once the backoff allows it.
 func TestAniDBCallPanicIsANetworkFailure(t *testing.T) {
 	c, requests := fakeAniDB(t, [2]string{"200", anidbSample})
 	_ = captureLogs(t)
@@ -386,5 +383,113 @@ func TestAniDBSendingPanicBeforeSent(t *testing.T) {
 	if st := c.stateOf(1); st.calling != nil || st.calls != 0 || st.failures != 1 || st.blocked || requests.Load() != 0 {
 		t.Fatalf("state %+v, %d requests; want the call ended and not counted, one failure, the anime not blocked, nothing sent",
 			st, requests.Load())
+	}
+}
+
+// A log handler that panics on the line about AniDB's ban, or about its
+// error with the client, leaves the pause in place all the same: no call for
+// any anime goes out, and a restart keeps it.
+func TestAniDBPauseKeptWhenItsLogPanics(t *testing.T) {
+	for name, tc := range map[string]struct{ answer, msg string }{
+		"ban": {"<error>Banned</error>", "AniDB banned this IP; AniDB API paused for 24 h (cache only)"},
+		"client": {"<error>Client Values Missing or Invalid</error>", "AniDB rejected the client: check ANIDB_CLIENT and ANIDB_CLIENTVER " +
+			"(the client name and version registered at anidb.net, protocol HTTP), then restart. AniDB API paused for 24 h or until they change (cache only)"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, requests := fakeAniDB(t, [2]string{"200", tc.answer}, [2]string{"200", anidbSample})
+			logs := panicLogs(t, tc.msg)
+			ctx := context.Background()
+			if _, err := c.Anime(ctx, 1); err == nil {
+				t.Fatal("want an error")
+			}
+			if !strings.Contains(logs.String(), "download's Done panicked") {
+				t.Fatalf("the line did not panic; logs:\n%s", logs)
+			}
+			for _, aid := range []int{1, 69} {
+				if _, err := c.Anime(ctx, aid); !errors.Is(err, errAniDBUnavailable) || requests.Load() != 1 {
+					t.Fatalf("anime %d: %v, %d requests; want it refused, AniDB asked once", aid, err, requests.Load())
+				}
+			}
+			dir := filepath.Dir(c.statePath)
+			if ok, _ := NewAniDB(fetch.New(dir), dir, "test", "1").allowed(69, false); ok {
+				t.Error("after a restart: allowed")
+			}
+		})
+	}
+}
+
+// runOn is a log handler that runs do when msg is logged, on the goroutine
+// that logs it, before the line goes on to the next handler.
+type runOn struct {
+	msg string
+	do  func()
+	slog.Handler
+}
+
+func (h runOn) Handle(ctx context.Context, r slog.Record) error {
+	if r.Message == h.msg {
+		h.do()
+	}
+	return h.Handler.Handle(ctx, r)
+}
+
+// A panic in sending ends its call. A caller that comes in before the
+// download leaves fetch's calls under way (here while fetch logs the panic)
+// is counted for a new call and joins that download, which sends nothing:
+// that call is given back too. Kept, it would hold one of the day's calls,
+// and the next caller would join it and skip admit's checks. The backoff
+// the panic starts holds even when result's state write fails too, and its
+// log line panics.
+func TestAniDBSendingPanicGivesBackAJoinersCall(t *testing.T) {
+	const notSaved = "AniDB state not saved; a restart now would forget the latest calls"
+	for name, resultSaveFails := range map[string]bool{"result saves": false, "result's save panics": true} {
+		t.Run(name, func(t *testing.T) {
+			c, requests := fakeAniDB(t, [2]string{"200", anidbSample})
+			notDir := filepath.Join(t.TempDir(), "file")
+			if err := os.WriteFile(notDir, nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			good, bad := c.statePath, filepath.Join(notDir, "anidb-state.json") // every state write to bad fails
+			setStatePath := func(path string) {
+				c.mu.Lock()
+				c.statePath = path
+				c.mu.Unlock()
+			}
+			setStatePath(bad)
+			gaveUp, cancel := context.WithCancel(context.Background())
+			cancel() // the second caller joins the download and returns at once
+			var joined error
+			logs := &logBuffer{}
+			old := slog.Default()
+			slog.SetDefault(slog.New(runOn{"download panicked", func() {
+				setStatePath(good)
+				_, joined = c.Anime(gaveUp, 1)
+				if resultSaveFails {
+					setStatePath(bad)
+				}
+			}, panicOn{notSaved, "(*AniDB).sending", panicOn{notSaved, "(*AniDB).result", slog.NewTextHandler(logs, nil)}}}))
+			t.Cleanup(func() { slog.SetDefault(old) })
+			ctx := context.Background()
+			if _, err := c.Anime(ctx, 1); !errors.Is(err, fetch.ErrPanicked) {
+				t.Fatalf("err %v, want the panic", err)
+			}
+			setStatePath(good)
+			if !errors.Is(joined, context.Canceled) {
+				t.Fatalf("second caller: %v, want it to join the download and give up", joined)
+			}
+			if panicked := strings.Contains(logs.String(), "download's Done panicked"); panicked != resultSaveFails {
+				t.Fatalf("result panicked: %v, want %v; logs:\n%s", panicked, resultSaveFails, logs)
+			}
+			if _, err := c.Anime(ctx, 69); !errors.Is(err, errAniDBUnavailable) || requests.Load() != 0 {
+				t.Fatalf("another anime: %v, %d requests; want it refused in the backoff, nothing sent", err, requests.Load())
+			}
+			if st := c.stateOf(1); st.calls != 0 || st.calling != nil {
+				t.Fatalf("state %+v; want no call counted or under way", st)
+			}
+			c.endBackoff()
+			if a, err := c.Anime(ctx, 1); err != nil || a == nil || requests.Load() != 1 || c.stateOf(1).calls != 1 {
+				t.Errorf("after the backoff: %v, %d requests, %d counted; want the entry, asked and counted once", err, requests.Load(), c.stateOf(1).calls)
+			}
+		})
 	}
 }

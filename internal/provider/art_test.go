@@ -83,7 +83,7 @@ func artOf(t *testing.T, entry mapping.Entry, series, movie bool, set func(*conf
 		set(&p.cfg)
 	}
 	a := &sources.AniDBAnime{Picture: "https://cdn.anidb.net/images/main/anidb-poster"}
-	ss := p.newSources(context.Background(), 100, entry, entry.TVDB.ID, entry.TMDB.ID, movie, firstEntry{series, series || movie})
+	ss := p.newSources(context.Background(), 100, entry, entry.TVDB.ID, entry.TMDB.ID, movie, firstEntry{series, series || movie}, sources.Airing)
 	ss.setAniDB(context.Background(), a, entry)
 	s := &Show{Episodes: map[int][]Ep{1: nil, 0: nil}}
 	ss.anidbTargets(entry, plexSeasons(s))
@@ -279,7 +279,7 @@ func TestArtWarmSkipsSourcesThatCantFetch(t *testing.T) {
 		p.cfg.TitleSources, p.cfg.SummarySources = nil, nil // only the art is asked for
 		p.cfg.PosterSources = []string{"tvdb", "tmdb", "anidb"}
 		p.cfg.BackgroundSources, p.cfg.LogoSources = []string{"tvdb", "tmdb"}, []string{"tvdb", "tmdb"}
-		ss := p.newSources(context.Background(), 100, c.entry, c.entry.TVDB.ID, c.entry.TMDB.ID, false, firstEntry{})
+		ss := p.newSources(context.Background(), 100, c.entry, c.entry.TVDB.ID, c.entry.TMDB.ID, false, firstEntry{}, sources.Airing)
 		ss.setAniDB(context.Background(), nil, c.entry)
 		s := &Show{Episodes: map[int][]Ep{1: nil, 0: nil}}
 		ss.anidbTargets(c.entry, plexSeasons(s))
@@ -450,7 +450,7 @@ func TestLegacySeasonArt(t *testing.T) {
 	p.tvdb = sources.NewTVDB(f, "", "", "legacy")
 	p.cfg.SeasonArtFallback = false
 	entry := mapping.Entry{TVDB: onTVDB(3)}
-	ss := p.newSources(context.Background(), 100, entry, 500, 0, false, firstEntry{})
+	ss := p.newSources(context.Background(), 100, entry, 500, 0, false, firstEntry{}, sources.Airing)
 	ss.setAniDB(context.Background(), nil, entry)
 	s := &Show{Episodes: map[int][]Ep{1: nil}}
 	ss.anidbTargets(entry, plexSeasons(s))
@@ -504,12 +504,12 @@ func TestTMDBSeasonPairs(t *testing.T) {
 		s := &Show{Episodes: map[int][]Ep{}}
 		for n, abs := range tvdb {
 			for i, a := range abs {
-				s.Episodes[n] = append(s.Episodes[n], Ep{Season: n, Index: a, listed: spot{n, i + 1}})
+				s.Episodes[n] = append(s.Episodes[n], Ep{Season: n, Index: a, listed: tvdbSpot{season: n, number: i + 1}})
 			}
 		}
 		return s
 	}
-	index := func(tmdb list) episodeIndex {
+	index := func(tmdb list) episodeIndex[tmdbSite] {
 		var eps []sources.Episode
 		for n, abs := range tmdb {
 			for i, a := range abs {
@@ -520,7 +520,7 @@ func TestTMDBSeasonPairs(t *testing.T) {
 				eps = append(eps, e)
 			}
 		}
-		return indexEpisodes(eps)
+		return indexEpisodes[tmdbSite](eps)
 	}
 	none := tvdbPairing{}
 	cases := []struct {
@@ -535,9 +535,9 @@ func TestTMDBSeasonPairs(t *testing.T) {
 		{"specials", list{0: {1, 2}, 1: {1}}, list{0: {1, 2}, 1: {1}}, none, map[int]int{0: 0, 1: 1}},
 		{"no TMDB counterpart", list{1: {1, 2}, 2: {3}}, list{1: {1, 2}}, none, map[int]int{1: 1}},
 		{"on another TMDB show", list{1: {1, 2}, 2: {3}}, list{1: {1, 2}, 2: {3}},
-			tvdbPairing{other: map[spot]otherPlace{{2, 1}: {}}}, map[int]int{1: 1}},
+			tvdbPairing{other: map[tvdbSpot]otherPlace{{season: 2, number: 1}: {}}}, map[int]int{1: 1}},
 		{"paired through AniDB, not by number", list{1: {1, 2}, 2: {3}}, list{1: {1}, 2: {2, 3}},
-			tvdbPairing{other: map[spot]otherPlace{{1, 2}: {spot{1, 1}, true}}}, map[int]int{1: 1, 2: 2}},
+			tvdbPairing{other: map[tvdbSpot]otherPlace{{season: 1, number: 2}: {tmdbSpot{season: 1, number: 1}, true}}}, map[int]int{1: 1, 2: 2}},
 	}
 	for _, c := range cases {
 		if got := tmdbSeasonPairs(show(c.tvdb), index(c.tmdb), c.pr); !maps.Equal(got, c.want) {

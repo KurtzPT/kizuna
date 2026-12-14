@@ -166,7 +166,7 @@ func TestModes(t *testing.T) {
 // sourceSettings are the source lists emptyFields checks.
 var sourceSettings = []string{"TITLE_SOURCES", "SUMMARY_SOURCES", "POSTER_SOURCES", "BACKGROUND_SOURCES", "LOGO_SOURCES",
 	"EPISODE_FILL_SOURCES", "EPISODE_CREW_SOURCES", "EPISODE_TITLES", "GENRE_SOURCES", "CAST_SOURCES", "STUDIO_SOURCES", "CREW_SOURCES",
-	"RATING_SOURCES", "DATE_SOURCES"}
+	"RATING_SOURCES", "DATE_SOURCES", "SCORE_SOURCES"}
 
 // Lists keep their order; sources without a key are skipped, ANN always
 // counts. A list with nothing usable left is reported, apart by whether it
@@ -251,6 +251,7 @@ func TestPlexSource(t *testing.T) {
 			t.Errorf("%s default %q, want %q", l.name, got, l.want)
 		}
 	}
+	unset(t, "TMDB_API_KEY")
 	t.Setenv("LOGO_SOURCES", "plex,tmdb")
 	c = Load()
 	if !slices.Equal(c.LogoSources, []string{"plex", "tmdb"}) || c.Usable("plex") || len(c.UsableOf(c.LogoSources)) != 0 {
@@ -378,7 +379,7 @@ func TestSourceListsAllowTheirDefault(t *testing.T) {
 		if strings.Join(def, ",") != r.def {
 			t.Errorf("%s: unset gives %v, want the default %q", r.name, def, r.def)
 		}
-		for _, src := range []string{"anidb", "tvdb", "tmdb", "mal", "plex", "ann"} {
+		for _, src := range []string{"anidb", "tvdb", "tmdb", "mal", "plex", "ann", "imdb"} {
 			t.Setenv(r.name, src)
 			var got []string
 			log := warnings(t, func() {
@@ -428,12 +429,68 @@ func TestListed(t *testing.T) {
 	for _, name := range sourceSettings {
 		t.Setenv(name, "none")
 	}
-	for _, name := range sourceSettings { // tvdb: every list allows it
+	for _, name := range sourceSettings { // tvdb: every list but the scores' allows it
+		if name == "SCORE_SOURCES" {
+			continue
+		}
 		t.Setenv(name, "tvdb")
 		c := Load()
 		if !c.Listed("tvdb") || c.Listed("tmdb") {
 			t.Errorf("only %s=tvdb: tvdb listed %v, tmdb listed %v; want true, false", name, c.Listed("tvdb"), c.Listed("tmdb"))
 		}
 		t.Setenv(name, "none")
+	}
+}
+
+// SCORE_SOURCES is a set of tmdb and imdb, on by default: each listed source
+// is kept once, in the order written (which means nothing), "none" turns the
+// scores off, and a name that is no score source is dropped with a warning.
+func TestScoreSources(t *testing.T) {
+	for _, c := range []struct {
+		value, want string
+		warns       bool
+	}{
+		{"", "tmdb,imdb", false},
+		{"imdb,tmdb,imdb", "imdb,tmdb", false},
+		{"IMDB", "imdb", false},
+		{"none", "", false},
+		{"tmdb,tvdb", "tmdb", true},
+		{"anidb", "tmdb,imdb", true},
+	} {
+		t.Setenv("SCORE_SOURCES", c.value)
+		var got []string
+		log := warnings(t, func() { got = Load().ScoreSources })
+		if strings.Join(got, ",") != c.want {
+			t.Errorf("SCORE_SOURCES=%q: %v, want %q", c.value, got, c.want)
+		}
+		if warned := strings.Contains(log, "setting=SCORE_SOURCES"); warned != c.warns {
+			t.Errorf("SCORE_SOURCES=%q: warned %v, want %v (log %q)", c.value, warned, c.warns, log)
+		}
+	}
+}
+
+// imdb is IMDb's own score: usable with no key, so an imdb-only list is never
+// reported empty, and listing it lists nothing else. tmdb is TheMovieDb's key's.
+func TestScoreSourcesImdbNeedsNoKey(t *testing.T) {
+	unset(t, sourceSettings...)
+	unset(t, "PLEX_TOKEN", "TMDB_API_KEY")
+	for _, name := range sourceSettings {
+		t.Setenv(name, "none")
+	}
+	if c := Load(); c.Listed("plex") || c.Listed("imdb") {
+		t.Errorf("every list none: plex listed %v, imdb listed %v; want false, false", c.Listed("plex"), c.Listed("imdb"))
+	}
+	t.Setenv("SCORE_SOURCES", "imdb")
+	c := Load()
+	if c.Listed("plex") || !c.Usable("imdb") || !slices.Equal(c.UsableOf(c.ScoreSources), []string{"imdb"}) {
+		t.Errorf("imdb listed, no keys: plex listed %v, imdb usable %v, usable %v", c.Listed("plex"), c.Usable("imdb"), c.UsableOf(c.ScoreSources))
+	}
+	if set, defaults, keys := c.emptyFields(); len(set)+len(defaults)+len(keys) != 0 {
+		t.Errorf("imdb alone, no keys: set %v, defaults %v, keys %v; want none", set, defaults, keys)
+	}
+	// The default list, no keys: imdb is usable, so the list is not empty.
+	t.Setenv("SCORE_SOURCES", "")
+	if set, defaults, keys := Load().emptyFields(); len(set)+len(defaults)+len(keys) != 0 {
+		t.Errorf("default scores, no keys: set %v, defaults %v, keys %v; want none", set, defaults, keys)
 	}
 }

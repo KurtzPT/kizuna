@@ -40,7 +40,6 @@ func (c *AniDB) validate(b []byte) (*AniDBAnime, error) {
 // bytes; looking only there skips the rest of a big answer.
 const headSize = 300
 
-// inHead reports whether tag appears in the first headSize bytes of b.
 func inHead(b []byte, tag string) bool {
 	return bytes.Contains(b[:min(len(b), headSize)], []byte(tag))
 }
@@ -51,6 +50,7 @@ type anidbXML struct {
 	ID          int           `xml:"id,attr"`
 	Restricted  bool          `xml:"restricted,attr"`
 	Type        string        `xml:"type"`
+	EpCount     int           `xml:"episodecount"`
 	StartDate   string        `xml:"startdate"`
 	EndDate     string        `xml:"enddate"`
 	Titles      []anidb.Title `xml:"titles>title"`
@@ -93,7 +93,7 @@ func parseAniDB(data []byte) (*AniDBAnime, error) {
 	if err := xml.Unmarshal(data, &x); err != nil {
 		return nil, err
 	}
-	a := &AniDBAnime{AID: x.ID, Type: x.Type, Restricted: x.Restricted, StartDate: x.StartDate, EndDate: x.EndDate,
+	a := &AniDBAnime{AID: x.ID, Type: x.Type, EpisodeCount: x.EpCount, Restricted: x.Restricted, StartDate: x.StartDate, EndDate: x.EndDate,
 		Titles: x.Titles, Description: anidb.CleanSummary(x.Description)}
 	if x.Picture != "" {
 		a.Picture = anidbPicture + x.Picture
@@ -233,9 +233,6 @@ func (a *AniDBAnime) Details() Details {
 	}
 	return d
 }
-
-// IsMovie: an AniDB movie becomes S01E01 in a TV library.
-func (a *AniDBAnime) IsMovie() bool { return a.Type == "Movie" }
 
 // capitalize: "action" -> "Action", "science fiction" -> "Science Fiction".
 func capitalize(s string) string {

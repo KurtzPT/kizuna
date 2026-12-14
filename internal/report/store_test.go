@@ -233,6 +233,38 @@ func TestFlushRetries(t *testing.T) {
 	}
 }
 
+// A panic while one page is written ends that page's updates only: Run
+// writes every show's page, so the other pages and the index are still
+// written, and the next flush works. The panicked updates are dropped
+// (written again, they would panic again), and the panic is logged with its
+// stack.
+func TestFlushPanicEndsOnePage(t *testing.T) {
+	var logs strings.Builder
+	defer captureLogs(&logs)()
+	dir := t.TempDir()
+	s, _ := Open(dir, "test")
+	s.AddBuild("anidb-2", finished("anidb-2"))
+	s.mu.Lock()
+	s.pending["anidb-1"] = &pending{builds: []*Recorder{nil}} // a nil build: its write panics
+	s.mu.Unlock()
+	s.Flush()
+	var doc ShowDoc
+	readDoc(t, dir, "anidb-2", &doc)
+	var rows []IndexRow
+	readDoc(t, dir, "index", &rows)
+	if len(doc.Builds) != 1 || len(rows) != 1 || rows[0].Key != "anidb-2" || len(s.pending) != 0 {
+		t.Errorf("%d builds, index %+v, %d pending: want the other page and the index written, nothing pending", len(doc.Builds), rows, len(s.pending))
+	}
+	if !strings.Contains(logs.String(), "anidb-1") || !strings.Contains(logs.String(), "goroutine") {
+		t.Errorf("the panic isn't logged with its page and stack: %q", logs.String())
+	}
+	s.AddBuild("anidb-3", finished("anidb-3"))
+	s.Flush()
+	if !pageExists(t, dir, "anidb-3") {
+		t.Error("the flush after the panic wrote nothing")
+	}
+}
+
 // A download that finishes after the page was written queues the build
 // again, which replaces its copy on the page; after lateFor it is ignored.
 func TestLateSpan(t *testing.T) {
@@ -257,6 +289,113 @@ func TestLateSpan(t *testing.T) {
 	r.Span("tvdb", "tvdb/later.json", "", SpanNet, time.Now(), time.Millisecond)
 	if s.pending["anidb-1"] != nil || len(r.b.Trace) != 1 {
 		t.Error("a download long after the build was still added")
+	}
+}
+
+// The newest build names the show: a late download on an older build, or
+// two builds flushed newest-first, does not overwrite ShowHead.
+func TestShowHeadNewestWins(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now().UTC().Truncate(time.Second)
+	oldHead := ShowHead{Title: "TVDB 123", Orig: "Old Orig", IDs: []ID{{Site: "tvdb", Value: "123"}}}
+	newHead := ShowHead{Title: "Real Title", Orig: "New Orig", IDs: []ID{{Site: "anidb", Value: "1"}, {Site: "tvdb", Value: "123"}}}
+
+	// Older build flushes, newer build flushes, then older build gets a late span.
+	older := NewRecorder("anidb-1", "tvdb")
+	older.b.Start = t0.Add(-time.Minute)
+	older.Finish(time.Second, nil, Result{Head: oldHead})
+	s.AddBuild("anidb-1", older)
+	s.Flush()
+
+	newer := NewRecorder("anidb-1", "tvdb")
+	newer.b.Start = t0
+	newer.Finish(time.Second, nil, Result{Head: newHead})
+	s.AddBuild("anidb-1", newer)
+	s.Flush()
+
+	older.Span("tvdb", "tvdb/late.json", "", SpanNet, t0, time.Millisecond)
+	if s.pending["anidb-1"] == nil {
+		t.Fatal("a late download on the older build didn't queue it again")
+	}
+	s.Flush()
+
+	var doc ShowDoc
+	readDoc(t, dir, "anidb-1", &doc)
+	if doc.Title != newHead.Title || doc.Orig != newHead.Orig || !slices.Equal(doc.IDs, newHead.IDs) {
+		t.Errorf("ShowHead %+v, want %+v", doc.ShowHead, newHead)
+	}
+	if len(doc.Builds) != 2 || doc.Builds[0].ID != newer.ID() || doc.Builds[1].ID != older.ID() ||
+		len(doc.Builds[1].Trace) != 1 || doc.Builds[1].Trace[0].Label != "tvdb/late.json" {
+		t.Errorf("builds %+v, want newer first and older's late span kept", doc.Builds)
+	}
+
+	// Both builds in the same batch, newest first.
+	b2 := NewRecorder("anidb-2", "tvdb")
+	b2.b.Start = t0
+	b2.Finish(time.Second, nil, Result{Head: newHead})
+	b1 := NewRecorder("anidb-2", "tvdb")
+	b1.b.Start = t0.Add(-time.Minute)
+	b1.Finish(time.Second, nil, Result{Head: oldHead})
+	s.AddBuild("anidb-2", b2)
+	s.AddBuild("anidb-2", b1)
+	s.Flush()
+
+	var doc2 ShowDoc
+	readDoc(t, dir, "anidb-2", &doc2)
+	if doc2.Title != newHead.Title || doc2.Orig != newHead.Orig || !slices.Equal(doc2.IDs, newHead.IDs) {
+		t.Errorf("same batch reverse order: ShowHead %+v, want %+v", doc2.ShowHead, newHead)
+	}
+
+	// A newer build without a title still lets an older build populate ShowHead.
+	noTitle := NewRecorder("anidb-3", "tvdb")
+	noTitle.b.Start = t0
+	noTitle.Finish(time.Second, errors.New("boom"), Result{})
+	withTitle := NewRecorder("anidb-3", "tvdb")
+	withTitle.b.Start = t0.Add(-time.Minute)
+	withTitle.Finish(time.Second, nil, Result{Head: oldHead})
+	s.AddBuild("anidb-3", noTitle)
+	s.AddBuild("anidb-3", withTitle)
+	s.Flush()
+
+	var doc3 ShowDoc
+	readDoc(t, dir, "anidb-3", &doc3)
+	if doc3.Title != oldHead.Title || !slices.Equal(doc3.IDs, oldHead.IDs) {
+		t.Errorf("newer build without title: ShowHead %+v, want %+v", doc3.ShowHead, oldHead)
+	}
+}
+
+// Two builds of a root can start at the same instant (Windows' clock is
+// coarse): the later one is still the newest, first on the page and naming
+// the show, even after a late download on the older one.
+func TestBuildsSameStart(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t0 := time.Now().UTC().Truncate(time.Second)
+	older, newer := NewRecorder("anidb-1", "anidb"), NewRecorder("anidb-1", "anidb")
+	older.b.Start, newer.b.Start = t0, t0
+	older.Finish(time.Second, nil, Result{Head: ShowHead{Title: "Old"}})
+	s.AddBuild("anidb-1", older)
+	s.Flush()
+	newer.Finish(time.Second, nil, Result{Head: ShowHead{Title: "New"}})
+	s.AddBuild("anidb-1", newer)
+	s.Flush()
+	older.Span("tvdb", "tvdb/late.json", "", SpanNet, t0, time.Millisecond)
+	s.Flush()
+
+	var doc ShowDoc
+	readDoc(t, dir, "anidb-1", &doc)
+	if len(doc.Builds) != 2 {
+		t.Fatalf("%d builds, want 2", len(doc.Builds))
+	}
+	if doc.Builds[0].ID != newer.ID() || doc.Title != "New" {
+		t.Errorf("build %s first, title %q: want %s first and title New", doc.Builds[0].ID, doc.Title, newer.ID())
 	}
 }
 
@@ -731,6 +870,56 @@ func TestOldSchemaUnmatchedNotExpired(t *testing.T) {
 	s.Flush()
 	if _, err := os.Stat(filepath.Join(dir, un+".html")); err != nil || len(s.index) != 0 {
 		t.Errorf("old unmatched page: %v, index %+v; want it left alone and unlisted", err, s.index)
+	}
+}
+
+// Saved data with the current schema but a type mismatch in one field leaves
+// earlier fields partially decoded: readData clears them so the page starts
+// over cleanly instead of keeping stale data.
+func TestReadDataClearsOnTypeMismatch(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	un := UnmatchedKey("Stale Title")
+	const ts = "2026-01-02T03:04:05Z"
+	for key, raw := range map[string]string{
+		"anidb-1": fmt.Sprintf(`{"schema":%d,"key":"anidb-1","title":"Stale Show","orig":"Stale Orig",`+
+			`"builds":[{"id":"old","root":"anidb-1","mode":"anidb","start":%q,"tookMs":5,"complete":true,"trace":[],"epsTotal":0}],`+
+			`"lastMatch":{"time":%q,"mode":"anidb","type":"show","title":"Stale Match","how":"","by":{},"min":80},`+
+			`"requests":"not-an-array"}`, schemaVersion, ts, ts),
+		un: fmt.Sprintf(`{"schema":%d,"key":%q,"match":{"time":%q,"mode":"anidb","type":"show","title":"Stale Title","how":"","by":{},"min":80},`+
+			`"last":%q,"requests":"not-an-array"}`, schemaVersion, un, ts, ts),
+	} {
+		if err := os.WriteFile(filepath.Join(dir, "data", key+".json"), []byte(raw), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var logs strings.Builder
+	restore := captureLogs(&logs)
+	now := time.Now()
+	s.AddRequest(Request{Key: "anidb-1", Time: now, Method: "GET", URL: "/new", Status: 200})
+	s.AddRequest(Request{Key: un, Time: now, Method: "POST", URL: "/alone", Status: 200})
+	s.Flush()
+	restore()
+
+	if got := logs.String(); strings.Count(got, "reports: saved data unreadable; starting the page over") != 2 {
+		t.Errorf("logs %q, want two unreadable warnings", got)
+	}
+
+	var doc ShowDoc
+	readDoc(t, dir, "anidb-1", &doc)
+	if doc.Schema != schemaVersion || doc.Title != "anidb-1" || doc.Orig != "" || len(doc.Builds) != 0 || doc.LastMatch != nil ||
+		len(doc.Requests) != 1 || doc.Requests[0].URL != "/new" {
+		t.Errorf("show page %+v, want partial fields cleared and only the new request kept", doc)
+	}
+	if _, err := os.Stat(filepath.Join(dir, un+".html")); !os.IsNotExist(err) {
+		t.Errorf("unmatched page written from stale match: %v", err)
+	}
+	if _, ok := s.index[un]; ok {
+		t.Errorf("unmatched page listed in index: %+v", s.index[un])
 	}
 }
 

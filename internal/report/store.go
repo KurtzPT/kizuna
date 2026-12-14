@@ -102,7 +102,7 @@ func (p *pending) merge(later *pending) {
 // Open uses dir (created if needed) and reads the existing index. Pages
 // older than their limit (expired) are removed.
 func Open(dir, version string) (*Store, error) {
-	if err := os.MkdirAll(filepath.Join(dir, "data"), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Join(dir, "data"), 0o777); err != nil {
 		return nil, err
 	}
 	s := &Store{dir: dir, version: version, now: time.Now, pending: map[string]*pending{}, index: map[string]IndexRow{}, wake: make(chan struct{}, 1)}
@@ -331,9 +331,10 @@ func (s *Store) AddRequest(rq Request) {
 }
 
 // Unmatched records a match request that found nothing and returns the key
-// of its page.
+// of its page. The page is the name searched, which differs from the title
+// for Plex's [Unknown Show]: each folder it can't read has its own page.
 func (s *Store) Unmatched(m Match) string {
-	key := UnmatchedKey(m.Title)
+	key := UnmatchedKey(cmp.Or(m.Query, m.Title))
 	if s == nil {
 		return key
 	}
@@ -344,7 +345,7 @@ func (s *Store) Unmatched(m Match) string {
 	return key
 }
 
-// Matched removes the page of a title that now matches.
+// Matched removes the page of a name searched (Unmatched) that now matches.
 func (s *Store) Matched(title string) {
 	if s == nil {
 		return
@@ -461,13 +462,7 @@ func (s *Store) flush(all bool, now time.Time) {
 	}
 	slices.Sort(keys)
 	for _, key := range keys {
-		var err error
-		if strings.HasPrefix(key, "unmatched-") {
-			err = s.writeUnmatched(key, work[key])
-		} else {
-			err = s.writeShow(key, work[key])
-		}
-		if err != nil {
+		if err := s.write(key, work[key]); err != nil {
 			s.retry(key, work[key], err)
 		}
 	}
@@ -506,6 +501,22 @@ func (s *Store) flush(all bool, now time.Time) {
 	}
 }
 
+// write writes one page's updates. A panic there is logged and drops them:
+// Run writes every show's page, so one show's panic must not end Kizuna,
+// and written again they would panic again.
+func (s *Store) write(key string, p *pending) (err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			fetch.LogPanic("reports: writing a report page panicked; dropping its updates", r, "page", key)
+			err = nil
+		}
+	}()
+	if strings.HasPrefix(key, "unmatched-") {
+		return s.writeUnmatched(key, p)
+	}
+	return s.writeShow(key, p)
+}
+
 // retry queues updates that failed to write again, ahead of any queued
 // since, until they failed maxFails times.
 func (s *Store) retry(key string, p *pending, err error) {
@@ -535,7 +546,6 @@ func expired(r IndexRow) bool {
 	return time.Since(r.Last) > showMaxAge
 }
 
-// remove deletes a page and its data.
 func (s *Store) remove(key string) error {
 	for _, path := range []string{s.pagePath(key), s.dataPath(key)} {
 		if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -556,14 +566,23 @@ func (s *Store) setIndex(r IndexRow, remove bool) {
 	s.indexDirty = true
 }
 
+// newestFirst: two builds can start at the same instant on a coarse clock
+// (Windows'); the later id is then the newer one, as NewRecorder's ids only
+// go up.
+func newestFirst(a, b buildHead) int {
+	return cmp.Or(b.Start.Compare(a.Start), strings.Compare(b.ID, a.ID))
+}
+
 func (s *Store) writeShow(key string, p *pending) error {
 	var doc showFile
 	if err := s.readData(key, &doc); err != nil {
 		return err
 	}
 	doc.Schema, doc.Key = schemaVersion, key
+	var head ShowHead
+	var headOf buildHead
 	for _, r := range p.builds {
-		b, head := r.snapshot(func() { s.AddBuild(key, r) })
+		b, h := r.snapshot(func() { s.AddBuild(key, r) })
 		sb, err := newSavedBuild(b)
 		if err != nil {
 			return err
@@ -573,11 +592,16 @@ func (s *Store) writeShow(key string, p *pending) error {
 		} else {
 			doc.Builds = append(doc.Builds, sb)
 		}
-		if head.Title != "" {
-			doc.ShowHead = head
+		if h.Title != "" && (head.Title == "" || newestFirst(sb.buildHead, headOf) <= 0) {
+			head, headOf = h, sb.buildHead
 		}
 	}
-	slices.SortStableFunc(doc.Builds, func(a, b savedBuild) int { return b.Start.Compare(a.Start) })
+	slices.SortStableFunc(doc.Builds, func(a, b savedBuild) int { return newestFirst(a.buildHead, b.buildHead) })
+	// The newest build names the show: a late download on an older build must not overwrite it.
+	noTitle := doc.Title == "" || (doc.Title == key && doc.Orig == "" && len(doc.IDs) == 0)
+	if head.Title != "" && (noTitle || newestFirst(headOf, doc.Builds[0].buildHead) <= 0) {
+		doc.ShowHead = head
+	}
 	doc.Builds = doc.Builds[:min(len(doc.Builds), maxBuilds)]
 	for i := 1; i < len(doc.Builds); i++ { // episode and image lists are long: the newest build's only
 		if err := doc.Builds[i].lean(); err != nil {
@@ -641,7 +665,6 @@ func (s *Store) writeUnmatched(key string, p *pending) error {
 	return nil
 }
 
-// showRow is a show page's index row.
 func showRow(doc showFile) IndexRow {
 	row := IndexRow{Schema: doc.Schema, Key: doc.Key, Kind: "show", Title: doc.Title, Orig: doc.Orig, Builds: len(doc.Builds), Requests: len(doc.Requests)}
 	for _, b := range doc.Builds {
@@ -667,7 +690,6 @@ func showRow(doc showFile) IndexRow {
 	return row
 }
 
-// unmatchedRow is an unmatched title's index row.
 func unmatchedRow(doc UnmatchedDoc) IndexRow {
 	row := IndexRow{Schema: doc.Schema, Key: doc.Key, Kind: "unmatched", Title: doc.Match.Title, Year: doc.Match.Year, Last: doc.Last,
 		Requests: len(doc.Requests), MinScore: doc.Match.MinScore, Modes: []string{doc.Match.Mode}}
@@ -722,7 +744,7 @@ func (s *Store) readData(key string, doc saved) error {
 	if err != nil {
 		slog.Warn("reports: saved data unreadable; starting the page over", "page", key, "err", err)
 	}
-	if old {
+	if old || err != nil {
 		doc.clear()
 	}
 	return nil

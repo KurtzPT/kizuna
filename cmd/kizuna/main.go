@@ -30,6 +30,7 @@ import (
 	"kizuna/internal/anidb"
 	"kizuna/internal/config"
 	"kizuna/internal/fetch"
+	"kizuna/internal/imdb"
 	"kizuna/internal/logfile"
 	"kizuna/internal/mapping"
 	"kizuna/internal/plex"
@@ -50,8 +51,13 @@ func main() {
 	envFile, envErr := config.LoadEnvFile()
 	// TZ (maybe from the file) before the log file opens: its days follow it.
 	tzErr := config.SetTimeZone()
+	// UMASK before the log file opens.
+	umask, umaskSet, umaskErr := config.Umask()
+	if umaskSet && umaskErr == nil {
+		umaskErr = config.ApplyUmask(umask)
+		umaskSet = umaskErr == nil
+	}
 
-	// Two levels: info (what happened) and debug (everything needed to see why).
 	level, bad := slog.LevelInfo, ""
 	switch v := strings.ToLower(strings.TrimSpace(config.LogLevel())); v {
 	case "", "info":
@@ -61,9 +67,6 @@ func main() {
 		bad = v
 	}
 
-	// Logs go to standard output (docker logs) and, for the server, to
-	// <DATA_DIR>/logs/kizuna.log: one file per day, older days renamed
-	// kizuna-YYYY-MM-DD.log and deleted after LOG_RETENTION_DAYS.
 	// A bad LOG_RETENTION_DAYS is reported before the log file is open, so
 	// that warning is held back and written once the real logger is set.
 	out, fileErr, archiveErr := io.Writer(os.Stdout), error(nil), error(nil)
@@ -102,9 +105,16 @@ func main() {
 		slog.Warn("ignoring TZ; log times use the default time zone", "err", tzErr)
 	}
 
+	if umaskErr != nil {
+		slog.Warn("ignoring UMASK; new files and folders get the system's permissions", "err", umaskErr)
+	}
+
 	cfg := config.Load()
 	if !healthCheck {
 		envFile.Log()
+		if umaskSet {
+			slog.Info("umask set", "UMASK", fmt.Sprintf("%04o", umask))
+		}
 		// A malformed key stops the start before any request could carry it.
 		err := cfg.CheckKeys()
 		if err == nil {
@@ -158,21 +168,84 @@ func command(args []string, stdout, stderr io.Writer) (healthCheck bool, exit in
 // until ctx ends. It returns TheTVDB too, for the ready line.
 func setup(ctx context.Context, cfg config.Config) (p *provider.Provider, tvdb *sources.TVDB, keepLoaded func(firstDone func(titles bool))) {
 	f := fetch.New(filepath.Join(cfg.DataDir, "cache"))
-	go f.KeepFree(ctx, cfg.CacheMinFree, cfg.CacheFreeTarget)
+	go f.KeepFree(ctx, cfg.CacheMinFree, cfg.CacheFreeTarget) //lint:allow goroutine: lives as long as the process: a panic should end it, not stop the cache cleanup unseen
 	titles, lists := &anidb.Titles{}, &mapping.Lists{}
 	ad := sources.NewAniDB(f, cfg.DataDir, cfg.AniDBClient, cfg.AniDBClientVer)
 	tvdb = sources.NewTVDB(f, cfg.TVDBKey, cfg.TVDBPin, cfg.TVDBLegacyKey)
+	var scores *imdb.Store // nil: IMDb's scores off
+	if slices.Contains(cfg.ScoreSources, "imdb") {
+		scores = imdb.New(f)
+	}
 	p = provider.New(cfg, titles, ad, lists, provider.Sources{TVDB: tvdb,
 		TMDB: sources.NewTMDB(f, cfg.TMDBKey), MAL: sources.NewMAL(f, cfg.MALClientID), ANN: sources.NewANN(f),
-		Plex: sources.NewPlex(f, cfg.PlexToken)})
+		Plex: sources.NewPlex(f, cfg.PlexToken), IMDb: scores})
+	refreshIMDb := keepIMDb(ctx, scores, lists)
 	load := func() {
 		loadErr(ctx, "AniDB title list", titles.Load(ctx, f))
 		loadErr(ctx, "anime mapping", lists.Load(ctx, f, cfg.DataDir))
+		if fixes, err := imdb.LoadFixes(cfg.DataDir); err == nil {
+			scores.SetFixes(fixes)
+		}
+		refreshIMDb() // after the mapping: its IMDb ids are what the index is built for
 	}
 	keepLoaded = func(firstDone func(titles bool)) {
 		keepFresh(ctx, load, func() (bool, []string) { return titles.Ready(), lists.Missing() }, firstDone)
 	}
 	return p, tvdb, keepLoaded
+}
+
+// imdbRetry is how soon keepIMDb tries again when IMDb's files failed and no
+// index exists yet. Once there is one, the mapping's daily reload asks again.
+const imdbRetry = time.Hour
+
+// keepIMDb refreshes IMDb's files and index on a goroutine of its own each
+// time the returned function is called: the mapping calls it after each
+// load, so the files are asked daily and the index follows the mapping's
+// IMDb ids. The function never blocks; a call while a refresh runs makes it
+// run once more. With s nil (IMDb's scores off) a refresh does nothing.
+func keepIMDb(ctx context.Context, s *imdb.Store, lists *mapping.Lists) (refresh func()) {
+	kicks := make(chan struct{}, 1)
+	go imdbLoop(ctx, func() bool { return refreshIMDb(ctx, s, lists) }, kicks) //lint:allow goroutine: lives as long as the process: each refresh recovers on its own, in refreshIMDb, and the loop goes on
+	return func() {
+		select {
+		case kicks <- struct{}{}:
+		default: // one is waiting already
+		}
+	}
+}
+
+// imdbLoop runs refresh once for each kick, and again after imdbRetry when
+// it said it failed with no index (false). It returns when ctx ends.
+func imdbLoop(ctx context.Context, refresh func() (done bool), kicks <-chan struct{}) {
+	var retry <-chan time.Time
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-kicks:
+		case <-retry:
+		}
+		retry = nil
+		if !refresh() && ctx.Err() == nil { // stopping: no retry
+			retry = after(imdbRetry)
+		}
+	}
+}
+
+// refreshIMDb runs one refresh with the mapping's IMDb ids. done is false
+// when it failed with no index to show for it: the caller asks again soon.
+// A panic is logged and ends only this refresh. A mapping not loaded yet
+// gives the custom entries' ids: the next load's refresh builds again.
+func refreshIMDb(ctx context.Context, s *imdb.Store, lists *mapping.Lists) (done bool) {
+	defer func() {
+		if r := recover(); r != nil {
+			fetch.LogPanic("imdb: refresh panicked", r)
+			done = true // the next load tries again; a retry could panic every hour
+		}
+	}()
+	err := s.Refresh(ctx, lists.IMDbIDs())
+	loadErr(ctx, "IMDb files", err)
+	return err == nil || s.Index() != nil
 }
 
 // loadErr logs a list that failed to load, unless Kizuna is stopping (the
@@ -241,26 +314,24 @@ func serve(cfg config.Config) error {
 	}
 	p, tvdb, keepLoaded := setup(ctx, cfg)
 	defer p.Flush() // after the drain below: the builds it waits for may replace crew photos
-	// Match reports (MATCH_REPORTS=true): an HTML page per show in <DATA_DIR>/reports.
 	if cfg.MatchReports {
 		if reports, err := report.Open(filepath.Join(cfg.DataDir, "reports"), provider.Version); err == nil {
 			p.SetReports(reports)
-			go reports.Run(ctx)
+			go reports.Run(ctx) //lint:allow goroutine: lives as long as the process: each show's page write recovers on its own, in Store.write; the index left is plain rows of those pages
 			defer reports.Flush()
 		} else {
 			slog.Warn("can't write match reports (check the data folder's permissions)", "err", err)
 		}
 	}
-	// Opening and ending titles (PLEX_URL + PLEX_TOKEN): set through Plex's API.
 	renamer := extraTitles(cfg)
 	if renamer != nil {
 		p.OnExtrasRequest(renamer.Queue)
-		go renamer.Run(ctx)
+		go renamer.Run(ctx) //lint:allow goroutine: lives as long as the process: each show's calls to Plex recover on their own, in renameSafe, and the loop goes on
 	}
 	// Serve while the lists load, so /health answers "starting" (and Plex's
 	// requests wait for the load) instead of the port hanging until then.
 	loaded := p.Loading()
-	go keepLoaded(func(titles bool) {
+	go keepLoaded(func(titles bool) { //lint:allow goroutine: lives as long as the process: a panic should end it, not leave the lists unloaded unseen
 		loaded()
 		logReady(cfg, ln, tvdb, start, renamer != nil, titles)
 	})
@@ -268,7 +339,7 @@ func serve(cfg config.Config) error {
 	srv := &http.Server{Handler: p.Handler(), ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout: time.Minute, IdleTimeout: 2 * time.Minute}
 	closed := make(chan struct{})
-	go func() {
+	go func() { //lint:allow goroutine: the shutdown: a panic should end the process, not leave it waiting on closed
 		<-ctx.Done()
 		p.Stop()
 		stop() // a second Ctrl+C (or SIGTERM) during the drain stops at once
@@ -358,6 +429,7 @@ func logReady(cfg config.Config, ln net.Listener, tvdb *sources.TVDB, start time
 		"backgrounds", u(cfg.BackgroundSources), "logos", u(cfg.LogoSources), "art_all", cfg.ArtAllSources, "season_art_fallback", cfg.SeasonArtFallback,
 		"genres", u(cfg.GenreSources), "cast", u(cfg.CastSources), "cast_photos_from_plex", cfg.CastPhotosFromPlex, "studio", u(cfg.StudioSources), "crew", u(cfg.CrewSources),
 		"rating", u(cfg.RatingSources), "rating_country", cfg.RatingCountries, "date", u(cfg.DateSources),
+		"score", u(cfg.ScoreSources),
 		"episode_fill", u(cfg.EpisodeFillSources), "episode_crew", u(cfg.EpisodeCrewSources), "crew_photos_from_plex", cfg.CrewPhotosFromPlex, "episode_titles", u(cfg.EpisodeTitles), "auto_default", cfg.AutoDefault, "cache_min_free_mb", cfg.CacheMinFree>>20, "cache_free_target_mb", max(cfg.CacheFreeTarget, cfg.CacheMinFree)>>20,
 		"match_reports", cfg.MatchReports, "extra_titles", extraTitles)
 }

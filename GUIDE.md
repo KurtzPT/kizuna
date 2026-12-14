@@ -13,91 +13,78 @@
 </div>
 
 ---
-
 ## 🔍 Matching in detail
 
-The README says [how a show is found](README.md#-how-a-show-is-found): an id tag, then the GUID Plex already has,
-then the title search. The finer points:
+Kizuna tries the id tag, then Plex's GUID, then the title, as [how a show is found](README.md#-how-a-show-is-found)
+says. These cases are the exceptions:
 
 | Case | What happens |
 |---|---|
-| Two different id tags, or in `/auto` a tag for a mode that is off | no match and a warning. The GUID and the title aren't tried |
-| A `[tmdb-…]` tag or `tmdb://` GUID | read as a TheMovieDb **TV show** id. It's a movie id only when no entry has that number as a TV show; when both exist, the title search decides, else the TV show wins |
-| `/anidb`, an id that covers several entries (a TVDB series with one entry per season) | the series' first entry, by that site's own order. Movies and specials only when nothing else matches |
-| *Fix Match* on a show with no match because of its tags | still lists the results for the title you type (not for a season or an episode) |
-
-> [!WARNING]
-> **A mistyped id tag is skipped without a warning.** When Kizuna can't resolve a tag (a typo, or an id the
-> [id mapping](README.md#-id-mapping) doesn't have), the GUID and then the title decide, so the show may match by
-> title instead.
+| Two different id tags, or in `/auto` a tag for a [mode that is off](README.md#%EF%B8%8F-modes) | No match, and a warning. Nothing else is tried |
+| A `[tmdb-…]` tag or a `tmdb://` GUID | A TheMovieDb **TV show** id, unless only a movie has that number. If both do, a matching title can pick the movie |
+| In `/anidb`, an id with several AniDB entries, such as a TVDB series split by season | The first entry in that site's order, with movies and specials last |
+| An *[Unknown Show]* folder, such as `[Oshi no Ko]`, whose brackets Plex drops | The title search uses the folder's name, for every file inside it |
+| **Fix Match** on a show | Lists the show its tag or GUID names first, then up to 10 AniDB titles that match the title you type, even below `MIN_SCORE`. Two id tags, or a tag for a mode that is off, don't empty the list |
 
 ## 🎬 Movies and specials
 
-TheTVDB often files an anime's movies, OVAs and specials among a series' specials: One Piece Film Red is S00E46 of
-One Piece. Kizuna makes each of them **its own show, in every mode**, with the `/anidb` rules: the movie is
-`S01E01`.
-
-> [!TIP]
-> **The sure way to get a movie:** tag its folder with the movie's AniDB id, `[anidb-16983]`.
+TheTVDB often files movies, OVAs, and specials among a series' specials: One Piece Film Red is S00E46 of One Piece.
+Kizuna makes each **its own show, in every mode**, with the `/anidb` numbering: the movie is `S01E01`.
 
 | You have | You get |
 |---|---|
-| a folder tagged `[anidb-16983]` | that movie |
-| a folder tagged `[tmdb-900667]` (the movie's TheMovieDb id) | that movie, unless the number is also a TheMovieDb TV show ([above](#-matching-in-detail)) |
-| an untagged folder, `One Piece Film Red` | the movie, found by its title |
-| a folder tagged with the series, `[tvdb-81797]` (or another agent's TheTVDB GUID) | the whole series, unless the name clearly names one of its movies: then that movie, with the warning `matched to an AniDB entry by name inside a TheTVDB id; may be wrong` |
-| `One Piece - S00E46.mkv` inside the series' `/tvdb` folder | a special of the series |
+| a folder tagged `[anidb-16983]` | that movie: **the sure way** |
+| a folder tagged `[tmdb-900667]`, the movie's TheMovieDb id | that movie, unless the number is also a TV show ([matching](#-matching-in-detail)) |
+| an untagged folder, `One Piece Film Red` | the movie, by its title |
+| a folder tagged with the series, `[tvdb-81797]`, or another agent's TheTVDB GUID | the series. A name that clearly names one of its movies gets that movie and the warning `matched to an AniDB entry by name inside a TheTVDB id; may be wrong` |
+| `One Piece - S00E46.mkv` in the series' `/tvdb` folder | a special of the series |
 
-<sub>*Clearly*: the name is much closer to the movie's title than to the series' and the other movies'. A year in
-the name, such as `(2022)`, tells two close movies apart.</sub>
+<sub>A year in the name, such as `(2022)`, tells close movies apart.</sub>
 
-**Without AniDB details**, such a show still gets its episodes from TheTVDB's specials.
+**Without AniDB details**, such a movie or OVA gets its episodes from TheTVDB's specials.
 
 ## 📺 Plex as a source
 
-Kizuna can also use the metadata Plex's own *Plex Series* agent shows, as the source `plex`. By default it comes
-after the other sources, so it fills what they leave empty: often logos, backgrounds, cast photos and episode
-thumbnails.
+The source `plex` is what Plex's own *Plex Series* agent shows. In the default source lists, only Anime News Network
+comes after `plex`. So `plex` fills what AniDB, TheTVDB, TheMovieDb, and MyAnimeList leave empty: often logos,
+backgrounds, cast photos, and episode thumbnails.
 
-- **Turn it on:** set [`PLEX_TOKEN`](SETTINGS.md#-accounts--keys). Nothing else is needed.
-- **Change what it fills, or turn it off:** move `plex` up in a source list to prefer it, or take it out
-  ([Sources per field](SETTINGS.md#-sources-per-field)).
-- **Plex's photos with another source's people:** set
-  [`CAST_PHOTOS_FROM_PLEX=true`](SETTINGS.md#-sources-per-field) to keep the cast `CAST_SOURCES` picks and take each
-  person's photo from Plex, and `CREW_PHOTOS_FROM_PLEX=true` to do the same for the episodes' directors, writers
-  and producers.
-- **A series needs a TheTVDB id** in the [id mapping](README.md#-id-mapping), and a movie a TheMovieDb or IMDb id:
-  a show without one gets nothing from Plex.
+- **Turn it on:** set [`PLEX_TOKEN`](SETTINGS.md#-accounts--keys).
+- **Prefer it, or turn it off:** move `plex` up in a [source list](SETTINGS.md#-sources-per-field), or take it out.
+- **Plex's photos for another source's people:** set [`CAST_PHOTOS_FROM_PLEX=true`](SETTINGS.md#-sources-per-field).
+  The cast stays the one `CAST_SOURCES` picks, and each person Plex knows gets Plex's photo. `CREW_PHOTOS_FROM_PLEX=true` does
+  the same for the episodes' directors, writers, and producers.
+- **Each show needs an id for Plex:** a series needs a TheTVDB id in the [id mapping](README.md#-id-mapping), and a
+  movie a TheMovieDb or IMDb id. A show without one gets nothing from Plex.
 
 > [!WARNING]
-> **Plex doesn't document this service** and can change it or turn it off at any time. Then the `plex` source
-> just gives nothing, and the other sources fill in as before.
+> **Plex doesn't document this service** and can change or end it at any time. The other sources then fill in.
 
 ## 🎵 Openings and endings
 
-Plex's scanner decides by itself which files are openings and endings, from the file name alone, before Kizuna or a
-[`.plexmatch`](MIGRATION.md#-how-it-works) hint is asked (seen in Plex Media Server 1.43.5):
+Plex Media Server 1.43.5 picks openings and endings by file name alone, before it reads Kizuna's data or a
+[`.plexmatch`](MIGRATION.md#-how-it-works) hint:
 
 | The name has, as a separate word | Example | Plex makes the file |
 |---|---|---|
 | `OP`, `ED`, `OPED`, with or without `NC` | `OP1` `NCED2` `ED_03` `NCOP` | an opening or ending **extra** |
 | `Creditless` or `Clean` + `Opening`, `Ending`, `OP`, `ED` | `Creditless Opening` `Clean Ending 2` | an opening or ending **extra** |
-| `Opening` or `Ending` alone | `Opening 1` `NCOpening` | ❌ **nothing**: the file is left out of the library |
+| `Opening` or `Ending` alone | `Opening 1` `NCOpening` | ❌ **nothing**: left out of the library |
 | the word in small letters | `op1` `ncop` | a normal file, no extra |
 | a season and episode | `Show - S00E101.mkv` | an episode: a special with its AniDB title |
 
-An **extra** plays from the show's page (*Extras*). It has no episode number and nothing from Kizuna. To have an
-opening as a special instead, name it by its number ([the numbers](MIGRATION.md#openings-and-endings-with-variants)).
-
 The first such word counts, wherever it is: `Show - 05 [ED fix].mkv` becomes an ending extra too.
 
+An **extra** plays from **Extras** on the show's page, with no episode number and nothing from Kizuna. For a
+special instead, [name it by its number](MIGRATION.md#openings-and-endings-with-variants).
+
 > [!IMPORTANT]
-> Plex adds and renames extras only on **Refresh Metadata**, not on *Scan Library Files*.
+> Plex adds and renames extras only on **Refresh Metadata**, not on **Scan Library Files**.
 
 ### Readable titles
 
-Set `PLEX_URL` and `PLEX_TOKEN` ([how](SETTINGS.md#-opening-and-ending-titles)), then run **Refresh All Metadata** once.
-Kizuna renames the opening and ending extras of the shows it matched, in Plex only: your files are never touched.
+Set [`PLEX_URL` and `PLEX_TOKEN`](SETTINGS.md#-opening-and-ending-titles), then run **Refresh All Metadata** once.
+Kizuna renames the matched shows' opening and ending extras in Plex, never your files.
 
 | File | Plex's title | Kizuna's title |
 |---|---|---|
@@ -107,109 +94,109 @@ Kizuna renames the opening and ending extras of the shows it matched, in Plex on
 | `NCOP.mkv` · `OPED.mkv` | `NCOP` · `OPED` | **Opening** · **Opening & Ending** |
 | `NCED1.mkv` next to `ED1.mkv` | `NCED1` | **Ending 1 (creditless)** |
 
-Right after a show's refresh you see Plex's own title again, for up to two minutes: then Kizuna's is back.
-Titles stuck as `OP1`? See [problems](#episodes-and-details).
+Plex's own titles may show for two minutes after a refresh. Stuck as `OP1`? See
+[Episodes and details](#episodes-and-details).
 
 ## 🤝 AniDB fair use
 
 > [!WARNING]
 > AniDB bans clients that ask too much, and **a ban covers your whole IP**.
 
-So Kizuna asks AniDB slowly, and no setting changes that. Finding a show never waits for it; only the show's
-AniDB details do.
+Shows still match at once, but their AniDB details come in over time, and no setting speeds that up. Kizuna
+never refreshes a show in Plex itself, so run **Refresh Metadata** later to see the details that came in.
 
 | What you see | Why |
 |---|---|
-| A large library fills in over **several days** | AniDB gives the details of at most 200 anime a day |
-| A show has *Episode N* titles and no summaries for a while | its turn hasn't come yet: a later *Refresh Metadata* fills it in |
-| A change on AniDB shows up late | details are kept for 6 days while a show airs, and up to 180 days once it has ended |
-| Nothing new from AniDB for a day | AniDB didn't answer, banned the IP, or rejected `ANIDB_CLIENT`: Kizuna waits up to 24 h before asking again |
+| A large library fills in over **several days** | AniDB gives details of at most 200 anime a day |
+| A change on AniDB shows up late | Within 6 days, later for a show that ended: see [Cache cleanup](SETTINGS.md#-cache-cleanup) |
+| Nothing new from AniDB for a day | Kizuna waits up to 24 hours after a failure: see [Sources and keys](#sources-and-keys) |
 
-Restarting Kizuna doesn't reset the limits. While AniDB can't be asked, the other sources fill in.
+Restarts don't reset the limits, as long as Kizuna can write to its data folder. While Kizuna waits for AniDB, the
+other sources fill in.
 
 ## 📜 Logs
 
-Logs go to `docker logs kizuna` and to `logs/kizuna.log` in the data folder, one `key=value` line per event. Each
-day's log is then kept as `kizuna-YYYY-MM-DD.log` for [`LOG_RETENTION_DAYS`](SETTINGS.md#-logging). Keys and
-tokens are [never in them](SECURITY.md#%EF%B8%8F-how-kizuna-is-protected).
+Logs go to `docker logs kizuna` and `logs/kizuna.log` in the data folder, kept per day as
+`kizuna-YYYY-MM-DD.log` for [`LOG_RETENTION_DAYS`](SETTINGS.md#-logging) days. Keys and tokens are
+[never in them](SECURITY.md#%EF%B8%8F-how-kizuna-is-protected).
 
 | [`LOG_LEVEL`](SETTINGS.md#-logging) | Logs |
 |---|---|
-| `info` (default) | the settings in effect as the `ready` line (a warning instead if AniDB's title list couldn't be downloaded: shows match only by id until it is), one `match` line per match with how it was decided, one `show built` line per show, and failures: rejected keys, AniDB pauses and bans |
-| `debug` | also every request, the title-search scores, and which source gave each field |
+| `info` (default) | The `ready` line with the settings, each `match` and how it was decided, each `show built`, and failures such as rejected keys and AniDB pauses and bans |
+| `debug` | Also every request, the title-search scores, and each field's source |
 
-**`show built … complete=false`** means something was missing (AniDB details, part of an episode list, a source
-that failed): refresh the show a few minutes later.
+- **A warning in place of `ready`:** AniDB's title list didn't download. Shows match only by id until it does.
+- **`show built … complete=false`:** AniDB details, part of an episode list, or a source was missing. Refresh the
+  show a few minutes later.
 
 ## 📊 Match reports
 
-Set [**`MATCH_REPORTS=true`**](SETTINGS.md#-logging), then open **`reports/index.html`** in the data folder in a browser. No server is
-needed. The index lists every show, newest first, and the titles that matched nothing, filtered by title, id, mode
-or status.
+1. Set [**`MATCH_REPORTS=true`**](SETTINGS.md#-logging).
+2. Open **`reports/index.html`** in the data folder in a browser. No server is needed.
 
-A show's page covers its last 5 refreshes:
+The index lists every show and unmatched title, newest first, and filters by title, id, mode, or status. A show's
+page covers its last 5 builds, one per refresh:
 
 | Part | Shows |
 |---|---|
-| **What to check** | what looks wrong: episodes without a real title or date, a failed source, an inexact title match |
-| **Match** | what Plex sent, and how Kizuna decided: the tag, the GUID, or the title-search scores |
-| **Sources** | the AniDB entries behind the show, what each source offered per field, and which one Plex got |
-| **Episodes** | every episode, its place on each source, and where its title came from |
-| **Art** | every image sent to Plex, with its source |
+| **What to check** | what looks wrong: untitled episodes, a failed source, an inexact title match |
+| **Match** | what Plex sent, and what decided the match |
+| **Sources** | the AniDB entries, and each source's offer per field |
+| **Episodes** | each episode on each source, and the IMDb episode behind its score |
+| **Art** | every image, with its source |
 | **Sent to Plex** | the whole answer, each value with its source |
-| **Timeline** | how long each source took, so a slow or failing one stands out |
+| **Timeline** | how long each source took |
 | **Plex requests** | the last 50 requests about the show |
 
-- A title that matched nothing gets `unmatched-<title>-<hash>.html`, with the closest candidates and how to fix it.
-  It goes once the title matches, with or without an id tag, or after 30 days without a request for it. A *Fix
-  Match* leaves it.
-- A show's page goes after 90 days without a request for the show, and comes back at its next refresh.
-- Delete the `reports/` folder to start over. Turning reports off leaves it as it is.
+- **An unmatched title** gets `unmatched-<title>-<hash>.html`, with the closest candidates and a fix. The page is
+  deleted once the title matches, or after 30 days without a request. **Fix Match** doesn't delete it.
+- **A show's page** is deleted after 90 days without a request, and comes back at its next refresh.
+- **To start over**, delete the `reports/` folder. Turning reports off keeps it.
 
 > [!TIP]
-> **Reporting a bug?** *Copy for a bug report* gives the selected build as Markdown for the issue, without folders,
-> request URLs, summaries, cast or image addresses.
+> **Reporting a bug?** **Copy for a bug report** gives the selected build as Markdown, without folders, request
+> URLs, summaries, cast, or image addresses.
 
 ## 🧰 Metadata problems
 
-Kizuna won't start, or Plex can't reach it: [SETUP, troubleshooting](SETUP.md#-troubleshooting). Quoted messages are
-from Kizuna's [log](#-logs) unless marked *Plex*.
+Kizuna won't start, or Plex can't reach it? Read [Troubleshooting](SETUP.md#-troubleshooting). Quoted messages are
+from Kizuna's [log](#-logs), except those marked *Plex*.
 
 ### Matching
 
 | Symptom | Fix |
 |---|---|
-| A show doesn't match | `match: nothing found` says why in `how=`; its [unmatched report](#-match-reports) lists the closest titles. Add an id tag to the folder: `Show [anidb-1234]` |
-| Wrong show (a remake, a sequel) | Add an id tag, or use *Fix Match* in Plex |
-| An id tag seems ignored | Kizuna doesn't know that id (a typo?) and matched by title ([why](#-matching-in-detail)) |
-| A new anime isn't found by its AniDB id | It's unknown until the next daily title list |
-| A movie folder became the whole series | Tag it `[anidb-…]` instead of `[tvdb-…]` ([movies and specials](#-movies-and-specials)) |
+| A show doesn't match | `match: nothing found` says why in `how=`. Its [unmatched report](#-match-reports) lists the closest titles. Add an id tag: `Show [anidb-1234]` |
+| Wrong show, such as a remake, a sequel, or a movie's whole series | Add an id tag, `[anidb-…]` for a [movie](#-movies-and-specials), or use **Fix Match** |
+| An id tag seems ignored | Kizuna doesn't know that id, such as after a typo or when the [id mapping](README.md#-id-mapping) lacks it. It skips the tag without a warning and [matches by GUID or title](#-matching-in-detail) |
+| A new anime isn't found by its AniDB id | AniDB's daily title list doesn't have it yet. Refresh the show a day later |
 | `match: more than one id tag; only one is allowed` | Keep one tag in the folder and file names |
-| `/auto`: `match: id tag needs /tvdb, which is off`, or the same for `/anidb` | Set up that mode's key ([keys](SETUP.md#-1-get-your-keys)), or change the tag |
-| `a request for a mode that is off` | The library's provider URL is for a mode without its key: set the key, or use another mode |
+| `/auto`: `match: id tag needs /tvdb, which is off`, or the same for `/anidb` | Set [that mode's key](SETUP.md#-1-get-your-keys) to turn it on, or change the tag |
+| `a request for a mode that is off` | The library's provider URL is for a mode that is off. Set its key, or change the URL |
 
 ### Episodes and details
 
 | Symptom | Fix |
 |---|---|
-| No summaries, only *Episode N* titles | AniDB isn't set up, as the startup log's `ANIDB_CLIENT not set` says, or can't be asked yet: `AniDB details not available` says why. A later *Refresh Metadata* fills them in ([AniDB's limits](#-anidb-fair-use)) |
-| `/tvdb` show has no episodes | `show build failed` with `TheTVDB has no episodes for this show`: use `/anidb` for it |
-| Episodes in the wrong season | Plex's scanner sets seasons from file names and `.plexmatch` hints, not Kizuna: see [MIGRATION.md](MIGRATION.md)'s script |
+| No summaries, only *Episode N* titles | `ANIDB_CLIENT not set` at startup: set `ANIDB_CLIENT`. Otherwise `AniDB details not available` says why. A later **Refresh Metadata** fills them in |
+| A `/tvdb` show has no episodes | `show build failed` with `TheTVDB has no episodes for this show`: use `/anidb` for it |
+| Episodes in the wrong season | Plex sets seasons from file names and `.plexmatch` hints. Use [MIGRATION.md](MIGRATION.md)'s script |
 | Episodes paired with the wrong TVDB episode | [Fix the mapping](MAPPING.md) |
-| Openings and endings keep Plex's titles, such as `OP1` | Check the startup warning about `PLEX_URL` / `PLEX_TOKEN` / `PLEX_TLS_NAME`, or `can't set the opening and ending titles in Plex` / `Plex doesn't answer`. `Plex's certificate isn't valid for …` means an `https://` `PLEX_URL` whose host isn't in the certificate: set [`PLEX_TLS_NAME`](SETTINGS.md#-opening-and-ending-titles) to the certificate's name. Then *Refresh Metadata* ([readable titles](#readable-titles)) |
+| An episode's IMDb score is wrong or missing | [Correct it in `imdb-custom.conf`](MAPPING.md#-imdb-episode-scores) |
+| Openings and endings keep Plex's titles, such as `OP1` | Look for a startup warning about `PLEX_URL`, `PLEX_TOKEN`, or `PLEX_TLS_NAME`, or for `can't set the opening and ending titles in Plex` or `Plex doesn't answer`. Fix it, then run **Refresh Metadata** |
+| `Plex's certificate isn't valid for …` | Set [`PLEX_TLS_NAME`](SETTINGS.md#-opening-and-ending-titles) to the certificate's name, then run **Refresh Metadata** |
 
 ### Sources and keys
 
 | Symptom | Fix |
 |---|---|
-| *Plex*: `503` `the show wasn't ready in time` / `the show's sources didn't answer in time` | A slow source (often AniDB's queue). Plex keeps what it has; the next refresh gets the show |
-| *Plex*: `503` `the show can't be built now` | A source is down with nothing cached, or the show needs a key that isn't set (Kizuna logs `show build failed` with the reason). Plex asks again later |
-| `TVDB rejected the API key`, `TMDB rejected the request`, `MyAnimeList rejected the request`, `Plex rejected the request` | That key (or `PLEX_TOKEN`) is wrong or expired; a user-supported TheTVDB key also needs [`TVDB_PIN`](SETTINGS.md#-accounts--keys). Kizuna tries that source again after 10 minutes |
-| `TVDB rejected TVDB_API_KEY: falling back to TVDB_LEGACY_API_KEY` | Fix `TVDB_API_KEY` or `TVDB_PIN` and restart. Until then: no TheTVDB logos, studio or show crew |
-| `TVDB login failed` | TheTVDB didn't answer; not a key problem. Tried again after 30 seconds |
-| `source rejected the request: check its API key / client id` | A source refused a call: check that source's key or client id |
-| `AniDB rejected the client` | Use the name and version of a client registered at anidb.net (protocol HTTP), then restart |
-| `AniDB call failed; backing off` | AniDB is down or unreachable. Kizuna waits longer after each failure ([limits](#-anidb-fair-use)) |
-| `AniDB banned this IP` | AniDB is paused for 24 h; cached data and the other sources fill in |
+| *Plex*: `503` `the show wasn't ready in time` or `the show's sources didn't answer in time` | A source was slow, often AniDB. Plex keeps what it has, and the next refresh gets the show |
+| *Plex*: `503` `the show can't be built now` | A source is down with nothing saved, or a needed key isn't set: `show build failed` says which. Plex asks again later |
+| `TVDB rejected the API key`, `TMDB rejected the request`, `MyAnimeList rejected the request`, `Plex rejected the request` | That key or `PLEX_TOKEN` is wrong or expired. A user-supported TheTVDB key also needs [`TVDB_PIN`](SETTINGS.md#-accounts--keys). Kizuna retries after 10 minutes |
+| `TVDB rejected TVDB_API_KEY: falling back to TVDB_LEGACY_API_KEY` | Fix `TVDB_API_KEY` or `TVDB_PIN`, and restart. Until then, shows get [less from TheTVDB](SETTINGS.md#which-source-answers) |
+| `TVDB login failed` | TheTVDB didn't answer, not a key problem. Kizuna retries after 30 seconds |
+| `source rejected the request: check its API key / client id` | Check that source's key or client id |
+| `AniDB rejected the client` | Use the name and version of an HTTP client registered at anidb.net, then restart |
+| `AniDB call failed; backing off` or `AniDB banned this IP` | Kizuna waits longer after each failure, and 24 hours after a ban. Saved details and the other sources fill in |
 
 **Still stuck?** [Open an issue](CONTRIBUTING.md#-reporting-a-problem).

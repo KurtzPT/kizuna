@@ -25,7 +25,6 @@ func fullTVDB(path string, q map[string][]string) (int, string) {
 	return testSeries(path, q)
 }
 
-// tvdbOff: TheTVDB not set up.
 func tvdbOff(t *testing.T) func(p *Provider) {
 	return func(p *Provider) { p.tvdb = sources.NewTVDB(fetch.New(t.TempDir()), "", "", "") }
 }
@@ -203,7 +202,6 @@ type crewWant struct {
 	dSrc, wSrc         string
 }
 
-// checkCrew compares a show's episodes with wants.
 func checkCrew(t *testing.T, name string, s *Show, wants []crewWant) {
 	t.Helper()
 	for _, w := range wants {
@@ -225,7 +223,7 @@ func checkCrew(t *testing.T, name string, s *Show, wants []crewWant) {
 // plex in EPISODE_CREW_SOURCES have none, each field on its own. Its list is
 // read for crew, also with plex in no other list, and a list read only for
 // crew gives no titles and no fill values. Both modes.
-func TestPlexEpisodeCrew(t *testing.T) {
+func TestPlexEpisodeCrewSources(t *testing.T) {
 	wants := map[string][]crewWant{
 		"tvdb-500": {
 			{1, 1, "TVDB Director", "TVDB Writer", "tvdb", "tvdb"},
@@ -461,7 +459,7 @@ func TestPlexAllArt(t *testing.T) {
 				c.set(p)
 			}
 			entry := p.lists.ByAID(100)
-			ss := p.newSources(context.Background(), 100, entry, 500, 77, false, firstEntry{true, true})
+			ss := p.newSources(context.Background(), 100, entry, 500, 77, false, firstEntry{true, true}, sources.Airing)
 			ss.setAniDB(context.Background(), nil, entry)
 			s := &Show{Episodes: map[int][]Ep{1: nil}}
 			ss.fill(s)

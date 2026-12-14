@@ -17,8 +17,9 @@ import (
 var annAPI = "https://cdn.animenewsnetwork.com/encyclopedia/api.xml?anime=%d"
 
 // ANN reads the Anime News Network encyclopedia (public XML API, no key).
-// ANN's rules: at most 1 request per second, cache for about a week, and
-// credit ANN with a link to its encyclopedia. Data from the Anime News
+// ANN's rules: at most 1 request per second, fetch only as needed and cache
+// (ANN suggests a week; a finished show's entry is kept longer, which asks
+// less), and credit ANN with a link to its encyclopedia. Data from the Anime News
 // Network encyclopedia, https://www.animenewsnetwork.com/encyclopedia/ (the
 // credit is here and in the README's footer). Like AniDB, ANN has
 // one entry per season or movie.
@@ -40,22 +41,33 @@ type ANNAnime struct {
 // annRatings: ANN's "Objectionable content" codes.
 var annRatings = map[string]string{"AA": "All Ages", "OC": "Older Children", "TA": "Teens and Adults", "MA": "Mature"}
 
+// annTTL: how long an airing show's entry is kept.
+const annTTL = 7 * 24 * time.Hour
+
 // annDate finds the first date in a "Vintage" line ("1998-04-03 to ... (first run)").
 var annDate = regexp.MustCompile(`^\d{4}(-\d{2}(-\d{2})?)?`)
 
-func (n *ANN) Anime(ctx context.Context, id int) (ANNAnime, error) {
+// Anime: ph is the show's phase (Phase.Life).
+func (n *ANN) Anime(ctx context.Context, id int, ph Phase) (ANNAnime, error) {
 	if id <= 0 {
 		return ANNAnime{}, errors.New("ann: no id")
 	}
-	data, err := n.f.Get(ctx, fetch.Request{URL: fmt.Sprintf(annAPI, id), Key: fmt.Sprintf("ann/%d.xml", id),
-		TTL: 7 * 24 * time.Hour, Validate: func(b []byte) error {
+	// Parse in Validate so truncated or broken XML never enters the cache
+	// (or overwrites a good expired copy); reuse that parse when Get returns it.
+	checked := &fetch.Checked[ANNAnime]{Parse: parseANN}
+	key := fmt.Sprintf("ann/%d.xml", id)
+	data, err := n.f.Get(ctx, fetch.Request{URL: fmt.Sprintf(annAPI, id), Key: key,
+		TTL: ph.Life(annTTL, key), Validate: func(b []byte) error {
 			if !inHead(b, "<ann") {
 				return errors.New("not an ANN answer")
 			}
-			return nil
+			return checked.Validate(b)
 		}})
 	if err != nil {
 		return ANNAnime{}, err
+	}
+	if a, ok := checked.Result(data); ok {
+		return a, nil
 	}
 	return parseANN(data)
 }

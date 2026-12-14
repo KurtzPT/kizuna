@@ -3,7 +3,7 @@
 // Dependabot (gomod, this folder) updates them. Not Kizuna's own module,
 // which has no dependencies: it is only read as an alternate go.mod, from
 // the repository root:
-//   go tool -modfile=.github/tools/go.mod staticcheck ./...
+//   go tool -modfile=tools/go.mod staticcheck ./...
 module kizuna/tools
 
 go 1.26.0

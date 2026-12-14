@@ -25,9 +25,16 @@ type Episode struct {
 	Aired    string // YYYY-MM-DD
 	Thumb    string // full URL
 	Minutes  int
-	ID       int // TheTVDB episode id (0 from other sources' lists); EpisodeCrew takes v4's
+	ID       int // TheTVDB episode id (0 from other sources' lists); EpisodeRecords takes v4's
+	// Score: the source's audience score, out of 10 (0 = none). TheMovieDb's
+	// list carries its own; the others have none.
+	Score float64
+	// IMDb: the episode's IMDb id ("tt…") where the list gives one: Plex's
+	// (its Guid). An anchor for the IMDb scores. TheTVDB v4's ids come with
+	// EpisodeRecords.
+	IMDb string
 	// Crew: TheTVDB v3, TheMovieDb and Plex lists carry it; a TheTVDB v4
-	// list doesn't (see EpisodeCrew).
+	// list doesn't (see EpisodeRecords).
 	Crew
 }
 
@@ -43,14 +50,11 @@ type Crew struct {
 // Anime credit many; Plex shows them all on the episode's page.
 const maxProducers = 5
 
-// producers is people, cut to maxProducers.
 func producers(names []string) []string {
 	p := people(names)
 	return p[:min(len(p), maxProducers)]
 }
 
-// crewPhoto adds a crew person's photo to photos, when there is a name and
-// a photo.
 func crewPhoto(photos []Person, name, photo string) []Person {
 	if name = strings.TrimSpace(name); name == "" || photo == "" {
 		return photos

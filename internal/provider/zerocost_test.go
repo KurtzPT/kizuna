@@ -5,6 +5,9 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+	"time"
+
+	"kizuna/internal/imdb"
 )
 
 // With the match reports off, their hooks must cost nothing: a request
@@ -18,20 +21,29 @@ import (
 // below finds it) and take its counts. Everything is cached (a download's
 // timers vary) and the GC is off (it empties the sync.Pools): the counts are
 // steady, except that a build's parallel fetches now and then cost one more.
-// Take the highest count of a few hundred runs (-count).
+// Take the highest count of a few hundred runs of the whole package (-count;
+// -v prints each), and of CI's allocation budget step, which runs it so:
+// after the package's other tests this test counts one more than alone.
 func TestReportsOffAllocs(t *testing.T) {
 	defaultLists(t)
 	if raceEnabled {
 		t.Skip("allocation counts are off under the race detector")
 	}
-	p := newTestProvider(t, &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
+	// The default scores are on: TheMovieDb's, from testSeries, for the show
+	// and each episode, and IMDb's, from a small index of the fixture series
+	// (imdbTestIndex) with two anchors in TheTVDB's records, and TheTVDB's
+	// episodes aired (withAirDates): the matcher runs.
+	p := newTestProvider(t, &fakeNet{answer: withAirDates(withIMDbRecords(testAnchors, func(path string, q map[string][]string) (int, string) {
 		switch path {
 		case "api4.thetvdb.com/v4/series/500/extended", "api4.thetvdb.com/v4/series/500/artworks",
 			"api4.thetvdb.com/v4/series/500/translations/eng": // the series text, fetched ahead with the defaults
 			return 200, `{"data":{}}` // cached, unlike a 404: no download, no throttle wait
 		}
 		return testSeries(path, q)
-	}})
+	}))})
+	p.now = func() time.Time { return imdbToday }
+	p.lists.SetForTest(imdbMapping(imdbSeries))
+	p.imdb = imdb.StoreOf(imdbTestIndex())
 	serve := func(method, path, body string) {
 		req := httptest.NewRequest(method, path, strings.NewReader(body))
 		req.RemoteAddr, req.Host = "127.0.0.1:1234", "kizuna:32600"
@@ -39,8 +51,29 @@ func TestReportsOffAllocs(t *testing.T) {
 	}
 	show := func() { serve("GET", "/tvdb/library/metadata/tvdb-500", "") }
 	anidbShow := func() { serve("GET", "/anidb/library/metadata/anidb-100", "") }
+	// A later /anidb entry whose first episode has no IMDb anchor: its build
+	// walks walkRecords records in two calls, the most edgeAnchors asks a side.
+	walker, walkNet := walkCase{records: map[int]int{202: 11}}.provider(t)
+	walkAnswer := walkNet.answer
+	walkNet.answer = func(path string, q map[string][]string) (int, string) {
+		switch path {
+		case "api4.thetvdb.com/v4/series/500/extended", "api4.thetvdb.com/v4/series/500/artworks",
+			"api4.thetvdb.com/v4/series/500/translations/eng":
+			return 200, `{"data":{}}`
+		}
+		return walkAnswer(path, q)
+	}
+	walkShow := func() {
+		req := httptest.NewRequest("GET", "/anidb/library/metadata/anidb-200", nil)
+		req.RemoteAddr, req.Host = "127.0.0.1:1234", "kizuna:32600"
+		walker.Handler().ServeHTTP(httptest.NewRecorder(), req)
+	}
 	show() // fills the cache
 	anidbShow()
+	walkShow()
+	if got := walkedRecords(walkNet); len(got) != walkRecords {
+		t.Fatalf("the later entry's build walked %v, want %d records", got, walkRecords)
+	}
 	defer debug.SetGCPercent(debug.SetGCPercent(-1))
 	cases := []struct {
 		name   string
@@ -61,9 +94,17 @@ func TestReportsOffAllocs(t *testing.T) {
 			p.mu.Unlock()
 			anidbShow()
 		}},
+		{"anidb later entry build, walking", 342, func() {
+			walker.mu.Lock()
+			clear(walker.shows)
+			walker.mu.Unlock()
+			walkShow()
+		}},
 	}
 	for _, c := range cases {
-		if got := testing.AllocsPerRun(5, c.run); got > c.budget {
+		got := testing.AllocsPerRun(5, c.run)
+		t.Logf("%s: %.0f allocations, budget %.0f", c.name, got, c.budget)
+		if got > c.budget {
 			t.Errorf("%s: %.0f allocations, want at most %.0f", c.name, got, c.budget)
 		}
 	}

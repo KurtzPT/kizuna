@@ -125,3 +125,70 @@ func TestManualMatchListsTitleResults(t *testing.T) {
 		}
 	}
 }
+
+// Plex sends [Unknown Show] when it drops a show folder's bracketed parts
+// and nothing is left. The title search then uses the nearest folder of the
+// file whose name is all bracketed parts; with none, nothing is searched.
+func TestMatchUnknownShowSearchesFolder(t *testing.T) {
+	titles := &anidb.Titles{}
+	titles.SetForTest(map[int][]anidb.Title{
+		16000: {{Type: "main", Lang: "x-jat", Text: "Oshi no Ko"}},
+		17000: {{Type: "main", Lang: "x-jat", Text: "The King Kong Show"}}, // what a search for "unknown show" finds
+		18000: {{Type: "main", Lang: "x-jat", Text: "Anime"}},
+	})
+	l := &mapping.Lists{}
+	l.SetForTest(map[int]mapping.Entry{})
+	m := matcher{lists: l, titles: titles, minScore: 80}
+	const unknown = "[Unknown Show]"
+	cases := []struct {
+		name  string
+		r     MatchRequest
+		query string
+		roots []string
+	}{
+		{"show", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/[Oshi no Ko] - S01E01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"subfolder", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/BD/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"season folder", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko]/Season 1 (2023)/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"absolute path", MatchRequest{Type: 2, Title: unknown, Filename: "/media/Anime/[Oshi no Ko]/Season 1/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"windows path", MatchRequest{Type: 2, Title: unknown, Filename: `D:\Anime\[Oshi no Ko]\Specials\S00E01.mkv`}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"season", MatchRequest{Type: 3, ParentTitle: unknown, Filename: "[Oshi no Ko]/S01/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"episode", MatchRequest{Type: 4, GrandparentTitle: unknown, Filename: "[Oshi no Ko]/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"id tag removed", MatchRequest{Type: 2, Title: unknown, Filename: "[Oshi no Ko] [mal-7]/01.mkv"}, "[Oshi no Ko]", []string{"anidb-16000"}},
+		{"file at the library root", MatchRequest{Type: 2, Title: unknown, Filename: "/data/Anime/01.mkv"}, "", nil},
+		{"folder with a title", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko/01.mkv"}, "", nil},
+		{"no folder", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko - 01.mkv"}, "", nil},
+		{"no folder, Fix Match", MatchRequest{Type: 2, Title: unknown, Filename: "Oshi no Ko - 01.mkv", Manual: 1}, "", nil},
+		{"a real title is kept", MatchRequest{Type: 2, Title: "The King Kong Show", Filename: "[Oshi no Ko]/01.mkv"}, "The King Kong Show", []string{"anidb-17000"}},
+	}
+	for _, c := range cases {
+		d := m.decide(Modes["anidb"], c.r, false, nil)
+		var roots []string
+		for _, cand := range d.cands {
+			roots = append(roots, cand.root)
+		}
+		if q := strings.TrimSpace(d.query); q != c.query || !reflect.DeepEqual(roots, c.roots) {
+			t.Errorf("%s: query %q, matched %v; want %q, %v", c.name, q, roots, c.query, c.roots)
+		}
+	}
+}
+
+// A season match that names its show only by the show's GUID goes to that
+// show, not to a title search: Plex sends one when it scans a file in a
+// season the show's Children lacked.
+func TestSeasonMatchByParentGUID(t *testing.T) {
+	p := newTestProvider(t, &fakeNet{answer: testSeries})
+	const show = "tv.plex.agents.custom.kizuna.tvdb://show/tvdb-500"
+	for _, c := range []struct{ body, want string }{
+		{`{"type":3,"parentTitle":"No Such Title","parentGuid":"` + show + `","index":1}`,
+			"tv.plex.agents.custom.kizuna.tvdb://season/tvdb-500-s1"},
+	} {
+		rec := plexRequest(context.Background(), p, "POST", "/tvdb/library/metadata/matches", c.body)
+		var got Container
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != 200 {
+			t.Fatalf("%s: HTTP %d %s (%v)", c.body, rec.Code, rec.Body, err)
+		}
+		if m := got.MediaContainer.Metadata; len(m) != 1 || m[0].GUID != c.want {
+			t.Errorf("%s: got %+v, want %s", c.body, m, c.want)
+		}
+	}
+}

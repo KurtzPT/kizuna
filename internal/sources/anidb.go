@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -30,20 +31,34 @@ var errAniDBNotSetUp = fmt.Errorf("%w: not set up", errAniDBUnavailable)
 
 // AniDBAnime is the parsed AniDB entry, reduced to what the provider uses.
 type AniDBAnime struct {
-	AID         int
-	Type        string // "TV Series", "Movie", "OVA"...
-	Restricted  bool
-	StartDate   string
-	EndDate     string
-	Titles      []anidb.Title
-	Description string
-	Picture     string // full URL
-	Genres      []string
-	Creators    []AniDBCreator
-	Characters  []AniDBCharacter
-	MALIDs      []int
-	ANNIDs      []int          // Anime News Network
-	Episodes    []AniDBEpisode // sorted by Season, Index
+	AID          int
+	Type         string // "TV Series", "Movie", "OVA"...
+	EpisodeCount int    // <episodecount>: AniDB's count of regular episodes, 0 = unknown
+	Restricted   bool
+	StartDate    string
+	EndDate      string
+	Titles       []anidb.Title
+	Description  string
+	Picture      string // full URL
+	Genres       []string
+	Creators     []AniDBCreator
+	Characters   []AniDBCharacter
+	MALIDs       []int
+	ANNIDs       []int          // Anime News Network
+	Episodes     []AniDBEpisode // sorted by Season, Index
+}
+
+// IsMovie: an AniDB movie becomes S01E01 in a TV library.
+func (a *AniDBAnime) IsMovie() bool { return a.Type == "Movie" }
+
+// FitsMALType: MyAnimeList's media type mediaType can be this entry's.
+func (a *AniDBAnime) FitsMALType(mediaType string) bool {
+	return slices.Contains(malTypesOf[a.Type], mediaType)
+}
+
+var malTypesOf = map[string][]string{
+	"TV Series": {"tv"}, "OVA": {"ova"}, "Movie": {"movie"}, "TV Special": {"special", "tv_special"},
+	"Web": {"ona"}, "Music Video": {"music"},
 }
 
 type AniDBCreator struct{ Role, Name string }
@@ -217,7 +232,7 @@ func (c *AniDB) local(aid int) (a *AniDBAnime, fresh, memo bool, age time.Durati
 		return nil, false, false, 0
 	}
 	age = time.Since(mod)
-	fresh = age < anidbTTL(a.EndDate, time.Now())
+	fresh = age < anidbTTL(key, a.EndDate, time.Now())
 	c.remember(a, fresh, mod)
 	return a, fresh, false, age
 }
@@ -243,7 +258,7 @@ func (c *AniDB) Prefetch(aid int) {
 		// Counted in working under c.mu, with workers: once working is
 		// done, nothing is waiting or running (WaitIdle).
 		c.workers++
-		c.working.Go(c.prefetchWorker)
+		c.working.Go(c.prefetchWorker) //lint:allow goroutine: each entry recovers on its own, in prefetch, and the worker goes on
 	}
 	c.mu.Unlock()
 }
@@ -319,8 +334,9 @@ func (c *AniDB) anime(ctx context.Context, aid int, background bool) (*AniDBAnim
 		return a, nil
 	}
 	if fresh {
-		slog.Debug("anidb: from cache", "aid", aid, "age", age.Round(time.Minute), "ttl", anidbTTL(a.EndDate, time.Now()))
-		fetch.Observe(ctx, anidbKey(aid), fetch.KindCache, start, nil)
+		key := anidbKey(aid)
+		slog.Debug("anidb: from cache", "aid", aid, "age", age.Round(time.Minute), "ttl", anidbTTL(key, a.EndDate, time.Now()))
+		fetch.Observe(ctx, key, fetch.KindCache, start, nil)
 		return a, nil
 	}
 	return c.ask(ctx, aid, background, a, start)
@@ -417,44 +433,21 @@ func newAniDBMemo() *fetch.Memo[int, anidbMemo] {
 	return fetch.NewMemo[int, anidbMemo](time.Hour, 5*time.Minute)
 }
 
-// anidbKey is the cache file of an anime's entry.
 func anidbKey(aid int) string { return fmt.Sprintf("anidb/anime/%d.xml", aid) }
 
-// endedFor: a series that ended this long ago is finished, and its data
-// rarely changes. AniDB's entries and TheTVDB's crew records go by it.
-const endedFor = 60 * 24 * time.Hour
-
-// anidbTTL: finished long ago -> rarely changes; airing or ended lately -> refresh every 6 days.
-func anidbTTL(endDate string, now time.Time) time.Duration {
-	end, ok := LastDay(endDate)
-	if !ok || now.Sub(end) < endedFor {
-		return 6 * 24 * time.Hour
-	}
-	return 180 * 24 * time.Hour
+func anidbTTL(key, endDate string, now time.Time) time.Duration {
+	return endPhase(endDate, now).Life(6*24*time.Hour, key)
 }
 
-// LastDay reads a date, such as an end date. Old entries often give only
-// "1989" or "1989-03": that is read as the last day it can mean, so a series
-// is never taken as finished sooner than it was. Empty or unreadable: false
-// (no date: for an end date, not ended).
-func LastDay(s string) (time.Time, bool) {
-	if s == "" { // most episodes without a date: no parse, and no error to allocate
-		return time.Time{}, false
+// Phase is the entry's phase by its end date; nil (no details): Airing.
+func (a *AniDBAnime) Phase(now time.Time) Phase {
+	if a == nil {
+		return Airing
 	}
-	// Chosen by length, so a full date (the usual case) is parsed once.
-	layout, months := "2006-01-02", 0 // months to add; less a day gives the last day it can mean
-	switch len(s) {
-	case len("2006-01"):
-		layout, months = "2006-01", 1
-	case len("2006"):
-		layout, months = "2006", 12
-	}
-	t, err := time.Parse(layout, s)
-	if err != nil {
-		return time.Time{}, false
-	}
-	if months > 0 {
-		t = t.AddDate(0, months, -1)
-	}
-	return t, true
+	return endPhase(a.EndDate, now)
+}
+
+func endPhase(endDate string, now time.Time) Phase {
+	end, _ := LastDay(endDate)
+	return PhaseAt(end, now)
 }

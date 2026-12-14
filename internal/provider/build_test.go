@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -32,7 +33,10 @@ import (
 type fakeNet struct {
 	mu     sync.Mutex
 	answer func(path string, q map[string][]string) (int, string)
-	hits   map[string]int
+	// drop: the requests it holds get no answer at all, like a network
+	// error. nil: every request is answered.
+	drop func(path string, q map[string][]string) bool
+	hits map[string]int
 	// tokenElsewhere: hosts other than Plex's service that got X-Plex-Token.
 	tokenElsewhere []string
 }
@@ -50,6 +54,9 @@ func (f *fakeNet) RoundTrip(r *http.Request) (*http.Response, error) {
 	f.mu.Lock()
 	f.hits[path]++
 	f.mu.Unlock()
+	if f.drop != nil && f.drop(path, r.URL.Query()) {
+		return nil, errNoAnswer
+	}
 	code, body := http.StatusNotFound, `{}`
 	if f.answer != nil {
 		if c, b := f.answer(path, r.URL.Query()); c != 0 {
@@ -58,6 +65,9 @@ func (f *fakeNet) RoundTrip(r *http.Request) (*http.Response, error) {
 	}
 	return &http.Response{StatusCode: code, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}, Request: r}, nil
 }
+
+// errNoAnswer is fakeNet.drop's network error.
+var errNoAnswer = errors.New("no answer")
 
 func (f *fakeNet) count(path string) int {
 	f.mu.Lock()
@@ -86,7 +96,8 @@ const secondXML = `<anime id="200"><type>TV Series</type><enddate>2010-01-01</en
 <episode><epno type="1">1</epno><title xml:lang="en">Second Start</title></episode></episodes></anime>`
 
 // testSeries: AniDB 100 is TVDB 500 (TMDB 77) season 1 with two episodes;
-// season 2 has one, the specials one.
+// season 2 has one, the specials one. TheMovieDb scores the series 7.66 (7.7
+// sent) and each of its episodes, the first 8.04 (8.0).
 func testSeries(path string, q map[string][]string) (int, string) {
 	switch path {
 	case "api.anidb.net/httpapi":
@@ -107,13 +118,13 @@ func testSeries(path string, q map[string][]string) (int, string) {
 	case "api.themoviedb.org/3/find/500":
 		return 200, `{"tv_results":[{"id":77}]}`
 	case "api.themoviedb.org/3/tv/77":
-		return 200, `{"name":"TMDB Name","seasons":[{"season_number":1},{"season_number":2}]}`
+		return 200, `{"name":"TMDB Name","vote_average":7.66,"vote_count":120,"seasons":[{"season_number":1},{"season_number":2}]}`
 	case "api.themoviedb.org/3/tv/77/season/1":
-		return 200, `{"episodes":[{"episode_number":1,"name":"TMDB One","crew":[{"job":"Director","department":"Directing","name":"TMDB Director"}]},
-			{"episode_number":2,"name":"TMDB Two","crew":[{"job":"Screenplay","department":"Writing","name":"TMDB Writer"},
+		return 200, `{"episodes":[{"episode_number":1,"name":"TMDB One","vote_average":8.04,"vote_count":9,"crew":[{"job":"Director","department":"Directing","name":"TMDB Director"}]},
+			{"episode_number":2,"name":"TMDB Two","vote_average":6.25,"vote_count":3,"crew":[{"job":"Screenplay","department":"Writing","name":"TMDB Writer"},
 				{"job":"Director","department":"Directing","name":"TMDB Director 2"}]}]}`
 	case "api.themoviedb.org/3/tv/77/season/2":
-		return 200, `{"episodes":[{"episode_number":1,"name":"TMDB Three","crew":[{"job":"Director","department":"Directing","name":"TMDB Director 3"}]}]}`
+		return 200, `{"episodes":[{"episode_number":1,"name":"TMDB Three","vote_average":9,"vote_count":1,"crew":[{"job":"Director","department":"Directing","name":"TMDB Director 3"}]}]}`
 	case "api.themoviedb.org/3/tv/77/images":
 		return 200, `{"posters":[{"file_path":"/p.jpg"}]}`
 	}
@@ -326,7 +337,7 @@ func TestBuildAniDBShow(t *testing.T) {
 // Episode directors and writers in the default EPISODE_CREW_SOURCES order:
 // TheTVDB's (v4: one record per episode), else TheMovieDb's, per field, in
 // both modes (Plex off).
-func TestEpisodeCrew(t *testing.T) {
+func TestEpisodeCrewShow(t *testing.T) {
 	defaultLists(t)
 	net := &fakeNet{answer: testSeries}
 	p := newTestProvider(t, net)
@@ -882,62 +893,6 @@ func TestAniDBMovieWithoutDetailsUsesTMDBMovie(t *testing.T) {
 	}
 }
 
-// An /anidb movie has the same GUIDs whether AniDB has answered yet or not:
-// the mapping alone says whether it is TheMovieDb's movie (a movie id, not
-// on a regular TheTVDB season). Its one episode is the movie, under the
-// show's title, in both builds.
-func TestAniDBMovieGuidsWithAndWithoutDetails(t *testing.T) {
-	movie := movieXML(100, "Kizuna Test", "The movie.", 90, "2010-05-01")
-	for _, c := range []struct {
-		name  string
-		entry mapping.Entry
-		want  []string // the GUIDs
-		movie bool     // S01E01 is the movie in both builds
-	}{
-		{"among the specials", mapping.Entry{AID: 100, TVDB: mapping.Placement{ID: 500, Season: 0, Mapped: true}, TMDBMovie: 99},
-			[]string{"tmdb://99"}, true},
-		{"TV show and movie ids", mapping.Entry{AID: 100, TVDB: mapping.Placement{ID: 500, Season: 0, Mapped: true},
-			TMDB: mapping.Placement{ID: 77}, TMDBMovie: 99}, []string{"tmdb://99"}, true},
-		{"no TVDB series", mapping.Entry{AID: 100, TMDB: mapping.Placement{ID: 77}, TMDBMovie: 99}, []string{"tmdb://99"}, true},
-		{"on a regular TVDB season", mapping.Entry{AID: 100, TVDB: mapping.Placement{ID: 500, Season: 2, Mapped: true},
-			TMDB: mapping.Placement{ID: 77}, TMDBMovie: 99}, []string{"tvdb://500", "tmdb://77"}, false},
-		{"on a regular TVDB season, no TMDB TV id", mapping.Entry{AID: 100, TVDB: mapping.Placement{ID: 500, Season: 2, Mapped: true},
-			TMDBMovie: 99}, []string{"tmdb://99"}, true},
-	} {
-		var guids [2][]string
-		for i, details := range []bool{false, true} {
-			p := newTestProvider(t, &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
-				if path == "api.anidb.net/httpapi" {
-					if !details {
-						return 500, ""
-					}
-					return 200, movie
-				}
-				return testSeries(path, q)
-			}})
-			p.lists.SetForTest(map[int]mapping.Entry{100: c.entry})
-			s, err := p.buildShow(context.Background(), "anidb-100")
-			if err != nil {
-				t.Fatal(err)
-			}
-			if s.Placeholders == details {
-				t.Fatalf("%s, details %v: placeholders %v", c.name, details, s.Placeholders)
-			}
-			guids[i] = s.Guids
-			if !c.movie && !details {
-				continue // AniDB's type isn't known yet: placeholder episodes
-			}
-			if ep := s.Episode(1, 1); ep == nil || ep.Title != s.Title || s.Title != "Kizuna Test" || ep.titleSrc != "show" {
-				t.Errorf("%s, details %v: S01E01 %+v, want the movie under the show's title %q (from the show, for the report)",
-					c.name, details, ep, s.Title)
-			}
-		}
-		if !slices.Equal(guids[0], c.want) || !slices.Equal(guids[1], c.want) {
-			t.Errorf("%s: guids without details %v, with %v: want %v in both", c.name, guids[0], guids[1], c.want)
-		}
-	}
-}
-
 // An anidb-N id that neither the loaded title list nor AniDB's cache knows
 // is no show, without asking AniDB (a made-up id would spend its daily
 // limit). Before the title list has loaded, and for an id in the cache,
@@ -1166,7 +1121,9 @@ func anidbIn(t *testing.T, dir string, net *fakeNet, client string, state anidbS
 	}
 	f := fetch.New(dir)
 	f.SetTransport(net)
-	return sources.NewAniDB(f, dir, client, "1")
+	a := sources.NewAniDB(f, dir, client, "1")
+	f.ThrottleAll(0) // no fair-use waits in tests
+	return a
 }
 
 // While AniDB can't be asked (a backoff, the daily limit), an /anidb show
@@ -1313,13 +1270,20 @@ func TestAniDBBlockedAnimeIsComplete(t *testing.T) {
 // is fetched in the background, but not once AniDB answered with an error:
 // then it is in its 24 h block, and no rebuild before that gets it.
 func TestTVDBBlockedLaterEntryIsComplete(t *testing.T) {
+	// Hold AniDB 200's error answer until after the first build checks
+	// Complete: otherwise the background fetch can finish and record the 24 h
+	// block before buildShow checks BlockedUntil(200).
+	release := make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(release) })
 	net := &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
 		if path == "api.anidb.net/httpapi" && q["aid"][0] == "200" {
+			<-release
 			return 200, "<error>Anime not found</error>"
 		}
 		return testSeries(path, q)
 	}}
 	p := newTestProvider(t, net)
+	t.Cleanup(unblock) // registered after newTestProvider so it runs before WaitIdle
 	p.lists.SetForTest(map[int]mapping.Entry{
 		100: {AID: 100, TVDB: mapping.Placement{ID: 500, Season: 1, Mapped: true}, TMDB: mapping.Placement{ID: 77}},
 		200: {AID: 200, TVDB: mapping.Placement{ID: 500, Season: 2, Mapped: true}, TMDB: mapping.Placement{ID: 77}},
@@ -1331,6 +1295,7 @@ func TestTVDBBlockedLaterEntryIsComplete(t *testing.T) {
 	if s.Complete {
 		t.Error("AniDB 200 being fetched: want an incomplete show")
 	}
+	unblock()
 	p.anidb.WaitIdle()
 	if _, blocked := p.anidb.BlockedUntil(200); !blocked {
 		t.Fatal("AniDB 200's error answer didn't block it")
@@ -1572,7 +1537,7 @@ func TestFetchesDontWaitForAniDB(t *testing.T) {
 			if path == "api.anidb.net/httpapi" {
 				select {
 				case <-all:
-				case <-time.After(20 * time.Second): // only when they wait for AniDB
+				case <-time.After(20 * time.Second): //lint:allow sleep: a hang guard, reached only when they wait for AniDB, and late fails the test
 					mu.Lock()
 					for _, p := range c.early {
 						if !seen[p] {

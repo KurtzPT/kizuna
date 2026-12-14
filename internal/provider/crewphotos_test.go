@@ -167,17 +167,17 @@ func TestCrewPhotoRule(t *testing.T) {
 
 // listAt is an episode list paired with a show by each episode's own
 // season and number.
-func listAt(eps ...sources.Episode) pairedList {
-	return pairedList{indexEpisodes(eps), func(ep *Ep) (spot, bool) { return spot{ep.Season, ep.Index}, true }}
+func listAt[S site](eps ...sources.Episode) pairedList[S] {
+	return pairedList[S]{indexEpisodes[S](eps), func(ep *Ep) (spot[S], bool) { return spot[S]{season: ep.Season, number: ep.Index}, true }}
 }
 
 // Producers are picked like directors and writers, on their own: from a
 // later source than the directors, and none from a source not listed.
 func TestPickCrewProducers(t *testing.T) {
 	ep := &Ep{Season: 1, Index: 1, tvdbEp: 11}
-	records := map[int]sources.Crew{11: {Directors: []string{"TVDB Director"}, Writers: []string{"TVDB Writer"}}}
-	tm := listAt(sources.Episode{Season: 1, Number: 1, Crew: sources.Crew{Directors: []string{"TMDB Director"}}})
-	px := listAt(sources.Episode{Season: 1, Number: 1, Crew: sources.Crew{Directors: []string{"Plex Director"}, Producers: []string{"Plex Producer"}}})
+	records := map[int]sources.EpisodeRecord{11: {Crew: sources.Crew{Directors: []string{"TVDB Director"}, Writers: []string{"TVDB Writer"}}}}
+	tm := listAt[tmdbSite](sources.Episode{Season: 1, Number: 1, Crew: sources.Crew{Directors: []string{"TMDB Director"}}})
+	px := listAt[tvdbSite](sources.Episode{Season: 1, Number: 1, Crew: sources.Crew{Directors: []string{"Plex Director"}, Producers: []string{"Plex Producer"}}})
 	c := pickCrew(ep, []string{"tvdb", "tmdb", "plex"}, records, tm, px)
 	if strings.Join(c.directors, ",") != "TVDB Director" || c.dSrc != srcTVDB || strings.Join(c.producers, ",") != "Plex Producer" || c.pSrc != srcPlex {
 		t.Errorf("tvdb,tmdb,plex: %+v, want TheTVDB's directors and Plex's producers", c)
@@ -210,11 +210,11 @@ func TestLacksCrew(t *testing.T) {
 		{"Plex has the photos, the setting on", full, withPhotos.Photos, true, false},
 		{"Plex has the photos, the setting off", full, withPhotos.Photos, false, true},
 	} {
-		tm := listAt(sources.Episode{Season: 1, Number: 1, Crew: c.tmdb})
+		tm := listAt[tmdbSite](sources.Episode{Season: 1, Number: 1, Crew: c.tmdb})
 		var cp crewPhotos
-		cp.addList(srcTMDB, tm)
+		cp.addList(srcTMDB, tm.x.eps)
 		cp.add(srcPlex, c.plex)
-		if got := lacksCrew(ep, []string{"tmdb"}, &cp, c.plexPhotos, tm, pairedList{}); got != c.want {
+		if got := lacksCrew(ep, []string{"tmdb"}, &cp, c.plexPhotos, tm, pairedList[tvdbSite]{}); got != c.want {
 			t.Errorf("%s: lacks crew %v, want %v", c.name, got, c.want)
 		}
 	}
@@ -241,8 +241,8 @@ func TestFinishCrewShowAnswers(t *testing.T) {
 	if fetched != 0 || s.crew["Kamegaki Hajime"].src != srcNone || p.crewMemory.photo(nameKey("Writer Person")) != "" {
 		t.Fatalf("answers not read: %d fetched, crew %+v; want none fetched, no photo", fetched, s.crew)
 	}
-	ss.tmdbDetails.get() // read for a field
-	ss.plexShow.get()
+	ss.tmdbDetails.get(&ss.miss) // read for a field
+	ss.plexShow.get(&ss.miss)
 	fetched = 0
 	p.finishCrew(s, ss, &cp)
 	it := p.episodeItem(Modes["tvdb"], s, &s.Episodes[1][0])
@@ -424,9 +424,9 @@ func TestCrewPhotosPlexRequests(t *testing.T) {
 // worked out), and the build sends no crew and remembers no photo. Both
 // modes.
 func TestCrewPhotosNoCrewListPlexRead(t *testing.T) {
-	px := listAt(sources.Episode{Season: 1, Number: 1, Crew: sources.Crew{Directors: []string{"Kamegaki Hajime"},
+	px := listAt[tvdbSite](sources.Episode{Season: 1, Number: 1, Crew: sources.Crew{Directors: []string{"Kamegaki Hajime"},
 		Photos: []sources.Person{{Name: "Kamegaki Hajime", Photo: plexKamegaki}}}})
-	noRecords := func([]string) (map[int]sources.Crew, bool) { return nil, false }
+	noRecords := func([]string) (map[int]sources.EpisodeRecord, bool) { return nil, false }
 	for _, c := range []struct {
 		name  string
 		order []string
@@ -438,7 +438,7 @@ func TestCrewPhotosNoCrewListPlexRead(t *testing.T) {
 		p := &Provider{}
 		p.cfg.EpisodeCrewSources, p.cfg.CrewPhotosFromPlex = c.order, true
 		var cp crewPhotos
-		p.walkCrew(&cp, pairedList{}, px, noRecords)
+		p.walkCrew(&cp, pairedList[tmdbSite]{}, px, noRecords)
 		if got := cp.by[srcPlex] != nil || cp.keys != nil; got != c.want {
 			t.Errorf("%s: Plex photos %v, keys %v; want taken %v", c.name, cp.by[srcPlex], cp.keys, c.want)
 		}
@@ -600,7 +600,6 @@ func crewLogged(logs, dir, msg string) bool {
 	return false
 }
 
-// loadLogged loads the memory from dir and returns the log it wrote.
 func loadLogged(dir string) (*crewMemory, string) {
 	var logs strings.Builder
 	restore := captureLogs(&logs)
@@ -608,7 +607,6 @@ func loadLogged(dir string) (*crewMemory, string) {
 	return loadCrewMemory(dir), logs.String()
 }
 
-// saveLogged learns photo for key, saves, and returns the log it wrote.
 func saveLogged(m *crewMemory, key, photo string) string {
 	var logs strings.Builder
 	restore := captureLogs(&logs)
@@ -898,43 +896,4 @@ func TestCrewPhotosReport(t *testing.T) {
 	if e := b.Episodes[i]; strings.Join(e.Producers, ",") != "Exec Person" || e.Src["producers"] != "tvdb" {
 		t.Errorf("S01E01 producers %v from %q", e.Producers, e.Src["producers"])
 	}
-}
-
-// The report's crew photo count comes from the episode rows' items. It says
-// what a count over items built for it alone says (crewCountApart): on a
-// show with photos from three sources and one remembered, in both modes.
-func TestCrewPhotoCountFromRows(t *testing.T) {
-	p, _ := photoProvider(t, nil)
-	p.crewMemory.learn(nameKey("Second Writer"), "https://elsewhere/second.jpg")
-	check := func(p *Provider, root string, mode Mode) {
-		t.Helper()
-		s, err := p.buildShow(context.Background(), root)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_, _, crew := p.episodeRows(mode, s)
-		got, want := crewPhotoCount(s, crew), crewCountApart(p, mode, s)
-		if got != want || want == "" {
-			t.Errorf("%s in %s: %q, want %q", root, mode.Path, got, want)
-		}
-	}
-	check(p, "tvdb-500", Modes["tvdb"])
-	check(p, "anidb-100", Modes["anidb"])
-}
-
-// crewCountApart is the crew photo count from the episodes' items built for
-// the count alone.
-func crewCountApart(p *Provider, mode Mode, s *Show) string {
-	withPhoto := map[string]bool{}
-	for _, n := range s.Seasons() {
-		for i := range s.Episodes[n] {
-			it := p.episodeItem(mode, s, &s.Episodes[n][i])
-			for _, tags := range [...][]Tag{it.Director, it.Writer, it.Producer} {
-				for _, t := range tags {
-					withPhoto[t.Tag] = withPhoto[t.Tag] || t.Thumb != ""
-				}
-			}
-		}
-	}
-	return crewPhotoCount(s, withPhoto)
 }

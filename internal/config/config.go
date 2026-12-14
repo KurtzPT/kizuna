@@ -31,7 +31,7 @@ type Config struct {
 	AniDBClientVer string // the version registered with that client
 
 	TVDBKey       string // TheTVDB v4 API key (optional, enables TVDB episodes and art)
-	TVDBPin       string // only for subscriber keys
+	TVDBPin       string // only for user-supported v4 keys
 	TVDBLegacyKey string // legacy TheTVDB key (v3 API): when TVDBKey is empty or rejected
 	TMDBKey       string // TheMovieDb v3 API key (optional)
 	MALClientID   string // MyAnimeList API v2 client ID (optional, public data only)
@@ -79,6 +79,9 @@ type Config struct {
 	// RatingCountries: TVDB/TMDB rating country order (ISO 3166-1 alpha-2, e.g. "DE,US").
 	RatingCountries []string
 	DateSources     []string // anidb, tvdb, tmdb, mal, plex, ann
+	// ScoreSources: the audience scores Plex shows (tmdb, imdb). A set, not
+	// an order: every listed source that has a score sends it.
+	ScoreSources []string
 	// ArtAllSources offers posters/backgrounds/logos from every listed source
 	// (the first source's best image is the default). false = only the first
 	// source that has any.
@@ -166,8 +169,9 @@ func plexPhotos(name, token, instead string) bool {
 // Usable reports whether a source has what it needs to answer: AniDB a
 // client name, TheTVDB a v4 or legacy key, TheMovieDb a key, MyAnimeList a
 // client ID, Plex's metadata service a token. Anime News Network needs
-// nothing. Each source list uses the first usable source that has a value;
-// the others are skipped.
+// nothing, and neither does imdb (SCORE_SOURCES only: IMDb's own files).
+// Each source list uses the first usable source that has a value; the
+// others are skipped.
 func (c Config) Usable(source string) bool {
 	switch source {
 	case "anidb":
@@ -181,7 +185,7 @@ func (c Config) Usable(source string) bool {
 	case "plex":
 		return c.PlexToken != ""
 	}
-	return source == "ann"
+	return source == "ann" || source == "imdb"
 }
 
 // UsableOf keeps the usable sources of a list, in order.
@@ -270,9 +274,10 @@ type sourceSetting struct {
 // sourceLists: every source setting, in the order of the settings table. A
 // new list is one row here, its Config field and its key in the ready line
 // (cmd/kizuna). plex is last in a default list, or right before
-// ann, which stays last. An array of pointers into c: Listed runs at every
-// show build and must not allocate.
-func (c *Config) sourceLists() [14]sourceSetting {
+// ann, which stays last; SCORE_SOURCES is the exception: a set, with imdb
+// last. An array of pointers into c: Listed runs at every show
+// build and must not allocate.
+func (c *Config) sourceLists() [15]sourceSetting {
 	return [...]sourceSetting{
 		{"TITLE_SOURCES", "anidb,tvdb,tmdb,plex,ann", &c.TitleSources},
 		{"SUMMARY_SOURCES", "anidb,tvdb,tmdb,mal,plex,ann", &c.SummarySources},
@@ -288,6 +293,7 @@ func (c *Config) sourceLists() [14]sourceSetting {
 		{"CREW_SOURCES", "anidb,tvdb,tmdb,plex,ann", &c.CrewSources},
 		{"RATING_SOURCES", "anidb,tvdb,tmdb,mal,plex,ann", &c.RatingSources},
 		{"DATE_SOURCES", "anidb,tvdb,tmdb,mal,plex,ann", &c.DateSources},
+		{"SCORE_SOURCES", "tmdb,imdb", &c.ScoreSources},
 	}
 }
 

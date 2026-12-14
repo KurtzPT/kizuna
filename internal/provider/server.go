@@ -83,8 +83,13 @@ func (p *Provider) withMode(h modeHandler) http.HandlerFunc {
 		h(rec, r, mode)
 		took := time.Since(start)
 		if debug {
-			slog.Debug("plex request", "method", r.Method, "url", uri, "status", rec.status,
-				"bytes", rec.bytes, "took", took.Round(time.Millisecond))
+			args := []any{"method", r.Method, "url", uri, "status", rec.status,
+				"bytes", rec.bytes, "took", took.Round(time.Millisecond)}
+			pageStart, pageSize := r.Header.Get("X-Plex-Container-Start"), r.Header.Get("X-Plex-Container-Size")
+			if pageStart != "" || pageSize != "" { // paging in the query is in the URL already
+				args = append(args, "page_start", pageStart, "page_size", pageSize)
+			}
+			slog.Debug("plex request", args...)
 		}
 		if rq != nil {
 			rq.Status, rq.Bytes, rq.TookMS = rec.status, rec.bytes, float64(took.Microseconds())/1000
@@ -143,7 +148,9 @@ func (r *recorder) Write(b []byte) (int, error) {
 
 // waitLoaded holds a request until the first list load is over: before it,
 // nothing matches and shows are built without their ids, and Plex would keep
-// what it got. A load that outlasts requestTimeout gets a 503 "starting",
+// what it got. It waits for IMDb's index too (imdb.Store.Ready: built from
+// the files on disk, never a download): a show built before it has no IMDb
+// score. A wait that outlasts requestTimeout gets a 503 "starting",
 // which Plex treats as a failed request, not as an answer; so does one
 // waiting when Kizuna stops (Stop), at once. It also starts the request's
 // requestTimeout: h gets what the wait left of it.
@@ -151,20 +158,23 @@ func (p *Provider) waitLoaded(h modeHandler) modeHandler {
 	return func(w http.ResponseWriter, r *http.Request, mode Mode) {
 		ctx, cancel := context.WithTimeout(r.Context(), requestTimeout)
 		defer cancel()
-		select {
-		case <-p.loaded: // loaded: served, even while stopping (the drain lets it finish)
-			h(w, r.WithContext(ctx), mode)
-			return
-		default:
+		for _, c := range [...]<-chan struct{}{p.loaded, p.imdb.Ready()} {
+			select {
+			case <-c: // ready: no wait, even while stopping (the drain lets the request finish)
+				continue
+			default:
+			}
+			select {
+			case <-c:
+			case <-p.stopping:
+				writeJSON(w, http.StatusServiceUnavailable, healthAnswer{Status: "stopping", Version: Version})
+				return
+			case <-ctx.Done():
+				writeJSON(w, http.StatusServiceUnavailable, healthAnswer{Status: "starting", Version: Version})
+				return
+			}
 		}
-		select {
-		case <-p.loaded:
-			h(w, r.WithContext(ctx), mode)
-		case <-p.stopping:
-			writeJSON(w, http.StatusServiceUnavailable, healthAnswer{Status: "stopping", Version: Version})
-		case <-ctx.Done():
-			writeJSON(w, http.StatusServiceUnavailable, healthAnswer{Status: "starting", Version: Version})
-		}
+		h(w, r.WithContext(ctx), mode)
 	}
 }
 
@@ -350,8 +360,6 @@ func (p *Provider) metadata(w http.ResponseWriter, r *http.Request, mode Mode) {
 	writeJSON(w, http.StatusOK, container(mode, []Item{*item}, 0, 1))
 }
 
-// --- helpers ---------------------------------------------------------------
-
 func container(mode Mode, items []Item, offset, total int) Container {
 	return Container{MediaContainer{Offset: offset, TotalSize: total, Size: len(items),
 		Identifier: mode.Identifier(), Metadata: items}}
@@ -435,6 +443,11 @@ func readMatch(r *http.Request) (MatchRequest, error) {
 	req := MatchRequest{Title: fields["title"], ParentTitle: fields["parentTitle"], GrandparentTitle: fields["grandparentTitle"],
 		GUID: fields["guid"], Filename: fields["filename"], Index: num("index"), ParentIndex: num("parentIndex")}
 	req.Type = deref(num("type"), 2)
+	if req.GUID == "" && req.Type == 3 {
+		// Plex asks for a season the show's Children lacked by the show's
+		// GUID alone, with no file name: without it, only the title is left.
+		req.GUID = fields["parentGuid"]
+	}
 	req.Year = deref(num("year"), 0)
 	flag := func(k string) int {
 		if fields[k] == "1" || fields[k] == "true" {

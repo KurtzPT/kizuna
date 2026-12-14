@@ -22,7 +22,7 @@ func TestMappingDocExamples(t *testing.T) {
 <anime anidbid="8" tvdbid="56789" defaulttvdbseason="1" episodeoffset="0"><mapping-list>
   <mapping anidbseason="1" tvdbseason="2" start="13" end="24" offset="-12"/>
 </mapping-list></anime>
-<anime anidbid="9" tvdbid="movie" tmdbid="98765" imdbid="tt1234567" />
+<anime anidbid="9" tvdbid="movie" tmdbid="98765" imdbid="tt1234567" malid="4321" />
 <anime anidbid="10" tvdbid="56789"><mapping-list><mapping anidbseason="1" tvdbseason="1">;5-5+6;</mapping></mapping-list></anime>
 <anime anidbid="11" tvdbid="56789" />
 </anime-list>`))
@@ -52,7 +52,7 @@ func TestMappingDocExamples(t *testing.T) {
 			t.Errorf("aid %d AniDB %d/%d: got S%d E%d ok=%v, want S%d E%d ok=%v", x.aid, x.as, x.ep, s, n, ok, x.s, x.n, x.ok)
 		}
 	}
-	if e := list[9]; e.TVDB.ID != 0 || !e.noTVDB || e.TMDBMovie != 98765 || e.IMDB != "tt1234567" {
+	if e := list[9]; e.TVDB.ID != 0 || !e.noTVDB || e.TMDBMovie != 98765 || e.IMDB != "tt1234567" || e.MAL != 4321 {
 		t.Errorf("movie: %+v", e)
 	}
 }

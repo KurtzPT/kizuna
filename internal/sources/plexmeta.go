@@ -121,7 +121,6 @@ type PlexImages struct {
 	Posters, Backgrounds []PlexPicture
 }
 
-// plexContainer is an answer: a MediaContainer.
 type plexContainer struct {
 	MediaContainer plexMedia `json:"MediaContainer"`
 }
@@ -175,6 +174,7 @@ type plexItem struct {
 	Producer    []plexTag
 	Role        []plexRole
 	Image       []plexImage
+	Guid        []plexGuid
 }
 
 func (it *plexItem) UnmarshalJSON(data []byte) error {
@@ -183,7 +183,25 @@ func (it *plexItem) UnmarshalJSON(data []byte) error {
 		"parentIndex": &it.ParentIndex, "thumb": &it.Thumb, "originallyAvailableAt": &it.Date, "duration": &it.Duration,
 		"studio": &it.Studio, "contentRating": &it.Rating, "Genre": &it.Genre, "Director": &it.Director,
 		"Writer": &it.Writer, "Producer": &it.Producer, "Role": &it.Role, "Image": &it.Image,
+		"Guid": &it.Guid,
 	})
+}
+
+// plexGuid is one of an item's ids: "imdb://tt0953916", "tvdb://79796".
+type plexGuid struct{ ID string }
+
+func (g *plexGuid) UnmarshalJSON(data []byte) error {
+	return exactKeys(data, map[string]any{"id": &g.ID})
+}
+
+// imdb is the item's IMDb id ("tt…"), "" without one.
+func (it plexItem) imdb() string {
+	for _, g := range it.Guid {
+		if id, ok := strings.CutPrefix(g.ID, "imdb://"); ok && strings.HasPrefix(id, "tt") {
+			return id
+		}
+	}
+	return ""
 }
 
 type plexTag struct {
@@ -298,25 +316,36 @@ func (p *Plex) match(ctx context.Context, r PlexRef) (string, error) {
 	return "", nil
 }
 
-// item reads the show or movie r is (empty: Plex doesn't have it).
-func (p *Plex) item(ctx context.Context, r PlexRef) (plexItem, error) {
+// plexItemTTL, plexImagesTTL and plexChildrenTTL: how long each kind of
+// answer is kept while the show airs (a finished show: Phase.Life).
+const (
+	plexItemTTL     = 7 * 24 * time.Hour
+	plexImagesTTL   = 7 * 24 * time.Hour
+	plexChildrenTTL = 2 * 24 * time.Hour
+)
+
+// item reads the show or movie r is (empty: Plex doesn't have it), kept by
+// the phase ph.
+func (p *Plex) item(ctx context.Context, r PlexRef, ph Phase) (plexItem, error) {
 	id, err := p.match(ctx, r)
 	if id == "" {
 		return plexItem{}, err
 	}
 	var c plexContainer
-	if err := p.get(ctx, fetch.Request{URL: plexAPI + "/library/metadata/" + id, Key: "plex/item-" + id + ".json",
-		TTL: 7 * 24 * time.Hour}, &c); err != nil || len(c.MediaContainer.Metadata) == 0 {
+	key := "plex/item-" + id + ".json"
+	if err := p.get(ctx, fetch.Request{URL: plexAPI + "/library/metadata/" + id, Key: key,
+		TTL: ph.Life(plexItemTTL, key)}, &c); err != nil || len(c.MediaContainer.Metadata) == 0 {
 		return plexItem{}, err
 	}
 	return c.MediaContainer.Metadata[0], nil
 }
 
 // Show returns a show's or a movie's title, summary, details and pictures,
-// all from one request (and one cached file). Plex not having it is no
-// error: everything is empty.
-func (p *Plex) Show(ctx context.Context, r PlexRef) (PlexShow, error) {
-	it, err := p.item(ctx, r)
+// all from one request (and one cached file). ph: the show's phase
+// (Phase.Life).
+// Plex not having it is no error: everything is empty.
+func (p *Plex) Show(ctx context.Context, r PlexRef, ph Phase) (PlexShow, error) {
+	it, err := p.item(ctx, r, ph)
 	if err != nil {
 		return PlexShow{}, err
 	}
@@ -394,15 +423,17 @@ func plexArt(images []plexImage) Art {
 }
 
 // Images returns every poster and background Plex lists for a show or a
-// movie, each with the site it is from (ART_ALL_SOURCES).
-func (p *Plex) Images(ctx context.Context, r PlexRef) (PlexImages, error) {
+// movie, each with the site it is from (ART_ALL_SOURCES). ph: the show's
+// phase (Phase.Life).
+func (p *Plex) Images(ctx context.Context, r PlexRef, ph Phase) (PlexImages, error) {
 	id, err := p.match(ctx, r)
 	if id == "" {
 		return PlexImages{}, err
 	}
 	var c plexContainer
+	key := "plex/images-" + id + ".json"
 	if err := p.get(ctx, fetch.Request{URL: plexAPI + "/library/metadata/" + id + "/images",
-		Key: "plex/images-" + id + ".json", TTL: 7 * 24 * time.Hour}, &c); err != nil {
+		Key: key, TTL: ph.Life(plexImagesTTL, key)}, &c); err != nil {
 		return PlexImages{}, err
 	}
 	pictures := func(list []plexPicture) []PlexPicture {
@@ -421,8 +452,8 @@ func (p *Plex) Images(ctx context.Context, r PlexRef) (PlexImages, error) {
 // none). It isn't paged: no show has more seasons than a page holds. If one
 // ever does, the seasons that came are returned with ErrIncomplete. An empty
 // list whose totalSize says there are seasons is refused (cutShort), like an
-// episode page: kept, every rebuild for 2 days would read it again.
-func (p *Plex) seasonItems(ctx context.Context, r PlexRef) ([]plexItem, error) {
+// episode page: kept, every rebuild would read it again for its life.
+func (p *Plex) seasonItems(ctx context.Context, r PlexRef, ph Phase) ([]plexItem, error) {
 	if r.Movie {
 		return nil, nil
 	}
@@ -430,7 +461,7 @@ func (p *Plex) seasonItems(ctx context.Context, r PlexRef) ([]plexItem, error) {
 	if id == "" {
 		return nil, err
 	}
-	c, err := p.children(ctx, id, 0, cutShort(id, 0))
+	c, err := p.children(ctx, id, 0, ph, cutShort(id, 0))
 	m := c.MediaContainer
 	if err == nil && m.TotalSize > len(m.Metadata) {
 		err = fmt.Errorf("%w: plex %s: %d of %d seasons", ErrIncomplete, r, len(m.Metadata), m.TotalSize)
@@ -440,16 +471,19 @@ func (p *Plex) seasonItems(ctx context.Context, r PlexRef) ([]plexItem, error) {
 
 // children reads one page of an item's children (a show's seasons, a
 // season's episodes), from the one numbered start, plexPage at once.
-// validate, if set, refuses an answer that must not be kept.
-func (p *Plex) children(ctx context.Context, id string, start int, validate func([]byte) error) (plexContainer, error) {
-	key := "plex/children-" + id + ".json"
+// validate, if set, refuses an answer that must not be kept. ph: the show's
+// phase (Phase.Life): every page of a list takes the first page's life, so
+// they expire together and no page is stitched to one much older.
+func (p *Plex) children(ctx context.Context, id string, start int, ph Phase, validate func([]byte) error) (plexContainer, error) {
+	first := "plex/children-" + id + ".json"
+	key := first
 	h := map[string]string{"X-Plex-Container-Size": strconv.Itoa(plexPage)}
 	if start > 0 {
 		key = "plex/children-" + id + "-" + strconv.Itoa(start) + ".json"
 		h["X-Plex-Container-Start"] = strconv.Itoa(start)
 	}
 	var c plexContainer
-	err := p.get(ctx, fetch.Request{URL: plexAPI + "/library/metadata/" + id + "/children", Key: key, TTL: 2 * 24 * time.Hour,
+	err := p.get(ctx, fetch.Request{URL: plexAPI + "/library/metadata/" + id + "/children", Key: key, TTL: ph.Life(plexChildrenTTL, first),
 		Headers: h, Validate: validate}, &c)
 	return c, err
 }
@@ -472,7 +506,7 @@ func (s *plexPageSize) UnmarshalJSON(data []byte) error {
 // cutShort refuses a page (of a season's episodes, or a show's season list)
 // that has no items while its totalSize says there are more from start on:
 // Plex cut the list short. Kept, it would answer every rebuild for the
-// page's 2 days, and the list would stay incomplete with no request to Plex.
+// page's life, and the list would stay incomplete with no request to Plex.
 // Refused, nothing is written and the next build asks again. An empty page
 // with nothing after it (a season without episodes, the page past the last
 // one) is kept like any other.
@@ -492,9 +526,10 @@ func cutShort(id string, start int) func([]byte) error {
 }
 
 // Seasons returns each season's summary and pictures (Specials is 0), from
-// the season list: one request for every season.
-func (p *Plex) Seasons(ctx context.Context, r PlexRef) ([]PlexSeason, error) {
-	items, err := p.seasonItems(ctx, r)
+// the season list: one request for every season. ph: the show's phase
+// (Phase.Life).
+func (p *Plex) Seasons(ctx context.Context, r PlexRef, ph Phase) ([]PlexSeason, error) {
+	items, err := p.seasonItems(ctx, r, ph)
 	if err != nil && !errors.Is(err, ErrIncomplete) {
 		return nil, err
 	}
@@ -510,9 +545,9 @@ func (p *Plex) Seasons(ctx context.Context, r PlexRef) ([]PlexSeason, error) {
 // page. Not /grandchildren, which sends at most 20 a page. The seasons are
 // read one after the other: the host's throttle spaces the requests anyway.
 // Like the other sources' lists, a season that failed makes the list
-// ErrIncomplete.
-func (p *Plex) Episodes(ctx context.Context, r PlexRef) ([]Episode, error) {
-	seasons, listErr := p.seasonItems(ctx, r) // ErrIncomplete: the seasons that came are still read
+// ErrIncomplete. ph: the show's phase (Phase.Life).
+func (p *Plex) Episodes(ctx context.Context, r PlexRef, ph Phase) ([]Episode, error) {
+	seasons, listErr := p.seasonItems(ctx, r, ph) // ErrIncomplete: the seasons that came are still read
 	if listErr != nil && !errors.Is(listErr, ErrIncomplete) {
 		return nil, listErr
 	}
@@ -527,7 +562,7 @@ func (p *Plex) Episodes(ctx context.Context, r PlexRef) ([]Episode, error) {
 			failed, last = append(failed, s.Index), fmt.Errorf("season %d: bad id %q", s.Index, s.RatingKey)
 			continue
 		}
-		eps, err := p.seasonEpisodes(ctx, id, s.Index)
+		eps, err := p.seasonEpisodes(ctx, id, s.Index, ph)
 		out = append(out, eps...)
 		if err != nil && !fetch.IsNotFound(err) {
 			failed, last = append(failed, s.Index), err
@@ -549,13 +584,13 @@ func (p *Plex) Episodes(ctx context.Context, r PlexRef) ([]Episode, error) {
 // not cached (cutShort), so the next build asks Plex for it again. When an
 // older copy of the page is in the cache, that copy answers instead, like
 // for any failed download, and the reading goes on from it.
-func (p *Plex) seasonEpisodes(ctx context.Context, id string, season int) ([]Episode, error) {
+func (p *Plex) seasonEpisodes(ctx context.Context, id string, season int, ph Phase) ([]Episode, error) {
 	var out []Episode
 	for page, start := 0, 0; ; page++ {
 		if page == plexMaxPages {
 			return out, fmt.Errorf("season %d: more than %d pages", season, plexMaxPages)
 		}
-		c, err := p.children(ctx, id, start, cutShort(id, start))
+		c, err := p.children(ctx, id, start, ph, cutShort(id, start))
 		if err != nil {
 			return out, err
 		}
@@ -573,9 +608,8 @@ func (p *Plex) seasonEpisodes(ctx context.Context, id string, season int) ([]Epi
 	}
 }
 
-// episode: an episode item of the season numbered season.
 func (it plexItem) episode(season int) Episode {
 	return Episode{Season: season, Number: it.Index, Title: it.Title, Summary: it.Summary, Aired: it.Date, Thumb: it.Thumb,
 		Minutes: max(0, (it.Duration+30_000)/60_000), Crew: Crew{Directors: tags(it.Director), Writers: tags(it.Writer),
-			Producers: producers(tagNames(it.Producer)), Photos: it.crewPhotos()}}
+			Producers: producers(tagNames(it.Producer)), Photos: it.crewPhotos()}, IMDb: it.imdb()}
 }

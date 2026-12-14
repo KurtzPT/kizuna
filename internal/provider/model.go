@@ -14,14 +14,15 @@ import (
 
 	"kizuna/internal/anidb"
 	"kizuna/internal/fetch"
+	"kizuna/internal/imdb"
 	"kizuna/internal/mapping"
 	"kizuna/internal/sources"
 )
 
 // The build errors for a show that doesn't exist (buildShow sorts by them).
 var (
-	errUnknownAID = errors.New("unknown")                               // neither the title list nor AniDB knows the aid
-	errNoEpisodes = errors.New("TheTVDB has no episodes for this show") // TheTVDB answered without episodes
+	errUnknownAID = errors.New("unknown") // neither the title list nor AniDB knows the aid
+	errNoEpisodes = errors.New("TheTVDB has no episodes for this show")
 )
 
 // Show is the source-independent model of one Plex show. Both modes build
@@ -41,13 +42,16 @@ type Show struct {
 	Roles         []sources.Person // actor + character
 	Guids         []string         // tvdb://1, tmdb://2, imdb://tt3
 	Art           sources.Art
+	// scores: the show's audience scores (SCORE_SOURCES, scores.go).
+	scores scores
 	// SeasonArt: each Plex season's art (art.go), by season number.
 	SeasonArt map[int]sources.Art
 	Episodes  map[int][]Ep // season -> episodes sorted by index
 	// Complete: false when something was missing (AniDB details, a failed or
 	// partial TVDB/TMDB episode list, a failed show-level source, the build's
 	// time running out): the model is cached briefly and rebuilt. Without
-	// ANIDB_CLIENT, AniDB details are nothing to wait for.
+	// ANIDB_CLIENT, AniDB details are nothing to wait for. Set only by
+	// buildShow, from the build's ledger (misses).
 	Complete bool
 	// Placeholders: the episode list is unknown (an /anidb show built without
 	// AniDB details), so any S01/S00 episode Plex asks for is a bare
@@ -58,6 +62,10 @@ type Show struct {
 	// anime is in its 24 h block after an AniDB error (zero = not): complete
 	// all the same, as no build before then can get them.
 	anidbBlocked time.Time
+	// phase: the build's, which sets how long the records it asks for are
+	// kept: the AniDB entry's in /anidb, TheTVDB's episode list's in /tvdb
+	// (set once the list is in: what starts before then can't read it).
+	phase sources.Phase
 	// episodeGuids: each episode paired with a TheTVDB episode carries its
 	// tvdb:// GUID (a special-only show, whose show has none of TheTVDB's).
 	episodeGuids bool
@@ -65,10 +73,13 @@ type Show struct {
 	build string // match report build that made it (report.Recorder.ID)
 
 	// images, seasonImages: the show's and each season's Plex image list;
-	// path, seasons: the show's and each season's names in an item. All made
-	// once by setShared when the build is done (items.go), and only read
-	// after: every request shares them.
+	// ratings, audience: the show's score entries and the one that is its
+	// audienceRating (made from scores); path, seasons: the show's and each
+	// season's names in an item. All made once by setShared when the build
+	// is done (items.go), and only read after: every request shares them.
 	images       []Image
+	ratings      []Rating
+	audience     Rating
 	seasonImages map[int][]Image
 	path         string
 	seasons      map[int]seasonRef
@@ -95,11 +106,14 @@ type Ep struct {
 	Writers       []string
 	Producers     []string
 
+	scores   scores            // the episode's audience scores (SCORE_SOURCES), from its paired lists
+	imdbHow  imdb.How          // how its IMDb score was found, or why there is none (imdbMatch), for the match report
+	imdbAt   imdb.Slot         // the IMDb episode it was matched with, for the match report; zero for none
 	titles   map[string]string // source -> its title for this episode
 	titleSrc string            // source of Title, for the match report
 	pairs    map[string]string // source -> the episode there ("S01E05", "15207 · 3"), for the match report
 	anyTitle string            // AniDB title in any language: last resort
-	listed   spot              // /tvdb: season and in-season number on the episode list
+	listed   tvdbSpot          // /tvdb: season and in-season number on the episode list
 	tvdbEp   int               // the TheTVDB episode it is paired with (0 = none): its crew record's id
 	// listIndex: /anidb: the episode's number in Anime-Lists' mapping
 	// (sources.AniDBEpisode.ListIndex); 0 = Index.
@@ -154,6 +168,13 @@ func (s *Show) Episode(season, index int) *Ep {
 		return &Ep{Season: season, Index: index}
 	}
 	return nil
+}
+
+// hasSeason: season n is in the built show (a placeholder show has season 0
+// whether or not it has specials).
+func (s *Show) hasSeason(n int) bool {
+	_, ok := s.Episodes[n]
+	return ok || (s.Placeholders && n == 0)
 }
 
 func (s *Show) eachEpisode(f func(*Ep)) {
@@ -224,29 +245,32 @@ func (d anidbDetails) logMissing(aid int, w *missingWords) {
 	}
 }
 
-// --- Mode "anidb": one AniDB entry, absolute numbering, no seasons ---------
-
 // buildAniDB: season 1 holds every regular episode (1..n, absolute); season 0
 // holds specials, openings (101+), endings (151+), trailers (201+)...
-// An AniDB movie is a one-episode entry, so it becomes S01E01.
-func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, error) {
+// An AniDB movie is a one-episode entry, so it becomes S01E01. The ledger
+// returned holds what the build missed.
+func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, misses, error) {
 	if p.unknownAID(aid) {
-		return nil, fmt.Errorf("anidb %d %w: not in AniDB's title list", aid, errUnknownAID)
+		return nil, misses{}, fmt.Errorf("anidb %d %w: not in AniDB's title list", aid, errUnknownAID)
 	}
 	entry := p.lists.ByAID(aid)
-	lists := p.episodeLists(ctx, entry)
+	x := p.imdbIndex() // once: the show's IMDb score and its episodes' come from one index
+	lists := p.episodeLists(ctx, entry, x)
 	var early group
 	defer early.Wait()
-	if p.listsEarly(aid, entry) {
-		lists.start(&early)
+	ahead, cached := p.listsEarly(aid, entry)
+	if ahead {
+		lists.start(&early, cached)
 	}
 	d := p.anidbDetailsOf(ctx, aid)
 	a := d.a
 	titles := p.showTitles(aid, a)
 	if len(titles) == 0 {
-		return nil, fmt.Errorf("anidb %d %w: %v", aid, errUnknownAID, d.err)
+		return nil, misses{}, fmt.Errorf("anidb %d %w: %v", aid, errUnknownAID, d.err)
 	}
-	s := &Show{Root: fmt.Sprintf("anidb-%d", aid), Episodes: map[int][]Ep{}, Complete: d.final(), anidbBlocked: d.blocked}
+	var m misses
+	s := &Show{Root: fmt.Sprintf("anidb-%d", aid), Episodes: map[int][]Ep{}, anidbBlocked: d.blocked, phase: a.Phase(p.now())}
+	lists.settle(s.phase)
 	s.Title, s.OriginalTitle = p.showTitle(titles), p.originalTitle(titles)
 	// movie: TheMovieDb's movie, by the mapping alone (mapping.Entry.Movie),
 	// so the GUIDs and TheMovieDb id are the same with and without AniDB
@@ -267,6 +291,9 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, error) {
 
 	if a == nil {
 		d.logMissing(aid, &anidbShowMissing)
+		if !d.final() {
+			m.add(missAniDBDetails)
+		}
 		s.Episodes[1] = nil
 		if special { // at their spots in TheTVDB's specials, filled from there (fillEpisodes)
 			s.Episodes[1] = p.specialEpisodes(entry, isMovie)
@@ -289,23 +316,22 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, error) {
 	// Each site's series-level data describes the entry when it starts its
 	// series there: TheTVDB's and TheMovieDb's seasons may split differently.
 	ss := p.newSources(ctx, aid, entry, entry.TVDB.ID, tmdbID, movie,
-		firstEntry{tvdb: p.lists.StartsShow("tvdb", aid), tmdb: movie || p.lists.StartsShow("tmdb", aid)})
+		firstEntry{tvdb: p.lists.StartsShow("tvdb", aid), tmdb: movie || p.lists.StartsShow("tmdb", aid)}, s.phase)
+	ss.imdb = x
 	ss.setAniDB(ctx, a, entry)
 	ss.anidbTargets(entry, plexSeasons(s)) // before fillEpisodes runs: it doesn't add seasons
 	var wg group
 	defer wg.Wait() // when a panic skips the Wait below (group)
-	episodesOK := true
 	var photos crewPhotos
 	if a != nil && !a.IsMovie() || special { // a special-only movie is paired too: it is a TheTVDB special
-		wg.Go(func() { episodesOK = p.fillEpisodes(ctx, s, entry, lists, &photos) })
+		wg.Go(func() { p.fillEpisodes(ctx, s, entry, lists, &photos) })
 	}
 	ss.fill(s)
 	ss.fillSeasons(s)
-	sourcesOK := ss.finish(s)
+	ss.finish(s)
 	wg.Wait()
-	if !episodesOK || !sourcesOK {
-		s.Complete = false // thumbnails, titles, art or details missing: rebuild soon
-	}
+	m.merge(&ss.miss)
+	m.merge(&lists.miss)
 	if special && a == nil {
 		finishSpecial(s)
 	}
@@ -326,11 +352,12 @@ func (p *Provider) buildAniDB(ctx context.Context, aid int) (*Show, error) {
 		}
 		ep.Title, ep.Summary = s.Title, firstOf(s.Summary, ep.Summary)
 		ep.titleSrc = "show" // for the match report: the show's title, not the episode source picked above
+		ep.takeShowScores(s.scores)
 		if special && a == nil {
 			s.Summary = firstOf(s.Summary, ep.Summary) // what no source gave: TheTVDB's special's
 		}
 	}
-	return s, nil
+	return s, m, nil
 }
 
 // unknownAID: neither the loaded title list nor AniDB's cache knows the aid,
@@ -458,22 +485,24 @@ func listRuntime(eps []sources.Episode) int {
 	return total / n
 }
 
-// --- Mode "tvdb": TVDB seasons, absolute episode numbers -----------------
-
 // buildTVDB: seasons follow TheTVDB, but every regular episode keeps its
 // absolute number: if season 1 ends at 25, season 2 starts at 26
 // (Season 02/Show - S02E26.mkv). Specials stay in season 0 with TVDB numbers.
 // Show texts come from AniDB (first entry of the series) when known. The
 // episode list always comes from TheTVDB: the mapping places AniDB entries
 // on TheTVDB's seasons, and TheMovieDb often splits them differently.
-// buildShow calls it only with TheTVDB set up.
-func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, error) {
-	s := &Show{Root: fmt.Sprintf("tvdb-%d", tvdbID), Episodes: map[int][]Ep{}, Complete: true,
-		Guids: []string{fmt.Sprintf("tvdb://%d", tvdbID)}}
+// buildShow calls it only with TheTVDB set up. The ledger returned holds
+// what the build missed.
+func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, misses, error) {
+	var m misses
+	s := &Show{Root: fmt.Sprintf("tvdb-%d", tvdbID), Episodes: map[int][]Ep{}, Guids: []string{fmt.Sprintf("tvdb://%d", tvdbID)}}
 	aid := p.lists.FirstAID(tvdbID)
 	entry := p.lists.ByAID(aid)
 	tmdbShow := p.tmdbShowOf(ctx, tvdbID, entry)
 	b := newTVDBBuild(tvdbID, aid)
+	x := p.imdbIndex() // once: the show's IMDb score and its episodes' come from one index
+	series, _ := p.imdbTitles(entry)
+	b.imdbEps, b.imdbFix = x.Episodes(series), p.imdb.Fix(series)
 	b.startTMDB(ctx, p, tmdbShow) // while TheTVDB's episode list downloads
 	defer b.started.Wait()        // a failed build too: nothing it started outlives it
 
@@ -486,21 +515,21 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, error) {
 			d.logMissing(aid, &tvdbShowMissing)
 		})
 	}
-	eps, epsErr := p.tvdb.Episodes(ctx, tvdbID)
+	eps, phase, epsErr := p.tvdb.Episodes(ctx, tvdbID)
 	tmdbID, findErr := tmdbShow()
 	if findErr != nil && !fetch.IsNotFound(findErr) {
-		s.Complete = false // the TMDB lookup failed: rebuild soon
+		m.add(missTMDBLookup)
 		slog.Info("TMDB show for the TVDB id not available; rebuilt in 2 min", "root", s.Root, "err", findErr)
 	}
 	if errors.Is(epsErr, sources.ErrIncomplete) {
-		s.Complete = false // part of the episode list is missing: rebuild soon
+		m.add(missTVDBEpisodes) // part of the episode list is missing
 		slog.Info("episode list incomplete; using what came back, rebuilt in 2 min", "root", s.Root, "err", epsErr)
 	}
 	if len(eps) == 0 {
 		if epsErr == nil || fetch.IsNotFound(epsErr) {
-			return nil, fmt.Errorf("tvdb %d: %w; use /anidb for it (or /auto)", tvdbID, errNoEpisodes)
+			return nil, misses{}, fmt.Errorf("tvdb %d: %w; use /anidb for it (or /auto)", tvdbID, errNoEpisodes)
 		}
-		return nil, fmt.Errorf("tvdb %d: no episode list from TheTVDB: %w", tvdbID, epsErr)
+		return nil, misses{}, fmt.Errorf("tvdb %d: no episode list from TheTVDB: %w", tvdbID, epsErr)
 	}
 	s.addGuids(tmdbID, entry.IMDB)
 
@@ -508,13 +537,15 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, error) {
 	sources.FillAbsolute(eps)
 	p.warnSharedAbsolute(tvdbID, eps, own)
 	b.tmdbID, b.eps, b.partial = tmdbID, eps, errors.Is(epsErr, sources.ErrIncomplete)
+	s.phase = phase
 	episodesFromList(s, b)
 	// What doesn't depend on AniDB's answer starts before it is in, as that
 	// can take seconds (its fair-use gap): TheTVDB's crew records (with tvdb
 	// first in EPISODE_CREW_SOURCES), and TheTVDB's and TheMovieDb's show
 	// fields and art (TheMovieDb's episode list is on its way).
-	b.start(ctx, p, s)
-	ss := p.newSources(ctx, aid, entry, tvdbID, tmdbID, false, firstEntry{true, true})
+	b.start(ctx, p, s.phase)
+	ss := p.newSources(ctx, aid, entry, tvdbID, tmdbID, false, firstEntry{true, true}, s.phase)
+	ss.imdb = x
 	ss.tvdbTargets(plexSeasons(s))
 	defer ss.earlyWG.Wait() // when a panic keeps the build from warm's Wait (group)
 	ss.warmEarly()
@@ -529,16 +560,16 @@ func (p *Provider) buildTVDB(ctx context.Context, tvdbID int) (*Show, error) {
 		// AniDB details missing: rebuild soon (anidbDetails.final). Also for
 		// an entry the title dump doesn't list yet: a new one, which AniDB
 		// has before the next dump.
-		s.Complete = false
+		m.add(missAniDBDetails)
 	}
 	if s.Minutes == 0 { // no AniDB details, or no runtimes there
 		s.Minutes = listRuntime(b.eps)
 	}
-	if !p.enrichTVDB(ctx, s, b, ss) {
-		s.Complete = false // other AniDB entries or episode crew still being fetched, or a source failed: rebuild soon
-	}
+	p.enrichTVDB(ctx, s, b, ss)
+	m.merge(&ss.miss)
+	m.merge(&b.miss)
 	finishTVDB(s, b)
-	return s, nil
+	return s, m, nil
 }
 
 // tmdbShowOf returns, once, a /tvdb show's TMDB show: from the mapping, else
@@ -562,7 +593,7 @@ func episodesFromList(s *Show, b *tvdbBuild) {
 	for _, e := range b.eps {
 		ep := Ep{Season: e.Season, Index: e.Absolute, Summary: e.Summary, Date: e.Aired,
 			Thumb: e.Thumb, Minutes: e.Minutes, Directors: e.Directors, Writers: e.Writers, Producers: e.Producers,
-			listed: spot{e.Season, e.Number}, tvdbEp: e.ID,
+			listed: tvdbSpot{season: e.Season, number: e.Number}, tvdbEp: e.ID,
 			src: epSources{summary: srcTVDB, date: srcTVDB, thumb: srcTVDB, minutes: srcTVDB}}
 		if e.Season == 0 {
 			ep.Index = e.Number
@@ -669,29 +700,28 @@ func (p *Provider) warnSharedAbsolute(tvdbID int, eps []sources.Episode, own abs
 // the show's sources, its targets set). They touch different parts of s, so
 // both are fetched at once. TheMovieDb's episode list is fetched once, for
 // the titles, the crew and the season posters, when a setting asks it for
-// one of them (tvdbBuild.tmdbOn). Returns false while other AniDB entries
-// or episode crew are still being fetched, or when a source failed.
-func (p *Provider) enrichTVDB(ctx context.Context, s *Show, b *tvdbBuild, ss *showSources) bool {
+// one of them (tvdbBuild.tmdbOn). What the episodes miss (other AniDB
+// entries or episode crew still being fetched, a list that failed) is
+// recorded in b.miss, what the show fields miss in ss.miss.
+func (p *Provider) enrichTVDB(ctx context.Context, s *Show, b *tvdbBuild, ss *showSources) {
 	var wg group
 	defer wg.Wait() // when a panic skips the Wait below (group)
-	var tmdbOK, titlesReady, plexOK, crewReady bool
 	var pairs map[int]int
 	wg.Go(func() {
-		tmdbOK = b.loadTMDB()
-		var pr tvdbPairing
-		pr, titlesReady = p.tvdbEpisodeTitles(ctx, s, b)
-		plexOK = p.tvdbPlexTitles(ctx, s, b)
-		pairs = tmdbSeasonPairs(s, b.tmdbEps.get(), pr)
+		b.tmdbEps.get(&b.miss) // waits for TheMovieDb's episode list (startTMDB fetches it)
+		pr := p.tvdbEpisodeTitles(ctx, s, b)
+		p.tvdbPlexTitles(ctx, s, b)
+		pairs = tmdbSeasonPairs(s, b.tmdbEps.get(&b.miss), pr)
 		p.pickEpisodeTitles(s)
-		crewReady = p.episodeCrew(ctx, s, pairedList{b.tmdbEps.get(), pr.otherAt}, &b.plex, &b.crew, &b.photos)
+		p.episodeCrew(ctx, s, pairedList[tmdbSite]{b.tmdbEps.get(&b.miss), pr.otherAt}, &b.plex, &b.crew, &b.photos, &b.miss)
+		tvdbIMDbScores(s, b, b.plex.list, p.now()) // after Plex's list is read, if it is: its episodes are anchors
 	})
 	ss.fill(s) // the seasons' TheTVDB art is fetched with the show's
 	wg.Wait()
 	p.finishCrew(s, ss, &b.photos) // the fields and the episodes are in
-	ss.pairTMDB(pairs, b.tmdbEps.get().posters)
+	ss.pairTMDB(pairs, b.tmdbEps.get(&b.miss).posters)
 	ss.fillSeasons(s)
-	sourcesOK := ss.finish(s)
-	return tmdbOK && titlesReady && plexOK && crewReady && sourcesOK
+	ss.finish(s)
 }
 
 // finishTVDB fills what no source gave: a title, and the first regular

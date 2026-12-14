@@ -97,7 +97,7 @@ func TestTMDBTVDetails(t *testing.T) {
 	tm := newTMDBTest(t, map[string]string{
 		"api.themoviedb.org/3/tv/209867" + tmdbQ + "&append_to_response=aggregate_credits,content_ratings": fmt.Sprintf(tmdbTVDetails, crew),
 	})
-	d, err := tm.Details(context.Background(), 209867, false)
+	d, err := tm.Details(context.Background(), 209867, false, Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestTMDBMovieDetails(t *testing.T) {
 	tm := newTMDBTest(t, map[string]string{
 		"api.themoviedb.org/3/movie/129" + tmdbQ + "&append_to_response=credits,release_dates": body,
 	})
-	d, err := tm.Details(context.Background(), 129, true)
+	d, err := tm.Details(context.Background(), 129, true, Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestTMDBMovieDetails(t *testing.T) {
 	if len(d.Ratings) != 2 || d.Ratings["US"] != "PG" || d.Ratings["JP"] != "G" {
 		t.Errorf("ratings %v", d.Ratings)
 	}
-	if d, err := tm.Details(context.Background(), 0, true); err != nil || len(d.Genres) != 0 {
+	if d, err := tm.Details(context.Background(), 0, true, Airing); err != nil || len(d.Genres) != 0 {
 		t.Errorf("id 0: %+v %v, want nothing", d, err)
 	}
 }
@@ -208,7 +208,7 @@ func TestTMDBEpisodesAndPosters(t *testing.T) {
 		season + "4" + sq: `{"episodes": [{"episode_number": 1, "name": "Four"}], "images": {"posters": []}}`,
 	}
 	captureLogs(t) // the failed seasons' warnings
-	eps, posters, err := newTMDBTest(t, answers).EpisodesAndPosters(context.Background(), 77)
+	eps, posters, err := newTMDBTest(t, answers).EpisodesAndPosters(context.Background(), 77, Airing)
 	if !errors.Is(err, ErrIncomplete) || !strings.Contains(err.Error(), "seasons [2 3]") {
 		t.Errorf("err %v, want incomplete, seasons [2 3]", err)
 	}
@@ -235,7 +235,7 @@ func TestTMDBEpisodesAndPosters(t *testing.T) {
 	// Without the failing seasons the list is complete: the 404 is no failure.
 	delete(answers, season+"2"+sq)
 	delete(answers, season+"3"+sq)
-	if eps, _, err := newTMDBTest(t, answers).EpisodesAndPosters(context.Background(), 77); err != nil || len(eps) != 3 {
+	if eps, _, err := newTMDBTest(t, answers).EpisodesAndPosters(context.Background(), 77, Airing); err != nil || len(eps) != 3 {
 		t.Errorf("only 404s: %d episodes, err %v, want 3 and none", len(eps), err)
 	}
 }

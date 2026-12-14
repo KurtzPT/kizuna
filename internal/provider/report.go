@@ -149,7 +149,7 @@ func sourceOfKey(key string) string {
 // recordMatch turns a match request and its outcome into the report form.
 // how is d.how(), which the caller has already worded.
 func (p *Provider) recordMatch(mode Mode, r MatchRequest, d decision, how string) *report.Match {
-	m := &report.Match{Time: time.Now(), Mode: mode.Path, Type: matchType(r.Type), Title: d.title, Year: r.Year, File: r.Filename, GUID: r.GUID,
+	m := &report.Match{Time: time.Now(), Mode: mode.Path, Type: matchType(r.Type), Title: r.showTitle(), Year: r.Year, File: r.Filename, GUID: r.GUID,
 		Manual: r.Manual == 1, How: how, By: d.by, MinScore: p.cfg.MinScore, Candidates: d.found}
 	if d.named.AID > 0 {
 		named := d.named
@@ -158,13 +158,11 @@ func (p *Provider) recordMatch(mode Mode, r MatchRequest, d decision, how string
 	if len(d.cands) > 0 {
 		m.Root, m.Score = d.cands[0].root, d.cands[0].score
 	}
-	if q := strings.TrimSpace(d.query); q != d.title {
+	if q := strings.TrimSpace(d.query); q != m.Title {
 		m.Query = q
 	}
 	return m
 }
-
-// --- end of a build ----------------------------------------------------------
 
 var htmlEntity = regexp.MustCompile(`&(?:[a-zA-Z]{2,8}|#\d{1,6}|#x[0-9a-fA-F]{1,6});`)
 
@@ -497,7 +495,7 @@ func boolInt(b bool) int {
 // came from. The title stays ep's: the item says "Episode N" for an episode
 // without one, the report says it has none.
 func sentEpisode(it Item, ep *Ep, issue string) report.Episode {
-	e := report.Episode{Season: ep.Season, Index: ep.Index, Title: ep.Title, From: ep.titleSrc, Titles: ep.titles, Pairs: ep.pairs,
+	e := report.Episode{Season: ep.Season, Index: ep.Index, Title: ep.Title, From: ep.titleSrc, Titles: ep.titles, Pairs: ep.pairs, IMDb: ep.imdbText(),
 		Summary: it.Summary, Date: it.OriginallyAvailableAt, Thumb: it.Thumb, Minutes: it.Duration / 60000, Issue: issue}
 	for _, d := range it.Director {
 		e.Directors = append(e.Directors, d.Tag)
@@ -626,8 +624,6 @@ func plural(n int, one, many string) string {
 	return strconv.Itoa(n) + " " + many
 }
 
-// --- show fields -------------------------------------------------------------
-
 // recordField notes one field: the sources asked (in order up to the one
 // used, or all of them when none had a value), what each offered, and the
 // one used ("" = none). value only reads what the field's pick already
@@ -651,7 +647,7 @@ func (ss *showSources) recordShowField(f *showField, order []string, used string
 	}
 	cfg := &ss.p.cfg
 	ss.recordField(f.name, order, used, func(src string) string {
-		v, _ := f.of(ss, src, false)
+		v, _ := f.of(ss, src, &ss.miss)
 		return f.describe(v, cfg)
 	})
 }
@@ -670,6 +666,10 @@ func (ss *showSources) recordArt(name string, order []string, used []sourceCount
 }
 
 func (ss *showSources) record(name string, order, used []string, all bool, value func(src string) string) {
+	ss.rec.Field(fieldOf(name, order, used, all, value))
+}
+
+func fieldOf(name string, order, used []string, all bool, value func(src string) string) report.Field {
 	if order == nil {
 		order = []string{} // X_SOURCES=none: an empty list in the page's data, not null
 	}
@@ -681,7 +681,7 @@ func (ss *showSources) record(name string, order, used []string, all bool, value
 			break
 		}
 	}
-	ss.rec.Field(f)
+	return f
 }
 
 func joinShort(list []string, n int) string {
@@ -706,7 +706,7 @@ func (ss *showSources) recordCast(order []string, used string, roles []sources.P
 		if src == used && photos >= 0 {
 			return describeCast(roles) + fmt.Sprintf(" · photos from Plex: %d of %d", photos, len(roles))
 		}
-		return describeCast(ss.details(src).Cast)
+		return describeCast(ss.details(src, &ss.miss).Cast)
 	})
 }
 

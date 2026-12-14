@@ -24,17 +24,17 @@ func TestMALNotFound(t *testing.T) {
 	ctx := context.Background()
 
 	for range 2 {
-		if a, err := m.Anime(ctx, 1); !fetch.IsNotFound(err) {
+		if a, err := m.Anime(ctx, 1, Airing); !fetch.IsNotFound(err) {
 			t.Fatalf("id 1: %+v %v, want its 404", a, err)
 		}
 	}
 	if c := n.count(fmt.Sprintf(malURL, 1)); c != 2 {
 		t.Errorf("id 1 asked %d times, want 2: a 404 is neither cached nor a rejected key", c)
 	}
-	if _, _, ok := f.Cached("mal/v2-1-full.json"); ok {
+	if _, _, ok := f.Cached("mal/v3-1.json"); ok {
 		t.Error("the 404 was cached")
 	}
-	if a, err := m.Anime(ctx, 2); err != nil || a.Synopsis != "Found." {
+	if a, err := m.Anime(ctx, 2, Airing); err != nil || a.Synopsis != "Found." {
 		t.Errorf("id 2 after the 404: %+v %v, want its answer", a, err)
 	}
 }

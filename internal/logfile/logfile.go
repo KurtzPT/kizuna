@@ -64,7 +64,7 @@ func Open(dir, base string, keepDays int) (*File, error) {
 }
 
 func open(dir, base string, keepDays int, now func() time.Time) (*File, error) {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o777); err != nil {
 		return nil, err
 	}
 	l := &File{dir: dir, base: base, keepDays: keepDays, now: now}
@@ -94,11 +94,10 @@ func (l *File) dated(day string) string {
 	return filepath.Join(l.dir, fmt.Sprintf("%s-%s.log", l.base, day))
 }
 
-// setDay makes t's day the day of kizuna.log's lines.
 func (l *File) setDay(t time.Time) { l.day, l.dayNum = t.Format(dateLayout), dayNum(t) }
 
 func (l *File) openCurrent() error {
-	f, err := os.OpenFile(l.current(), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	f, err := os.OpenFile(l.current(), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o666)
 	if err != nil {
 		return err
 	}
@@ -196,13 +195,13 @@ func (w warnHandler) WithGroup(name string) slog.Handler {
 func (l *File) archive(day string) error {
 	target := l.dated(day)
 	if _, err := os.Stat(target); os.IsNotExist(err) {
-		return os.Rename(l.current(), target)
+		return os.Rename(l.current(), target) //lint:allow writes: a failed dating is tried again every retryDating, and waiting here would hold every log line
 	}
 	src, err := os.Open(l.current())
 	if err != nil {
 		return err
 	}
-	dst, err := os.OpenFile(target, os.O_WRONLY|os.O_APPEND, 0o644)
+	dst, err := os.OpenFile(target, os.O_WRONLY|os.O_APPEND, 0o666)
 	if err != nil {
 		src.Close()
 		return err
@@ -239,11 +238,27 @@ func (l *File) cleanup() {
 		return
 	}
 	oldest := l.now().AddDate(0, 0, -l.keepDays).Format(dateLayout)
-	files, _ := filepath.Glob(filepath.Join(l.dir, l.base+"-*.log"))
-	for _, f := range files {
-		day := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(f), l.base+"-"), ".log")
+	// ReadDir instead of Glob: l.dir may contain glob characters such as [ and ].
+	entries, err := os.ReadDir(l.dir)
+	if err != nil {
+		return
+	}
+	prefix := l.base + "-"
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		day, ok := strings.CutPrefix(name, prefix)
+		if !ok {
+			continue
+		}
+		day, ok = strings.CutSuffix(day, ".log")
+		if !ok {
+			continue
+		}
 		if _, err := time.Parse(dateLayout, day); err == nil && day < oldest {
-			_ = os.Remove(f)
+			_ = os.Remove(filepath.Join(l.dir, name))
 		}
 	}
 }

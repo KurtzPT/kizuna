@@ -13,7 +13,9 @@
 // exceptions (merge takes a placement only for an id the entry lacks).
 //
 // An optional anime-list-custom.xml in the data folder (Anime-Lists format)
-// replaces whole entries and always wins, also while no list has loaded yet.
+// always wins, also while no list has loaded yet: its entry replaces the
+// lists' entry, except that the MAL, AniList, Kitsu and ANN ids it leaves as
+// 0 come from the lists.
 package mapping
 
 import (
@@ -24,6 +26,7 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -55,7 +58,6 @@ type snapshot struct {
 // empty answers lookups before anything loaded.
 var empty = &snapshot{}
 
-// get returns the current snapshot (empty before the first load).
 func (l *Lists) get() *snapshot {
 	if s := l.cur.Load(); s != nil {
 		return s
@@ -80,7 +82,6 @@ var listSources = []listSource{
 	{"fribb", getFribb, parseFribb},
 }
 
-// nonEmpty parses a list and rejects one without entries.
 func nonEmpty(parse func([]byte) (map[int]Entry, error)) func([]byte) (map[int]Entry, error) {
 	return func(b []byte) (map[int]Entry, error) {
 		list, err := parse(b)
@@ -214,6 +215,7 @@ func (l *Lists) Load(ctx context.Context, f *fetch.Client, dataDir string) error
 		errs = append(errs, fmt.Errorf("%s unreadable, keeping the %d entries of its last good version: %w", customFile, len(extra), customErr))
 	}
 	for aid, e := range extra {
+		fillLinks(&e, entries[aid])
 		entries[aid] = e
 	}
 	if extra != nil {
@@ -274,17 +276,13 @@ func merge(dst, src map[int]Entry) (added, filled int) {
 			place(&d.TVDB, s.TVDB)
 		}
 		place(&d.TMDB, s.TMDB)
-		fill := func(dv *int, sv int) {
-			if *dv == 0 && sv != 0 {
-				*dv = sv
-				changed = true
-			}
+		if fillLinks(&d, s) {
+			changed = true
 		}
-		fill(&d.TMDBMovie, s.TMDBMovie)
-		fill(&d.MAL, s.MAL)
-		fill(&d.AniList, s.AniList)
-		fill(&d.Kitsu, s.Kitsu)
-		fill(&d.ANN, s.ANN)
+		if d.TMDBMovie == 0 && s.TMDBMovie != 0 {
+			d.TMDBMovie = s.TMDBMovie
+			changed = true
+		}
 		if d.IMDB == "" && s.IMDB != "" {
 			d.IMDB = s.IMDB
 			changed = true
@@ -295,6 +293,20 @@ func merge(dst, src map[int]Entry) (added, filled int) {
 		}
 	}
 	return added, filled
+}
+
+func fillLinks(dst *Entry, src Entry) (changed bool) {
+	fill := func(dv *int, sv int) {
+		if *dv == 0 && sv != 0 {
+			*dv = sv
+			changed = true
+		}
+	}
+	fill(&dst.MAL, src.MAL)
+	fill(&dst.AniList, src.AniList)
+	fill(&dst.Kitsu, src.Kitsu)
+	fill(&dst.ANN, src.ANN)
+	return changed
 }
 
 // set builds s's reverse indexes from s.byAID and swaps it in. s.sum is
@@ -360,9 +372,6 @@ func (l *Lists) Missing() []string {
 // SetForTest replaces the mapping (for tests in other packages).
 func (l *Lists) SetForTest(entries map[int]Entry) { l.set(&snapshot{byAID: entries}) }
 
-// --- lookups ----------------------------------------------------------------
-// Each one reads a single snapshot and does all its work on it.
-
 // ByAID returns the entry for an AniDB id (zero Entry when unknown).
 func (l *Lists) ByAID(aid int) Entry { return l.get().byAID[aid] }
 
@@ -381,6 +390,12 @@ func (l *Lists) FirstAID(tvdb int) int { return l.get().firstAID("tvdb", tvdb) }
 // on a site ("tvdb" or "tmdb"), picked like FirstAID by the entry's
 // placement there.
 func (l *Lists) StartsShow(site string, aid int) bool { return l.get().startsShow(site, aid) }
+
+// IMDbIDs returns every IMDb id the merged mapping has (sorted, no repeats):
+// what the IMDb index is built for. A new slice each call.
+func (l *Lists) IMDbIDs() []string {
+	return slices.Sorted(maps.Keys(l.get().byIMDB))
+}
 
 // AIDFor returns the AniDB id for another site's id (source: tvdb, tmdb,
 // tmdbmovie, imdb, mal, anilist, kitsu, ann; "tmdb" means a TMDB TV show,

@@ -49,6 +49,7 @@ func (n *tvdbNet) RoundTrip(r *http.Request) (*http.Response, error) {
 func newTVDBTest(t *testing.T, answers map[string]string, key, pin, legacy string) (*TVDB, *tvdbNet) {
 	t.Helper()
 	f := fetch.New(t.TempDir())
+	f.ThrottleAll(0)
 	n := &tvdbNet{answers: answers}
 	f.SetTransport(n)
 	return NewTVDB(f, key, pin, legacy), n
@@ -81,7 +82,7 @@ func TestTVDBLegacyKey(t *testing.T) {
 		t.Fatalf("API %q enabled %v, want v3", tv.API(), tv.Enabled())
 	}
 
-	eps, err := tv.Episodes(ctx, 9)
+	eps, _, err := tv.Episodes(ctx, 9)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,8 +95,8 @@ func TestTVDBLegacyKey(t *testing.T) {
 	if e := eps[0]; strings.Join(e.Directors, ",") != "Dir A" || strings.Join(e.Writers, ",") != "Writer A,Writer B" {
 		t.Errorf("crew: directors %q writers %q", e.Directors, e.Writers)
 	}
-	if crew, pending := tv.EpisodeCrew(ctx, []int{1, 2}, time.Time{}); crew != nil || pending {
-		t.Errorf("legacy key: EpisodeCrew %v %v, want nothing (v3 lists carry the crew)", crew, pending)
+	if crew, pending := tv.EpisodeRecords(ctx, []int{1, 2}, Airing); crew != nil || pending {
+		t.Errorf("legacy key: EpisodeRecords %v %v, want nothing (v3 lists carry the crew)", crew, pending)
 	}
 	if e := eps[1]; e.Thumb != "https://artworks.thetvdb.com/banners/v4/episode/2/screencap/a.jpg" {
 		t.Errorf("thumb %q", e.Thumb)
@@ -104,11 +105,11 @@ func TestTVDBLegacyKey(t *testing.T) {
 		t.Errorf("special %+v", e)
 	}
 
-	if name, ov, err := tv.Overview(ctx, 9); name != "Show" || ov != "About it." || err != nil {
+	if name, ov, err := tv.Overview(ctx, 9, Airing); name != "Show" || ov != "About it." || err != nil {
 		t.Errorf("overview %q %q %v", name, ov, err)
 	}
 
-	d, _, err := tv.DetailsAndSeasons(ctx, 9)
+	d, _, err := tv.DetailsAndSeasons(ctx, 9, Airing)
 	switch {
 	case err != nil:
 		t.Errorf("details: %v", err)
@@ -120,7 +121,7 @@ func TestTVDBLegacyKey(t *testing.T) {
 		t.Errorf("cast %+v", d.Cast)
 	}
 
-	a, err := tv.Art(ctx, 9)
+	a, err := tv.Art(ctx, 9, Airing)
 	if err != nil {
 		t.Errorf("art: %v", err)
 	}
@@ -165,7 +166,7 @@ func TestTVDBEpisodeCrewBackground(t *testing.T) {
 	old := crewBudget
 	crewBudget = 0 // everything goes to the background
 	defer func() { crewBudget = old }()
-	if crew, pending := tv.EpisodeCrew(ctx, []int{1, 2, 3, 1}, time.Time{}); !pending || len(crew) != 0 {
+	if crew, pending := tv.EpisodeRecords(ctx, []int{1, 2, 3, 1}, Airing); !pending || len(crew) != 0 {
 		t.Fatalf("over budget: crew %v pending %v, want none and pending", crew, pending)
 	}
 	tv.crewQueue.Wait()
@@ -175,8 +176,8 @@ func TestTVDBEpisodeCrewBackground(t *testing.T) {
 	if left != 0 {
 		t.Fatalf("%d records still queued after the background ended", left)
 	}
-	crew, pending := tv.EpisodeCrew(ctx, []int{1, 2, 3}, time.Time{})
-	if pending || strings.Join(crew[1].Directors, ",") != "D1,D2" || strings.Join(crew[1].Writers, ",") != "W" {
+	crew, pending := tv.EpisodeRecords(ctx, []int{1, 2, 3}, Airing)
+	if pending || strings.Join(crew[1].Crew.Directors, ",") != "D1,D2" || strings.Join(crew[1].Crew.Writers, ",") != "W" {
 		t.Errorf("after the background: crew %+v pending %v", crew, pending)
 	}
 	if _, ok := crew[3]; ok {
@@ -198,7 +199,7 @@ func TestTVDBV4KeyWins(t *testing.T) {
 	if tv.API() != "v4" {
 		t.Fatalf("API %q, want v4", tv.API())
 	}
-	if name, _, _ := tv.Overview(context.Background(), 9); name != "Show v4" {
+	if name, _, _ := tv.Overview(context.Background(), 9, Airing); name != "Show v4" {
 		t.Errorf("name %q", name)
 	}
 	for _, u := range n.asked {
@@ -213,7 +214,7 @@ func TestTVDBV4KeyWins(t *testing.T) {
 // text and costs no request.
 func TestTVDBLegacySeasonOverview(t *testing.T) {
 	tv, n := newTVDBTest(t, map[string]string{v3 + "/login": `{"token":"t3"}`}, "", "", "legacy")
-	if got, err := tv.SeasonOverview(context.Background(), 9, 2); got != "" || err != nil {
+	if got, err := tv.SeasonOverview(context.Background(), 9, 2, Airing); got != "" || err != nil {
 		t.Errorf("v3 season: %q %v, want none", got, err)
 	}
 	if len(n.asked) != 0 {
@@ -251,7 +252,7 @@ func TestTVDBFallsBackToLegacyKey(t *testing.T) {
 		t.Fatalf("before the first call: API %q, want v4", tv.API())
 	}
 	for range 3 {
-		if name, _, _ := tv.Overview(context.Background(), 9); name != "Show v3" {
+		if name, _, _ := tv.Overview(context.Background(), 9, Airing); name != "Show v3" {
 			t.Fatalf("name %q, want the legacy API's", name)
 		}
 	}
@@ -273,7 +274,7 @@ func TestTVDBNoFallbackOnServerError(t *testing.T) {
 		"api4.thetvdb.com/v4/login": `503 {}`,
 		v3 + "/login":               `{"token":"t3"}`,
 	}, "v4key", "", "legacy")
-	_, _, _ = tv.Overview(context.Background(), 9)
+	_, _, _ = tv.Overview(context.Background(), 9, Airing)
 	if tv.API() != "v4" {
 		t.Errorf("API %q, want v4", tv.API())
 	}
@@ -317,7 +318,7 @@ func TestTVDBLoginDoesNotBlock(t *testing.T) {
 	names := make(chan string, 2)
 	for _, id := range []int{9, 8} {
 		go func() {
-			name, _, err := tv.Overview(context.Background(), id)
+			name, _, err := tv.Overview(context.Background(), id, Airing)
 			if err != nil {
 				t.Error(err)
 			}
@@ -327,7 +328,7 @@ func TestTVDBLoginDoesNotBlock(t *testing.T) {
 	<-n.started // the login is now waiting on the network
 
 	cached := make(chan string, 1)
-	go func() { name, _, _ := tv.Overview(context.Background(), 7); cached <- name }()
+	go func() { name, _, _ := tv.Overview(context.Background(), 7, Airing); cached <- name }()
 	select {
 	case name := <-cached:
 		if name != "Cached 7" {
@@ -367,15 +368,15 @@ func TestTVDBLegacySeasonArt(t *testing.T) {
 			{"fileName":"seasons/9-2-2.jpg","keyType":"season","subKey":"2","ratingsInfo":{"average":8}}]}`,
 	}, "", "", "legacy")
 	ctx := context.Background()
-	a, err := tv.SeasonArt(ctx, 9, 2, 0)
+	a, err := tv.SeasonArt(ctx, 9, 2, 0, Airing)
 	const b = "https://artworks.thetvdb.com/banners/seasons/"
 	if err != nil || strings.Join(a.Posters, " ") != b+"9-2-2.jpg "+b+"9-2.jpg" || len(a.Backgrounds) != 0 {
 		t.Errorf("season 2: %+v %v", a, err)
 	}
-	if a, err := tv.SeasonArt(ctx, 9, 3, 0); err != nil || len(a.Posters) != 0 {
+	if a, err := tv.SeasonArt(ctx, 9, 3, 0, Airing); err != nil || len(a.Posters) != 0 {
 		t.Errorf("season 3: %+v %v, want none", a, err)
 	}
-	if _, ids, _ := tv.DetailsAndSeasons(ctx, 9); ids != nil {
+	if _, ids, _ := tv.DetailsAndSeasons(ctx, 9, Airing); ids != nil {
 		t.Errorf("season ids %v, want none (v3 goes by number)", ids)
 	}
 	if c := n.count(v3 + "/series/9/images/query?keyType=season&subKey=2"); c != 1 {
@@ -402,13 +403,13 @@ func TestTVDBLegacyNoneRemembered(t *testing.T) {
 		v3 + "/series/9/actors"}
 	build := func() {
 		t.Helper()
-		if a, err := tv.Art(ctx, 9); err != nil || len(a.Posters) != 2 || len(a.Backgrounds) != 1 {
+		if a, err := tv.Art(ctx, 9, Airing); err != nil || len(a.Posters) != 2 || len(a.Backgrounds) != 1 {
 			t.Errorf("art %+v %v", a, err)
 		}
-		if a, err := tv.SeasonArt(ctx, 9, 1, 0); err != nil || len(a.Posters) != 0 {
+		if a, err := tv.SeasonArt(ctx, 9, 1, 0, Airing); err != nil || len(a.Posters) != 0 {
 			t.Errorf("season 1 art %+v %v, want none", a, err)
 		}
-		if d, _, err := tv.DetailsAndSeasons(ctx, 9); err != nil || len(d.Cast) != 0 {
+		if d, _, err := tv.DetailsAndSeasons(ctx, 9, Airing); err != nil || len(d.Cast) != 0 {
 			t.Errorf("details %+v %v, want no cast and no error", d, err)
 		}
 	}

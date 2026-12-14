@@ -132,7 +132,7 @@ func newPlexTest(t *testing.T, answers map[string]string) (*Plex, *plexNet, stri
 func TestPlexShow(t *testing.T) {
 	p, n, _ := newPlexTest(t, frieren())
 	ctx := context.Background()
-	s, err := p.Show(ctx, PlexSeries(424536))
+	s, err := p.Show(ctx, PlexSeries(424536), Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func TestPlexShow(t *testing.T) {
 		strings.Join(a.Logos, " ") != "https://metadata-static.plex.tv/1/009125463f/1a7237f40d55bb1a1db490f7b31ab36e.png" {
 		t.Errorf("art %+v", a)
 	}
-	if _, err := p.Show(ctx, PlexSeries(424536)); err != nil {
+	if _, err := p.Show(ctx, PlexSeries(424536), Airing); err != nil {
 		t.Fatal(err)
 	}
 	if c := n.count("POST", "/library/metadata/matches"); c != 1 {
@@ -179,7 +179,7 @@ func TestPlexMovie(t *testing.T) {
 	p, n, _ := newPlexTest(t, frieren())
 	ctx := context.Background()
 	for _, r := range []PlexRef{PlexMovie(372058), PlexIMDbMovie("tt5311514")} {
-		s, err := p.Show(ctx, r)
+		s, err := p.Show(ctx, r, Airing)
 		if err != nil || s.Title != "Your Name." || s.Details.Ratings["US"] != "PG" || len(s.Art.Posters) != 1 {
 			t.Errorf("%s: %+v %v", r, s, err)
 		}
@@ -190,11 +190,11 @@ func TestPlexMovie(t *testing.T) {
 		}
 	}
 	for _, r := range []PlexRef{PlexMovie(0), PlexIMDbMovie(""), PlexIMDbMovie("../x"), PlexSeries(0)} {
-		if s, err := p.Show(ctx, r); err != nil || s.Title != "" {
+		if s, err := p.Show(ctx, r, Airing); err != nil || s.Title != "" {
 			t.Errorf("%q: %+v %v, want nothing", r, s, err)
 		}
 	}
-	if s, err := p.Seasons(ctx, PlexMovie(372058)); err != nil || len(s) != 0 {
+	if s, err := p.Seasons(ctx, PlexMovie(372058), Airing); err != nil || len(s) != 0 {
 		t.Errorf("a movie's seasons: %+v %v, want none", s, err)
 	}
 	if c := len(n.requests()); c != 3 {
@@ -209,10 +209,10 @@ func TestPlexNoMatch(t *testing.T) {
 	answers["POST 2 tvdb://1"] = "match-none.json"
 	p, n, dir := newPlexTest(t, answers)
 	ctx := context.Background()
-	if s, err := p.Show(ctx, PlexSeries(1)); err != nil || s.Title != "" {
+	if s, err := p.Show(ctx, PlexSeries(1), Airing); err != nil || s.Title != "" {
 		t.Fatalf("%+v %v, want nothing", s, err)
 	}
-	if _, err := p.Show(ctx, PlexSeries(1)); err != nil {
+	if _, err := p.Show(ctx, PlexSeries(1), Airing); err != nil {
 		t.Fatal(err)
 	}
 	if c := n.count("POST", "/matches"); c != 1 {
@@ -225,17 +225,17 @@ func TestPlexNoMatch(t *testing.T) {
 		}
 	}
 	age("match-show-tvdb-1.json", 25*time.Hour)
-	if _, err := p.Show(ctx, PlexSeries(1)); err != nil {
+	if _, err := p.Show(ctx, PlexSeries(1), Airing); err != nil {
 		t.Fatal(err)
 	}
 	if c := n.count("POST", "/matches"); c != 2 {
 		t.Errorf("asked %d times, want 2 (a day old: asked again)", c)
 	}
-	if _, err := p.Show(ctx, PlexSeries(424536)); err != nil {
+	if _, err := p.Show(ctx, PlexSeries(424536), Airing); err != nil {
 		t.Fatal(err)
 	}
 	age("match-show-tvdb-424536.json", 25*time.Hour)
-	if _, err := p.Show(ctx, PlexSeries(424536)); err != nil {
+	if _, err := p.Show(ctx, PlexSeries(424536), Airing); err != nil {
 		t.Fatal(err)
 	}
 	if c := n.count("POST", "/matches"); c != 3 {
@@ -254,16 +254,16 @@ func TestPlexTokenOnlyAsHeader(t *testing.T) {
 	answers["POST 2 tvdb://7"] = "500 {}" // a failure is logged too
 	p, n, dir := newPlexTest(t, answers)
 	ctx := context.Background()
-	if _, err := p.Show(ctx, PlexSeries(424536)); err != nil {
+	if _, err := p.Show(ctx, PlexSeries(424536), Airing); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.Episodes(ctx, PlexSeries(424536)); err != nil {
+	if _, err := p.Episodes(ctx, PlexSeries(424536), Airing); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.Images(ctx, PlexSeries(424536)); err != nil {
+	if _, err := p.Images(ctx, PlexSeries(424536), Airing); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.Show(ctx, PlexSeries(7)); err == nil {
+	if _, err := p.Show(ctx, PlexSeries(7), Airing); err == nil {
 		t.Fatal("no error")
 	}
 	if !strings.Contains(logs.String(), "level=DEBUG") || strings.Contains(logs.String(), plexToken) {
@@ -309,10 +309,10 @@ func TestPlexRejectedToken(t *testing.T) {
 			p, n, _ := newPlexTest(t, answers)
 			ctx := context.Background()
 			for range 2 {
-				if _, err := p.Show(ctx, PlexSeries(424536)); err == nil {
+				if _, err := p.Show(ctx, PlexSeries(424536), Airing); err == nil {
 					t.Error("no error")
 				}
-				if _, err := p.Show(ctx, PlexSeries(2)); err == nil {
+				if _, err := p.Show(ctx, PlexSeries(2), Airing); err == nil {
 					t.Error("read: no error")
 				}
 			}
@@ -342,11 +342,11 @@ func TestPlexRejectedTokenOnRead(t *testing.T) {
 	p, n, _ := newPlexTest(t, answers)
 	ctx := context.Background()
 	for range 2 {
-		if _, err := p.Show(ctx, PlexSeries(424536)); err == nil {
+		if _, err := p.Show(ctx, PlexSeries(424536), Airing); err == nil {
 			t.Error("no error")
 		}
 	}
-	if _, err := p.Show(ctx, PlexMovie(372058)); err == nil {
+	if _, err := p.Show(ctx, PlexMovie(372058), Airing); err == nil {
 		t.Error("movie: no error")
 	}
 	if named, sent := strings.Count(logs.String(), "PLEX_TOKEN"), len(n.requests()); named != 1 || sent != 2 {
@@ -368,7 +368,7 @@ func TestPlexPagesWithoutTotal(t *testing.T) {
 	answers["GET /library/metadata/"+frierenS1+"/children"] = page(1, 200)
 	answers["GET /library/metadata/"+frierenS1+"/children@200"] = page(201, 5)
 	p, _, _ := newPlexTest(t, answers)
-	eps, err := p.Episodes(context.Background(), PlexSeries(424536))
+	eps, err := p.Episodes(context.Background(), PlexSeries(424536), Airing)
 	if err != nil || len(eps) != 205+3 {
 		t.Errorf("%d episodes, err %v; want 205 in season 1, 3 specials", len(eps), err)
 	}
@@ -384,16 +384,16 @@ func TestPlexNoRedirect(t *testing.T) {
 	}
 	p, n, _ := newPlexTest(t, answers)
 	ctx := context.Background()
-	if _, err := p.Show(ctx, PlexSeries(424536)); err == nil {
+	if _, err := p.Show(ctx, PlexSeries(424536), Airing); err == nil {
 		t.Error("match: no error")
 	}
-	if _, err := p.Show(ctx, PlexSeries(2)); err == nil {
+	if _, err := p.Show(ctx, PlexSeries(2), Airing); err == nil {
 		t.Error("show: no error")
 	}
-	if _, err := p.Episodes(ctx, PlexSeries(2)); err == nil {
+	if _, err := p.Episodes(ctx, PlexSeries(2), Airing); err == nil {
 		t.Error("seasons: no error")
 	}
-	if _, err := p.Images(ctx, PlexSeries(2)); err == nil {
+	if _, err := p.Images(ctx, PlexSeries(2), Airing); err == nil {
 		t.Error("images: no error")
 	}
 	if got := len(n.requests()); got != 5 {
@@ -424,11 +424,11 @@ func TestPlexSeasonsAndEpisodes(t *testing.T) {
 	answers["GET /library/metadata/"+frierenS1+"/children@200"] = long(201, 50)
 	p, n, _ := newPlexTest(t, answers)
 	ctx := context.Background()
-	seasons, err := p.Seasons(ctx, PlexSeries(424536))
+	seasons, err := p.Seasons(ctx, PlexSeries(424536), Airing)
 	if err != nil || len(seasons) != 2 || seasons[0].Number != 0 || seasons[1].Number != 1 || len(seasons[1].Art.Posters) != 1 {
 		t.Fatalf("seasons %+v %v", seasons, err)
 	}
-	eps, err := p.Episodes(ctx, PlexSeries(424536))
+	eps, err := p.Episodes(ctx, PlexSeries(424536), Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -462,7 +462,7 @@ func TestPlexEpisodesCutShort(t *testing.T) {
 	answers["GET /library/metadata/"+frierenS1+"/children"] = `200 {"MediaContainer":{"totalSize":300,"Metadata":[{"index":1,"title":"E1"}]}}`
 	answers["GET /library/metadata/"+frierenS1+"/children@1"] = `200 {"MediaContainer":{"totalSize":300,"Metadata":[]}}`
 	p, _, _ := newPlexTest(t, answers)
-	eps, err := p.Episodes(context.Background(), PlexSeries(424536))
+	eps, err := p.Episodes(context.Background(), PlexSeries(424536), Airing)
 	if !errors.Is(err, ErrIncomplete) || len(eps) != 1+3 {
 		t.Errorf("%d episodes, err %v; want 4 and incomplete", len(eps), err)
 	}
@@ -478,7 +478,7 @@ func TestPlexCutShortPageNotCached(t *testing.T) {
 	answers[s1+"@1"] = `200 {"MediaContainer":{"totalSize":3,"Metadata":[]}}`
 	p, n, dir := newPlexTest(t, answers)
 	ctx := context.Background()
-	eps, err := p.Episodes(ctx, PlexSeries(424536))
+	eps, err := p.Episodes(ctx, PlexSeries(424536), Airing)
 	if !errors.Is(err, ErrIncomplete) || len(eps) != 1+3 {
 		t.Fatalf("%d episodes, err %v; want 4 and incomplete", len(eps), err)
 	}
@@ -487,7 +487,7 @@ func TestPlexCutShortPageNotCached(t *testing.T) {
 	}
 	// Plex is whole again.
 	answers[s1+"@1"] = `200 {"MediaContainer":{"totalSize":3,"Metadata":[{"index":2,"title":"E2"},{"index":3,"title":"E3"}]}}`
-	eps, err = p.Episodes(ctx, PlexSeries(424536))
+	eps, err = p.Episodes(ctx, PlexSeries(424536), Airing)
 	if err != nil || len(eps) != 3+3 || eps[2].Title != "E3" {
 		t.Errorf("%d episodes, err %v; want all 6 and no error", len(eps), err)
 	}
@@ -495,7 +495,7 @@ func TestPlexCutShortPageNotCached(t *testing.T) {
 		t.Errorf("season 1 asked %d times, want 3: its first page once, its second page again", c)
 	}
 	// The whole page is cached like any other.
-	if _, err = p.Episodes(ctx, PlexSeries(424536)); err != nil {
+	if _, err = p.Episodes(ctx, PlexSeries(424536), Airing); err != nil {
 		t.Error(err)
 	}
 	if c := n.count("GET", frierenS1+"/children"); c != 3 {
@@ -517,7 +517,7 @@ func TestPlexEmptyPageCached(t *testing.T) {
 	p, n, _ := newPlexTest(t, answers)
 	ctx := context.Background()
 	for call := 1; call <= 2; call++ {
-		eps, err := p.Episodes(ctx, PlexSeries(424536))
+		eps, err := p.Episodes(ctx, PlexSeries(424536), Airing)
 		if err != nil || len(eps) != plexPage {
 			t.Errorf("call %d: %d episodes, err %v; want %d and no error", call, len(eps), err, plexPage)
 		}
@@ -538,7 +538,7 @@ func TestPlexCutShortPageOlderCopy(t *testing.T) {
 	answers[s1+"@1"] = whole
 	p, n, dir := newPlexTest(t, answers)
 	ctx := context.Background()
-	if eps, err := p.Episodes(ctx, PlexSeries(424536)); err != nil || len(eps) != 3+3 {
+	if eps, err := p.Episodes(ctx, PlexSeries(424536), Airing); err != nil || len(eps) != 3+3 {
 		t.Fatalf("%d episodes, err %v", len(eps), err)
 	}
 	// The second page's copy expires, and Plex now cuts the list short.
@@ -548,7 +548,7 @@ func TestPlexCutShortPageOlderCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	answers[s1+"@1"] = `200 {"MediaContainer":{"totalSize":3,"Metadata":[]}}`
-	eps, err := p.Episodes(ctx, PlexSeries(424536))
+	eps, err := p.Episodes(ctx, PlexSeries(424536), Airing)
 	if err != nil || len(eps) != 3+3 || eps[2].Title != "E3" {
 		t.Errorf("%d episodes, err %v; want the 6 of the older copy and no error", len(eps), err)
 	}
@@ -569,7 +569,7 @@ func TestPlexKeysMatchedExactly(t *testing.T) {
 		"Genre":[{"tag":"Fantasy","Tag":[1]}],"genre":"x",
 		"Role":[{"tag":"A","Role":{},"role":"B","Order":"x"}],"Image":[{"type":"coverPoster","Type":1,"url":"https://x/p.jpg","URL":[]}]}]}}`
 	p, _, _ := newPlexTest(t, answers)
-	s, err := p.Show(context.Background(), PlexSeries(424536))
+	s, err := p.Show(context.Background(), PlexSeries(424536), Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -586,7 +586,7 @@ func TestPlexWrongKindFails(t *testing.T) {
 	answers := frieren()
 	answers["GET /library/metadata/"+frierenShow] = `200 {"MediaContainer":{"Metadata":[{"title":"Frieren","index":"one"}]}}`
 	p, _, _ := newPlexTest(t, answers)
-	if _, err := p.Show(context.Background(), PlexSeries(424536)); err == nil {
+	if _, err := p.Show(context.Background(), PlexSeries(424536), Airing); err == nil {
 		t.Error("no error")
 	}
 }
@@ -599,11 +599,11 @@ func TestPlexSeasonListCutShort(t *testing.T) {
 		{"ratingKey":"` + frierenS1 + `","index":1,"summary":"S1"}]}}`
 	p, _, _ := newPlexTest(t, answers)
 	ctx := context.Background()
-	seasons, err := p.Seasons(ctx, PlexSeries(424536))
+	seasons, err := p.Seasons(ctx, PlexSeries(424536), Airing)
 	if !errors.Is(err, ErrIncomplete) || len(seasons) != 1 || seasons[0].Summary != "S1" {
 		t.Errorf("seasons %v, err %v; want season 1 and incomplete", seasons, err)
 	}
-	eps, err := p.Episodes(ctx, PlexSeries(424536))
+	eps, err := p.Episodes(ctx, PlexSeries(424536), Airing)
 	if !errors.Is(err, ErrIncomplete) || len(eps) != 3 {
 		t.Errorf("%d episodes, err %v; want season 1's 3 and incomplete", len(eps), err)
 	}
@@ -614,7 +614,7 @@ func TestPlexEpisodesIncomplete(t *testing.T) {
 	answers := frieren()
 	answers["GET /library/metadata/"+frierenS0+"/children"] = "503 {}"
 	p, _, _ := newPlexTest(t, answers)
-	eps, err := p.Episodes(context.Background(), PlexSeries(424536))
+	eps, err := p.Episodes(context.Background(), PlexSeries(424536), Airing)
 	if !errors.Is(err, ErrIncomplete) || len(eps) != 3 {
 		t.Errorf("%d episodes, err %v", len(eps), err)
 	}
@@ -649,7 +649,7 @@ func TestPlexShowPeople(t *testing.T) {
 	answers["GET /library/metadata/"+frierenShow] = `200 {"MediaContainer":{"Metadata":[{"title":"Frieren","Role":[` +
 		strings.Join(roles, ",") + `]}]}}`
 	p, _, _ := newPlexTest(t, answers)
-	s, err := p.Show(context.Background(), PlexSeries(424536))
+	s, err := p.Show(context.Background(), PlexSeries(424536), Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -668,7 +668,7 @@ func TestPlexShowPeople(t *testing.T) {
 // /images gives each picture with its site.
 func TestPlexImages(t *testing.T) {
 	p, _, _ := newPlexTest(t, frieren())
-	im, err := p.Images(context.Background(), PlexSeries(424536))
+	im, err := p.Images(context.Background(), PlexSeries(424536), Airing)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -693,7 +693,7 @@ func TestPlexOff(t *testing.T) {
 	if p.Enabled() || (*Plex)(nil).Enabled() {
 		t.Error("enabled without a token")
 	}
-	if _, err := p.Show(context.Background(), PlexSeries(1)); err == nil || len(n.requests()) != 0 {
+	if _, err := p.Show(context.Background(), PlexSeries(1), Airing); err == nil || len(n.requests()) != 0 {
 		t.Errorf("err %v, %d requests", err, len(n.requests()))
 	}
 }
@@ -727,6 +727,25 @@ func TestPlexEpisodeCrewAndPhotos(t *testing.T) {
 	}
 }
 
+// An episode's IMDb id is its "imdb://tt…" Guid entry. The lower-case "guid"
+// key is Plex's own id string, a different field.
+func TestPlexEpisodeIMDbID(t *testing.T) {
+	for _, c := range []struct{ name, json, want string }{
+		{"imdb among others", `{"index":26,"guid":"plex://episode/x","Guid":[{"id":"tmdb://5"},{"id":"imdb://tt1357568"},{"id":"tvdb://9"}]}`, "tt1357568"},
+		{"none", `{"index":1,"Guid":[{"id":"tvdb://9"}]}`, ""},
+		{"no list", `{"index":1,"guid":"imdb://tt1"}`, ""},
+		{"not a title id", `{"index":1,"Guid":[{"id":"imdb://nm0000001"}]}`, ""},
+	} {
+		var it plexItem
+		if err := json.Unmarshal([]byte(c.json), &it); err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		if got := it.episode(1).IMDb; got != c.want {
+			t.Errorf("%s: IMDb %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 // An empty season list whose totalSize says there are seasons is a list cut
 // short, like an episode page: it isn't cached, so the next call asks Plex
 // again and gets the seasons once Plex sends them. Cached, it would answer
@@ -738,7 +757,7 @@ func TestPlexEmptySeasonListNotCached(t *testing.T) {
 	answers[list] = `200 {"MediaContainer":{"totalSize":2,"Metadata":[]}}`
 	p, n, dir := newPlexTest(t, answers)
 	ctx := context.Background()
-	if seasons, err := p.Seasons(ctx, PlexSeries(424536)); err == nil || len(seasons) != 0 {
+	if seasons, err := p.Seasons(ctx, PlexSeries(424536), Airing); err == nil || len(seasons) != 0 {
 		t.Fatalf("seasons %v, err %v; want none and an error", seasons, err)
 	}
 	file := filepath.Join(dir, "plex", "children-"+frierenShow+".json")
@@ -748,7 +767,7 @@ func TestPlexEmptySeasonListNotCached(t *testing.T) {
 	// Plex is whole again: the next call asks, and the list is cached.
 	answers[list] = "children-frieren.json"
 	for call := 1; call <= 2; call++ {
-		if seasons, err := p.Seasons(ctx, PlexSeries(424536)); err != nil || len(seasons) != 2 {
+		if seasons, err := p.Seasons(ctx, PlexSeries(424536), Airing); err != nil || len(seasons) != 2 {
 			t.Fatalf("call %d: seasons %v, err %v; want both and no error", call, seasons, err)
 		}
 	}
@@ -765,7 +784,7 @@ func TestPlexEmptySeasonListNotCached(t *testing.T) {
 		t.Fatal(err)
 	}
 	answers[list] = `200 {"MediaContainer":{"totalSize":2,"Metadata":[]}}`
-	if seasons, err := p.Seasons(ctx, PlexSeries(424536)); err != nil || len(seasons) != 2 {
+	if seasons, err := p.Seasons(ctx, PlexSeries(424536), Airing); err != nil || len(seasons) != 2 {
 		t.Errorf("seasons %v, err %v; want the older copy's two and no error", seasons, err)
 	}
 	if data, err := os.ReadFile(file); err != nil || string(data) != string(whole) {

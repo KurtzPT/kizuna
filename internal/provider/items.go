@@ -43,6 +43,8 @@ func (p *Provider) showItem(mode Mode, s *Show, withChildren bool) Item {
 		it.Guid = append(it.Guid, GuidTag{g})
 	}
 	it.Image = s.images
+	it.Rating = s.ratings
+	it.AudienceRating, it.AudienceRatingImage = s.audience.Value, s.audience.Image
 	if len(s.Art.Posters) > 0 {
 		it.Thumb = s.Art.Posters[0]
 	}
@@ -50,8 +52,9 @@ func (p *Provider) showItem(mode Mode, s *Show, withChildren bool) Item {
 		it.Art = s.Art.Backgrounds[0]
 	}
 	if withChildren {
-		var seasons []Item
-		for _, n := range s.Seasons() {
+		ns := s.Seasons()
+		seasons := make([]Item, 0, len(ns))
+		for _, n := range ns {
 			seasons = append(seasons, *p.seasonItem(mode, s, n, false))
 		}
 		it.Children = &Children{Size: len(seasons), Metadata: seasons}
@@ -60,11 +63,13 @@ func (p *Provider) showItem(mode Mode, s *Show, withChildren bool) Item {
 }
 
 // setShared makes what the show's items share, once, when the build is
-// done: the show's and its seasons' image lists, and the names an episode
-// gives its season and show (else each of a page's episodes made them
-// again). Nothing changes them after: concurrent requests read them.
+// done: the show's and its seasons' image lists, the show's score entries,
+// and the names an episode gives its season and show (else each of a page's
+// episodes made them again). Nothing changes them after: concurrent
+// requests read them.
 func (s *Show) setShared() {
 	s.images = artImages(s.Art, s.Title)
+	s.ratings, s.audience = s.scores.ratings(), s.scores.audience()
 	if len(s.SeasonArt) > 0 {
 		s.seasonImages = make(map[int][]Image, len(s.SeasonArt))
 		for n, a := range s.SeasonArt {
@@ -135,10 +140,10 @@ func seasonTitle(n int) string {
 }
 
 func (p *Provider) seasonItem(mode Mode, s *Show, n int, withChildren bool) *Item {
-	eps, ok := s.Episodes[n]
-	if !ok && !(s.Placeholders && n == 0) {
+	if !s.hasSeason(n) {
 		return nil
 	}
+	eps := s.Episodes[n]
 	it := base(mode, "season", seasonKey(s, n), seasonTitle(n))
 	it.Index = intp(n)
 	it.ParentRatingKey, it.ParentKey = s.Root, metadataPath+"/"+s.Root
@@ -166,7 +171,7 @@ func (p *Provider) seasonItem(mode Mode, s *Show, n int, withChildren bool) *Ite
 		}
 	}
 	if withChildren {
-		var children []Item
+		children := make([]Item, 0, len(eps))
 		for i := range eps {
 			children = append(children, p.episodeItem(mode, s, &eps[i]))
 		}
@@ -205,6 +210,9 @@ func (p *Provider) episodeItem(mode Mode, s *Show, e *Ep) Item {
 		it.Thumb = e.Thumb
 		it.Image = []Image{{Type: "snapshot", URL: e.Thumb, Alt: title}}
 	}
+	it.Rating = e.scores.ratings()
+	au := e.scores.audience()
+	it.AudienceRating, it.AudienceRatingImage = au.Value, au.Image
 	return it
 }
 

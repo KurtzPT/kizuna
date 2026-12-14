@@ -18,7 +18,7 @@ import (
 func TestPickFallsBack(t *testing.T) {
 	vals := map[string]string{"anidb": "", "tvdb": "from tvdb", "tmdb": "from tmdb"}
 	var asked []string
-	f := &showField{has: hasText, of: func(_ *showSources, src string, _ bool) (fieldValue, warmer) {
+	f := &showField{has: hasText, of: func(_ *showSources, src string, _ *misses) (fieldValue, warmer) {
 		asked = append(asked, src)
 		return fieldValue{text: vals[src]}, nil
 	}}
@@ -134,13 +134,13 @@ func TestWarmSkipsAniDBWithoutDetails(t *testing.T) {
 func TestAniDBDetailsBuiltOnce(t *testing.T) {
 	a := &sources.AniDBAnime{Characters: []sources.AniDBCharacter{{Name: "Frieren", Seiyuu: "Atsumi Tanezaki"}}}
 	ss := &showSources{a: a}
-	if cast := ss.details("anidb").Cast; len(cast) != 1 || cast[0].Role != "Frieren" {
+	if cast := ss.details("anidb", &ss.miss).Cast; len(cast) != 1 || cast[0].Role != "Frieren" {
 		t.Fatalf("cast %+v", cast)
 	}
-	if n := testing.AllocsPerRun(10, func() { ss.details("anidb") }); n != 0 {
+	if n := testing.AllocsPerRun(10, func() { ss.details("anidb", &ss.miss) }); n != 0 {
 		t.Errorf("%.0f allocations per later call, want 0", n)
 	}
-	if d := (&showSources{}).details("anidb"); len(d.Cast) != 0 { // no AniDB details
+	if d := (&showSources{}).details("anidb", ahead); len(d.Cast) != 0 { // no AniDB details
 		t.Errorf("without AniDB: %+v", d)
 	}
 }
@@ -218,7 +218,7 @@ func TestLaterEntrySummary(t *testing.T) {
 		net := &fakeNet{answer: seasonTexts}
 		p := newTestProvider(t, net)
 		p.cfg.TitleSources = []string{"anidb"} // only the summary may ask for the series' text
-		ss := p.newSources(context.Background(), 100, c.entry, c.entry.TVDB.ID, c.entry.TMDB.ID, false, firstEntry{c.series, c.series})
+		ss := p.newSources(context.Background(), 100, c.entry, c.entry.TVDB.ID, c.entry.TMDB.ID, false, firstEntry{c.series, c.series}, sources.Airing)
 		ss.setAniDB(context.Background(), c.a, c.entry)
 		ss.mal.f = func() (sources.MALAnime, error) { return sources.MALAnime{Synopsis: "MAL."}, nil }
 		s := &Show{}
@@ -344,10 +344,10 @@ func TestUniqueCast(t *testing.T) {
 
 // Every source list of the settings (config.Config's *Sources) is read by
 // exactly one of: a row of showFields (fill, warm and siteFields all take
-// the show fields' lists from it), an art kind (artKind.order), or the
-// episodes' code. A list added to Config and to none of them fails here,
-// so a show field's list can't be read by one of fill, warm and siteFields
-// and missed by another.
+// the show fields' lists from it), an art kind (artKind.order), the
+// episodes' code, or the scores' (scores.go). A list added to Config and to
+// none of them fails here, so a show field's list can't be read by one of
+// fill, warm and siteFields and missed by another.
 func TestShowFieldsCoverSourceLists(t *testing.T) {
 	var c config.Config
 	cv := reflect.ValueOf(&c).Elem()
@@ -381,9 +381,10 @@ func TestShowFieldsCoverSourceLists(t *testing.T) {
 	for _, name := range []string{"EpisodeFillSources", "EpisodeCrewSources"} { // episodes_anidb.go, episode_crew.go
 		read([]string{name}, "episodes")
 	}
+	read(ss.p.cfg.ScoreSources, "scores") // scores.go: a set, outside the field table
 	for _, name := range lists {
 		if by := readBy[name]; len(by) != 1 {
-			t.Errorf("%s is read by %q, want exactly one of showFields, artKinds or the episodes' lists", name, by)
+			t.Errorf("%s is read by %q, want exactly one of showFields, artKinds, the episodes' lists or the scores", name, by)
 		}
 	}
 	if len(readBy) != len(lists) {

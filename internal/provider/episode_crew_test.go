@@ -227,7 +227,7 @@ func unlist(t *testing.T, p *Provider, src string) {
 	c := &p.cfg
 	for _, l := range []*[]string{&c.TitleSources, &c.SummarySources, &c.PosterSources, &c.BackgroundSources,
 		&c.LogoSources, &c.EpisodeFillSources, &c.EpisodeCrewSources, &c.EpisodeTitles, &c.GenreSources,
-		&c.CastSources, &c.StudioSources, &c.CrewSources, &c.RatingSources, &c.DateSources} {
+		&c.CastSources, &c.StudioSources, &c.CrewSources, &c.RatingSources, &c.DateSources, &c.ScoreSources} {
 		*l = slices.DeleteFunc(slices.Clone(*l), func(s string) bool { return s == src })
 	}
 	if c.Listed(src) {
@@ -235,7 +235,6 @@ func unlist(t *testing.T, p *Provider, src string) {
 	}
 }
 
-// asked: requests whose host and path start with prefix.
 func asked(net *fakeNet, prefix string) int {
 	net.mu.Lock()
 	defer net.mu.Unlock()
@@ -513,33 +512,34 @@ func TestTVDBCrewRecordNetworkError(t *testing.T) {
 func TestWarmedFailureCountsOnlyWhenRead(t *testing.T) {
 	p := newTestProvider(t, &fakeNet{answer: testSeries})
 	ss := &showSources{p: p}
-	ss.tmdbText.from(77, true, func() (text, error) { return text{}, errors.New("TheMovieDb is down") })
+	ss.tmdbText.from(missTMDBText, 77, true, func() (text, error) { return text{}, errors.New("TheMovieDb is down") })
 	ss.tmdbText.warm()
-	ss.unread() // what warm read doesn't count
-	if f := ss.failed(); len(f) != 0 {
+	ss.tmdbText.get(ahead) // warm's read
+	if f := ss.miss.names(); len(f) != 0 {
 		t.Errorf("fetched ahead, not read: failed %v, want none", f)
 	}
-	ss.tmdbText.get() // fill reaches it
-	if f := ss.failed(); !slices.Equal(f, []string{"tmdb text"}) {
+	ss.tmdbText.get(&ss.miss) // fill reaches it
+	if f := ss.miss.names(); !slices.Equal(f, []string{"tmdb text"}) {
 		t.Errorf("read: failed %v, want [tmdb text]", f)
 	}
 }
 
 // Plex's pictures with ART_ALL_SOURCES are made once, from its show and
-// its /images: when warm made them, fill's read still counts both as read.
+// its /images: when warm made them, fill's read still records both.
 func TestPlexAllArtCountsWhenRead(t *testing.T) {
 	p := newTestProvider(t, &fakeNet{answer: testSeries})
 	p.cfg.ArtAllSources = true
 	ss := &showSources{p: p}
-	ss.plexShow.from(1, true, func() (sources.PlexShow, error) { return sources.PlexShow{}, nil })
-	ss.plexImages.from(1, true, func() (sources.PlexImages, error) { return sources.PlexImages{}, errors.New("Plex is down") })
-	ss.plexArt() // warm
-	ss.unread()
-	if f := ss.failed(); len(f) != 0 {
+	ss.plexShow.from(missPlexShow, 1, true, func() (sources.PlexShow, error) { return sources.PlexShow{}, nil })
+	ss.plexImages.from(missPlexImages, 1, true, func() (sources.PlexImages, error) {
+		return sources.PlexImages{}, errors.New("Plex is down")
+	})
+	ss.plexArt(ahead) // warm
+	if f := ss.miss.names(); len(f) != 0 {
 		t.Errorf("fetched ahead, not read: failed %v, want none", f)
 	}
-	ss.plexArt() // fill
-	if f := ss.failed(); !slices.Equal(f, []string{"plex images"}) {
+	ss.plexArt(&ss.miss) // fill
+	if f := ss.miss.names(); !slices.Equal(f, []string{"plex images"}) {
 		t.Errorf("read: failed %v, want [plex images]", f)
 	}
 }
@@ -552,7 +552,7 @@ func defaultLists(t testing.TB) {
 		"LOGO_SOURCES", "EPISODE_FILL_SOURCES", "EPISODE_CREW_SOURCES", "EPISODE_TITLES", "GENRE_SOURCES",
 		"CAST_SOURCES", "STUDIO_SOURCES", "CREW_SOURCES", "RATING_SOURCES", "DATE_SOURCES", "RATING_COUNTRY",
 		"ART_ALL_SOURCES", "SEASON_ART_FALLBACK", "PLEX_TOKEN", "MAL_CLIENT_ID", "CAST_PHOTOS_FROM_PLEX",
-		"CREW_PHOTOS_FROM_PLEX"} {
+		"CREW_PHOTOS_FROM_PLEX", "SCORE_SOURCES"} {
 		t.Setenv(name, "") // blank: the default
 	}
 }
@@ -702,22 +702,18 @@ func TestWarmedTMDBFailureOnlyWhenNeeded(t *testing.T) {
 	}
 }
 
-// TheTVDB's crew records of a series whose latest episode aired 60 days ago
-// or more are kept 30 days, else 7, in both modes: a record 8 days old is
-// refreshed for a series still airing and not for one finished long ago,
-// one 31 days old for both. The dates are the episode list's (/anidb: the
-// entry's episodes, filled from it).
+// TheTVDB's crew records are kept 7 days while the build's show airs, and 30
+// days plus a stagger (under 40) once it is finished: a record 8 days old is
+// refreshed for a show still airing and not for a finished one, one 41 days
+// old for both.
 //
-// The latest date decides, whatever its season: a series whose season 1
-// ended long ago and whose season 2 aired days ago is still airing in
-// /tvdb, and so is its mirror (season 1 aired days ago, season 2 long ago).
-// In /anidb the entry is season 1 alone: with only season 2 recent it has
-// ended (DECISIONS.md: a finished entry of a franchise still airing gets 30
-// days there). AniDB's own air dates win over TheTVDB's in /anidb, in both
-// directions.
+// In /tvdb the episode list's latest date decides, whatever its season: a
+// series whose season 1 ended long ago and whose season 2 aired days ago is
+// still airing, and so is its mirror. In /anidb the AniDB entry's end date
+// decides, whatever TheTVDB's dates say: an entry with no end date, or one
+// that ended lately, is airing.
 func TestCrewRecordLifeBySeriesEnd(t *testing.T) {
 	defaultLists(t)
-	const day = 24 * time.Hour
 	now := time.Now()
 	date := func(ago time.Duration) string { return now.Add(-ago).Format("2006-01-02") }
 	airing := [...]string{date(30 * day), date(23 * day), date(3 * day)} // TheTVDB 11, 12, 13
@@ -725,38 +721,32 @@ func TestCrewRecordLifeBySeriesEnd(t *testing.T) {
 	type lifeCase struct {
 		name      string
 		aired     [3]string
-		anidb     [2]string // AniDB's air dates of its episodes 1 and 2; blank: none
+		end       string // the AniDB entry's end date in its answer; "": the fixture's (2009), "none": no end date
 		age       time.Duration
 		refreshed bool
 	}
-	cases := map[string][]lifeCase{}
-	for _, root := range []string{"tvdb-500", "anidb-100"} {
-		cases[root] = []lifeCase{
+	cases := map[string][]lifeCase{
+		"tvdb-500": {
 			{name: "airing, 8 days old", aired: airing, age: 8 * day, refreshed: true},
 			{name: "ended long ago, 8 days old", aired: ended, age: 8 * day},
-			{name: "airing, 31 days old", aired: airing, age: 31 * day, refreshed: true},
-			{name: "ended long ago, 31 days old", aired: ended, age: 31 * day, refreshed: true},
+			{name: "airing, 41 days old", aired: airing, age: 41 * day, refreshed: true},
+			{name: "ended long ago, 41 days old", aired: ended, age: 41 * day, refreshed: true},
 			{name: "season 1 ended long ago, season 2 airing, 8 days old",
-				aired: [3]string{ended[0], ended[1], airing[2]}, age: 8 * day, refreshed: root == "tvdb-500"},
+				aired: [3]string{ended[0], ended[1], airing[2]}, age: 8 * day, refreshed: true},
 			{name: "season 1 airing, season 2 ended long ago, 8 days old",
 				aired: [3]string{ended[0], airing[2], ended[2]}, age: 8 * day, refreshed: true},
-		}
+		},
+		"anidb-100": {
+			{name: "entry ended, TheTVDB's dates airing, 8 days old", aired: airing, age: 8 * day},
+			{name: "entry ended, 41 days old", aired: ended, age: 41 * day, refreshed: true},
+			{name: "entry with no end date, TheTVDB's dates ended, 8 days old", aired: ended, end: "none", age: 8 * day, refreshed: true},
+			{name: "entry ended 10 days ago, 8 days old", aired: ended, end: date(10 * day), age: 8 * day, refreshed: true},
+		},
 	}
-	cases["anidb-100"] = append(cases["anidb-100"],
-		lifeCase{name: "AniDB's dates ended, TheTVDB's airing, 8 days old", aired: airing,
-			anidb: [2]string{ended[0], ended[1]}, age: 8 * day},
-		lifeCase{name: "AniDB's dates airing, TheTVDB's ended, 8 days old", aired: ended,
-			anidb: [2]string{airing[0], airing[2]}, age: 8 * day, refreshed: true})
 	for _, root := range []string{"tvdb-500", "anidb-100"} {
 		for _, c := range cases[root] {
 			name := root + ", " + c.name
-			anidbAnswer := anidbXML
-			for i, d := range c.anidb {
-				if d != "" {
-					epno := fmt.Sprintf(`<epno type="1">%d</epno>`, i+1)
-					anidbAnswer = strings.Replace(anidbAnswer, epno, epno+"<airdate>"+d+"</airdate>", 1)
-				}
-			}
+			anidbAnswer := anidbWithEnd(c.end)
 			net := &fakeNet{answer: func(path string, q map[string][]string) (int, string) {
 				if path == "api.anidb.net/httpapi" {
 					return 200, anidbAnswer
@@ -774,7 +764,7 @@ func TestCrewRecordLifeBySeriesEnd(t *testing.T) {
 			f := fetch.New(dir)
 			f.SetTransport(net)
 			p.tvdb = sources.NewTVDB(f, "key", "", "")
-			f.ThrottleAll(0) // after NewTVDB: it sets its host's gap
+			f.ThrottleAll(0)
 			if _, err := p.buildShow(context.Background(), root); err != nil {
 				t.Fatal(err)
 			}
@@ -802,6 +792,26 @@ func TestCrewRecordLifeBySeriesEnd(t *testing.T) {
 					t.Errorf("%s: record %s asked %d times in two builds, want %d", name, id, n, want)
 				}
 			}
+		}
+	}
+}
+
+// A list is asked for only with a real series id: Anime-Lists has
+// tvdbid="-1" and tmdbtvid="-1" for entries with no series there, and
+// TheTVDB and TheMovieDb would be asked for series -1.
+func TestEpisodeListsNeedASeriesID(t *testing.T) {
+	defaultLists(t)
+	p := newTestProvider(t, &fakeNet{answer: testSeries})
+	p.cfg.EpisodeTitles = []string{"tvdb", "tmdb"}
+	for _, c := range []struct {
+		id   int
+		want bool
+	}{{500, true}, {-1, false}, {0, false}} {
+		var e mapping.Entry
+		e.TVDB.ID, e.TMDB.ID = c.id, c.id
+		l := p.episodeLists(context.Background(), e, nil)
+		if l.tvdb.fetches() != c.want || l.tmdb.fetches() != c.want {
+			t.Errorf("series id %d: tvdb, tmdb fetched %v, %v; want %v", c.id, l.tvdb.fetches(), l.tmdb.fetches(), c.want)
 		}
 	}
 }

@@ -6,7 +6,7 @@
 # published image needs a rebuild:
 #   :dev     push to dev, or run the ci workflow on dev by hand (it publishes
 #            :dev once its checks pass)
-#   :latest  release a patch version (RELEASING.md, hotfix)
+#   :latest  release a patch version from main (a hotfix, merged back into dev)
 # A tag that doesn't exist is skipped;
 # any other pull failure fails the run.
 #
@@ -37,7 +37,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
 
@@ -67,10 +67,10 @@ jobs:
           echo "found=true" >> "$GITHUB_OUTPUT"
           go version -m ./kizuna-bin | head -n 1
 
-      # the version is in .github/tools/go.mod (Dependabot updates it).
+      # the version is in tools/go.mod (Dependabot updates it).
       # GOTOOLCHAIN=local: fail rather than fetch a newer Go for the tool
       - name: govulncheck
         if: steps.bin.outputs.found
         env:
           GOTOOLCHAIN: local
-        run: go tool -modfile=.github/tools/go.mod govulncheck -mode=binary ./kizuna-bin
+        run: go tool -modfile=tools/go.mod govulncheck -mode=binary ./kizuna-bin

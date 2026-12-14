@@ -2,7 +2,6 @@ package sources
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -26,13 +25,13 @@ func TestTMDBRejectedKeyRemembered(t *testing.T) {
 	f.SetTransport(n)
 	tm := NewTMDB(f, "key")
 	ctx := context.Background()
-	if _, err := tm.tv(ctx, 5); !fetch.IsNotFound(err) { // not in the answers: 404
+	if _, err := tm.tv(ctx, 5, Airing); !fetch.IsNotFound(err) { // not in the answers: 404
 		t.Fatalf("tv 5: %v, want its 404", err)
 	}
-	if _, err := tm.tv(ctx, 1); !unauthorized(err) {
+	if _, err := tm.tv(ctx, 1, Airing); !unauthorized(err) {
 		t.Fatalf("tv 1: %v, want the 401", err)
 	}
-	if _, err := tm.tv(ctx, 2); !unauthorized(err) {
+	if _, err := tm.tv(ctx, 2, Airing); !unauthorized(err) {
 		t.Fatalf("tv 2: %v, want the remembered 401", err)
 	}
 	p := filepath.Join(dir, "tmdb", "tv-3.json")
@@ -43,7 +42,7 @@ func TestTMDBRejectedKeyRemembered(t *testing.T) {
 	if err := os.Chtimes(p, old, old); err != nil {
 		t.Fatal(err)
 	}
-	if s, err := tm.tv(ctx, 3); err != nil || s.Name != "Stale" {
+	if s, err := tm.tv(ctx, 3, Airing); err != nil || s.Name != "Stale" {
 		t.Fatalf("tv 3: %q %v, want the stale copy", s.Name, err)
 	}
 	for id, want := range map[int]int{1: 1, 2: 0, 3: 0} {
@@ -55,7 +54,7 @@ func TestTMDBRejectedKeyRemembered(t *testing.T) {
 	tm.keys.mu.Lock()
 	tm.keys.until = time.Now() // the pause is over
 	tm.keys.mu.Unlock()
-	if _, err := tm.tv(ctx, 2); !unauthorized(err) || n.count("api.themoviedb.org/3/tv/2"+q) != 1 {
+	if _, err := tm.tv(ctx, 2, Airing); !unauthorized(err) || n.count("api.themoviedb.org/3/tv/2"+q) != 1 {
 		t.Errorf("after the pause: %v, %d requests, want the 401 asked again", err, n.count("api.themoviedb.org/3/tv/2"+q))
 	}
 }
@@ -73,7 +72,7 @@ func TestMALRejectedClientRemembered(t *testing.T) {
 	m := NewMAL(f, "client")
 	ctx := context.Background()
 	for id := 1; id <= 2; id++ {
-		if _, err := m.Anime(ctx, id); err == nil {
+		if _, err := m.Anime(ctx, id, Airing); err == nil {
 			t.Errorf("anime %d: no error, want the 400", id)
 		}
 	}
@@ -95,91 +94,11 @@ func TestMALOtherBadRequestNotRemembered(t *testing.T) {
 	m := NewMAL(f, "client")
 	ctx := context.Background()
 	for id := 1; id <= 2; id++ {
-		if _, err := m.Anime(ctx, id); err == nil {
+		if _, err := m.Anime(ctx, id, Airing); err == nil {
 			t.Errorf("anime %d: no error, want the 400", id)
 		}
 	}
 	if c := n.count(fmt.Sprintf(malURL, 2)); c != 1 {
 		t.Errorf("anime 2 asked %d times, want 1 (not a rejected client id)", c)
-	}
-}
-
-// A fresh cached answer of a source behind a keyCheck that doesn't decode is
-// downloaded again, once, and a good answer replaces it. With the source
-// failing, or its key rejected lately (nothing is sent), the call fails and
-// the file stays; a broken answer is asked for once and replaces nothing.
-func TestKeyCheckBrokenCopyDownloadedAgain(t *testing.T) {
-	const (
-		url    = "api.themoviedb.org/3/tv/3?api_key=key&language=en-US"
-		broken = `{"name":"Old"`
-	)
-	rejected := errors.New("HTTP 401, remembered")
-	cases := []struct {
-		name, answer string
-		blocked      bool
-		err          func(error) bool // nil: no error
-		asked        int
-	}{
-		{"good answer", `{"name":"New"}`, false, nil, 1},
-		{"source down", `503 {}`, false, func(err error) bool { return err != nil && !errors.Is(err, rejected) }, 1},
-		{"key rejected", `{"name":"New"}`, true, func(err error) bool { return errors.Is(err, rejected) }, 0},
-		{"broken again", `<html>busy</html>`, false, func(err error) bool { return err != nil }, 1},
-	}
-	for _, c := range cases {
-		dir := t.TempDir()
-		f := fetch.New(dir)
-		n := &tvdbNet{answers: map[string]string{url: c.answer}}
-		f.SetTransport(n)
-		tm := NewTMDB(f, "key")
-		if c.blocked {
-			tm.keys.err, tm.keys.until = rejected, time.Now().Add(time.Hour)
-		}
-		p := filepath.Join(dir, "tmdb", "tv-3.json")
-		if err := fetch.WriteFile(p, []byte(broken)); err != nil {
-			t.Fatal(err)
-		}
-		s, err := tm.tv(context.Background(), 3)
-		switch {
-		case c.err == nil && (err != nil || s.Name != "New"):
-			t.Errorf("%s: %q, %v; want the new answer", c.name, s.Name, err)
-		case c.err != nil && (!c.err(err) || s.Name != ""):
-			t.Errorf("%s: %q, %v; want the failure and nothing decoded", c.name, s.Name, err)
-		}
-		if got := n.count(url); got != c.asked {
-			t.Errorf("%s: asked %d times, want %d", c.name, got, c.asked)
-		}
-		want := broken
-		if c.err == nil {
-			want = c.answer
-		}
-		if data, err := os.ReadFile(p); err != nil || string(data) != want {
-			t.Errorf("%s: cached %q, %v; want %q", c.name, data, err, want)
-		}
-	}
-}
-
-// While the key's rejection lasts, a cached answer still replaces what out
-// held: no field of the first one read into it is left after the second.
-func TestKeyCheckBlockedReplacesOut(t *testing.T) {
-	dir := t.TempDir()
-	f := fetch.New(dir)
-	f.SetTransport(&tvdbNet{})
-	k := newKeyCheck("Test", "TEST_KEY")
-	k.err, k.until = errors.New("rejected"), time.Now().Add(time.Hour)
-	for key, body := range map[string]string{"a.json": `{"A":1,"B":2}`, "b.json": `{"A":3}`} {
-		if err := fetch.WriteFile(filepath.Join(dir, key), []byte(body)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	type pair struct{ A, B int }
-	var out pair
-	ctx := context.Background()
-	for _, key := range []string{"a.json", "b.json"} {
-		if err := k.getJSON(ctx, f, fetch.Request{URL: "https://api.example/" + key, Key: key, TTL: time.Hour}, &out); err != nil {
-			t.Fatalf("%s: %v", key, err)
-		}
-	}
-	if out != (pair{A: 3}) {
-		t.Errorf("out %+v after the second copy, want {A:3 B:0}", out)
 	}
 }

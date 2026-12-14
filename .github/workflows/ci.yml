@@ -1,7 +1,8 @@
 # Checks on every push, release tag and pull request. On a push to dev or a v*
-# tag this workflow also publishes the image, and only once go, fuzz, script
-# and workflows passed, so nothing reaches GHCR that failed one of them (the image build itself runs at most
-# `go test`, and for :dev not even that: the go job below already did):
+# tag this workflow also publishes the image, and only once go, fuzz, the three
+# script jobs and workflows passed, so nothing reaches GHCR that failed one of
+# them (the image build itself runs at most `go test`, and for :dev not even
+# that: the go job below already did):
 #   go         Go version in sync, no PORT in the image, gofmt, go vet (also
 #              for Windows and macOS), staticcheck, govulncheck, tests with
 #              the race detector
@@ -11,16 +12,18 @@
 #   script     bash syntax, ShellCheck and the behaviour tests of the scripts
 #   script (bash 4.4), script (macOS)
 #              the migration script's tests under the oldest bash it supports
-#              with busybox's tools, and on macOS: not required, and not in
-#              docker's needs (yet: see the jobs)
+#              with busybox's tools, and on macOS
 #   workflows  actionlint and zizmor on the workflows and dependabot.yml
+#   model      the TLA+ model of AniDB's calls (model/): today's code passes;
+#              every past bug replayed there, every defence dropped and every
+#              open finding fails. Not required, and not in docker's needs
 #   gate       (dev and v* tags only, never a pull request) does this run
 #              publish an image? Fails on a v* tag that isn't a version
 #   docker     (only when gate says so) the docker workflow, publishing: shows
 #              as "docker / publish"
 # Pull requests get their "image" check (build only) from docker.yml itself.
 # The tools' versions (staticcheck, govulncheck, actionlint, zizmor) are in
-# .github/tools, where Dependabot updates them.
+# tools/, where Dependabot updates them.
 #
 # Go cache: the jobs go and workflows each have their own entry, the fuzz
 # targets one per package, and fuzz list reads go's (actions/cache, not
@@ -41,7 +44,7 @@ on:
     branches: [main, dev]
     tags: ["v*"] # path filters don't apply to tags: every release tag runs
     # docs only: nothing here checks them, and the image doesn't contain them.
-    # Not on pull requests, where go and script are required checks. A push
+    # Not on pull requests, where this workflow's checks are required. A push
     # to dev doesn't wait for checks (the ruleset's admin bypass), so a
     # skipped run leaves nothing pending there.
     paths-ignore: ["**.md", "assets/**", ".github/ISSUE_TEMPLATE/**"]
@@ -84,7 +87,7 @@ jobs:
       # check-latest: the newest patch release, not an older one from the
       # runner's cache (govulncheck below checks that version's stdlib).
       - id: setup-go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           check-latest: true
@@ -102,7 +105,7 @@ jobs:
             ~/.cache/go-build
             ~/.cache/staticcheck
             ~/go/pkg/mod
-          key: ci-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.mod', '.github/tools/go.sum') }}
+          key: ci-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.mod', 'tools/go.sum') }}
           # never true while the if above holds; it is what zizmor reads, and
           # still no restore should the if go
           lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
@@ -141,13 +144,13 @@ jobs:
           GOOS=windows GOARCH=amd64 go vet ./...
           GOOS=darwin GOARCH=arm64 go vet ./...
 
-      # The tools' versions are in .github/tools/go.mod. GOTOOLCHAIN=local:
+      # The tools' versions are in tools/go.mod. GOTOOLCHAIN=local:
       # should a tool ever need a newer Go than go.mod's, fail instead of
       # fetching one (govulncheck would then check that Go's stdlib)
       - name: staticcheck
         env:
           GOTOOLCHAIN: local
-        run: go tool -modfile=.github/tools/go.mod staticcheck ./...
+        run: go tool -modfile=tools/go.mod staticcheck ./...
 
       # known vulnerabilities in the code paths Kizuna actually calls, for the
       # newest patch release of the Go version in go.mod. The weekly vulncheck
@@ -155,15 +158,27 @@ jobs:
       - name: govulncheck
         env:
           GOTOOLCHAIN: local
-        run: go tool -modfile=.github/tools/go.mod govulncheck ./...
+        run: go tool -modfile=tools/go.mod govulncheck ./...
+
+      # go test's own -timeout defaults to 10m, the job's limit: 3m on each of
+      # the steps below names a hanging test before the job is cancelled.
 
       # TestReportsOffAllocs skips itself under -race (the race detector
-      # allocates on its own), so it runs here without it
+      # allocates on its own), so it runs here without it, with the whole
+      # package: after the package's other tests it counts one more than
+      # alone (#137), as in the last step. -v puts its counts in the log, for
+      # setting a budget (zerocost_test.go); the log keeps them and the results.
       - name: allocation budgets (not measurable under -race)
-        run: go test -count=1 -run '^TestReportsOffAllocs$' ./internal/provider
+        shell: bash # with pipefail: a failed test fails the step through the grep
+        run: |
+          go test -count=1 -v -timeout 3m ./internal/provider 2>&1 |
+            grep -E '_test\.go:[0-9]+:|^(--- FAIL|FAIL|ok|panic)'
 
       - name: go test (race detector)
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 -timeout 3m ./...
+
+      - name: go test (every setting set to an odd value)
+        run: bash scripts/hostile-env.sh go test -count=1 -timeout 3m ./...
 
   # go test fuzzes only one target at a time, so each target gets its own
   # job (and runner): every target still fuzzes for 20 s on all the cores
@@ -184,7 +199,7 @@ jobs:
 
       # check-latest: the go job's Go, so the key below is the same
       - id: setup-go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           check-latest: true
@@ -200,7 +215,7 @@ jobs:
             ~/.cache/go-build
             ~/.cache/staticcheck
             ~/go/pkg/mod
-          key: ci-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.mod', '.github/tools/go.sum') }}
+          key: ci-go-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('go.mod', 'tools/go.sum') }}
           # never true while the if above holds; it is what zizmor reads, and
           # still no restore should the if go
           lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
@@ -254,7 +269,7 @@ jobs:
           persist-credentials: false
 
       - id: setup-go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
@@ -353,10 +368,8 @@ jobs:
 
   # MIGRATION.md says the migration script runs on bash 4.4 and up, on macOS
   # and with busybox's tools (Unraid, Synology...), and script only tests it on
-  # Ubuntu's bash and GNU tools. These two runs cover the rest. They aren't in
-  # docker's needs, so they don't hold back :dev or a release: add them there
-  # (and as required checks) once they have run a while without failing for
-  # reasons of their own.
+  # Ubuntu's bash and GNU tools. These two runs cover the rest. Like script,
+  # they are required checks and in docker's needs.
   script-bash44:
     name: script (bash 4.4)
     runs-on: ubuntu-latest
@@ -414,7 +427,7 @@ jobs:
           persist-credentials: false
 
       - id: setup-go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
@@ -427,24 +440,24 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: ci-workflows-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('.github/tools/go.sum') }}
+          key: ci-workflows-${{ runner.os }}-${{ runner.arch }}-go${{ steps.setup-go.outputs.go-version }}-${{ hashFiles('tools/go.sum') }}
           # never true while the if above holds; it is what zizmor reads, and
           # still no restore should the if go
           lookup-only: ${{ startsWith(github.ref, 'refs/tags/') }}
 
       # syntax, expressions and (with the runner's shellcheck) every run:
-      # script. The version is in .github/tools/go.mod
+      # script. The version is in tools/go.mod
       - name: actionlint
         env:
           GOTOOLCHAIN: local
-        run: go tool -modfile=.github/tools/go.mod actionlint
+        run: go tool -modfile=tools/go.mod actionlint
 
-      # the version and its hashes are in .github/tools/requirements.txt
+      # the version and its hashes are in tools/requirements.txt
       - name: install zizmor
         run: |
           python3 -m venv "$RUNNER_TEMP/zizmor"
           "$RUNNER_TEMP/zizmor/bin/pip" install --quiet --disable-pip-version-check \
-            --require-hashes --only-binary=:all: -r .github/tools/requirements.txt
+            --require-hashes --only-binary=:all: -r tools/requirements.txt
 
       # security: permissions, credential leaks, template injection, dangerous
       # triggers, and (online) pinned SHAs that don't belong to the action's repo
@@ -452,6 +465,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: '"$RUNNER_TEMP/zizmor/bin/zizmor" --format=github .'
+
+  # AniDB's fair use rules over every order of the call's steps (TLC, on the
+  # runner's Java; scripts/model.sh pins TLC by version and SHA-256). Not in
+  # docker's needs: a model that drifts from the code must not hold back
+  # :dev or a release.
+  model:
+    name: model
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: TLC
+        run: bash scripts/model.sh
 
   # Publishes: a version tag (v1.2.3, v1.2.3-beta.1); dev, when something that
   # goes into the image changed since the commit :dev was built from; a manual
@@ -517,7 +548,7 @@ jobs:
   # the docker workflow's publish job, with the only write scopes in this file
   docker:
     name: docker
-    needs: [go, fuzz, script, workflows, gate]
+    needs: [go, fuzz, script, script-bash44, script-macos, workflows, gate]
     if: needs.gate.outputs.publish == 'true'
     permissions:
       contents: read
