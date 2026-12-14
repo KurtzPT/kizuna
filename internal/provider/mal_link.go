@@ -12,12 +12,13 @@ import (
 type malPick string
 
 const (
-	malByMapping malPick = "mapping"
-	malOnlyLink  malPick = "AniDB's only link"
-	malNoFit     malPick = "AniDB's first link (no type fit)"
-	malFailed    malPick = "AniDB's first link (MAL failed)"
-	malNoClient  malPick = "AniDB's first link (no MAL client id)"
-	malAllGone   malPick = "none (every link 404)"
+	malByMapping  malPick = "mapping"
+	malOnlyLink   malPick = "AniDB's only link"
+	malNoFit      malPick = "first link that answered (no type fit)"
+	malFailed     malPick = "AniDB's first link (MAL failed)"
+	malFailedNone malPick = "none (MAL failed)"
+	malNoClient   malPick = "AniDB's first link (no MAL client id)"
+	malAllGone    malPick = "none (every link 404)"
 )
 
 const malEntryStep = "MyAnimeList entry"
@@ -26,6 +27,11 @@ func malTypeMatch(n int) malPick { return malPick("type match among " + strconv.
 
 func malNote(id int, how malPick) string { return strconv.Itoa(id) + ": " + string(how) }
 
+type malCandidate struct {
+	id    int
+	anime sources.MALAnime
+}
+
 // AniDB's MAL links list every MyAnimeList entry tied to the AniDB entry
 // (specials, recaps, parts) in no useful order.
 func (ss *showSources) setMAL(ctx context.Context, a *sources.AniDBAnime, mapped int) {
@@ -33,11 +39,6 @@ func (ss *showSources) setMAL(ctx context.Context, a *sources.AniDBAnime, mapped
 	var links []int
 	if a != nil {
 		links = a.MALIDs
-	}
-	if mapped == 0 && len(links) > 1 && p.mal.Enabled() {
-		fallback := links[0]
-		ss.mal.from(missMAL, fallback, true, func() (sources.MALAnime, error) { return ss.lookupMAL(ctx, a) })
-		return
 	}
 	var id int
 	var how malPick
@@ -48,8 +49,11 @@ func (ss *showSources) setMAL(ctx context.Context, a *sources.AniDBAnime, mapped
 		return
 	case len(links) == 1:
 		id, how = links[0], malOnlyLink
-	default:
+	case !p.mal.Enabled():
 		id, how = links[0], malNoClient
+	default:
+		ss.mal.from(missMAL, links[0], true, func() (sources.MALAnime, error) { return ss.lookupMAL(ctx, a) })
+		return
 	}
 	if ss.rec != nil {
 		ss.rec.Step(malEntryStep)(malNote(id, how))
@@ -60,52 +64,53 @@ func (ss *showSources) setMAL(ctx context.Context, a *sources.AniDBAnime, mapped
 func (ss *showSources) lookupMAL(ctx context.Context, a *sources.AniDBAnime) (sources.MALAnime, error) {
 	done := ss.rec.Step(malEntryStep)
 	links := a.MALIDs
-	ids := make([]int, 0, len(links))
-	cands := make([]sources.MALAnime, 0, len(links))
-	var onFailure sources.MALAnime
-	for i, id := range links {
+	cands := make([]malCandidate, 0, len(links))
+	for _, id := range links {
 		c, err := ss.p.mal.Anime(ctx, id, ss.phase)
 		if fetch.IsNotFound(err) {
 			continue
 		}
 		if err != nil {
-			if ss.rec != nil {
-				done(malNote(links[0], malFailed))
+			if len(cands) > 0 && cands[0].id == links[0] {
+				if ss.rec != nil {
+					done(malNote(links[0], malFailed))
+				}
+				return cands[0].anime, err
 			}
-			return onFailure, err
+			if ss.rec != nil {
+				done(string(malFailedNone))
+			}
+			return sources.MALAnime{}, err
 		}
-		if i == 0 {
-			onFailure = c
-		}
-		ids, cands = append(ids, id), append(cands, c)
+		cands = append(cands, malCandidate{id, c})
 	}
 	if len(cands) == 0 {
-		done(string(malAllGone))
+		if ss.rec != nil {
+			done(string(malAllGone))
+		}
 		return sources.MALAnime{}, nil
 	}
-	const firstAnswered = 0
 	i, fit := pickMALLink(a, cands)
 	if !fit {
-		i = firstAnswered
+		if ss.rec != nil {
+			done(malNote(cands[0].id, malNoFit))
+		}
+		return cands[0].anime, nil
 	}
 	if ss.rec != nil {
-		how := malNoFit
-		if fit {
-			how = malTypeMatch(len(cands))
-		}
-		done(malNote(ids[i], how))
+		done(malNote(cands[i].id, malTypeMatch(len(cands))))
 	}
-	return cands[i], nil
+	return cands[i].anime, nil
 }
 
-func pickMALLink(a *sources.AniDBAnime, cands []sources.MALAnime) (int, bool) {
+func pickMALLink(a *sources.AniDBAnime, cands []malCandidate) (int, bool) {
 	best, bestGap, bestDate := -1, 0, false
 	for i, c := range cands {
-		if !a.FitsMALType(c.MediaType) {
+		if !a.FitsMALType(c.anime.MediaType) {
 			continue
 		}
-		gap := episodeGap(c.Episodes, a.EpisodeCount)
-		date := a.StartDate != "" && c.Details.Date == a.StartDate
+		gap := episodeGap(c.anime.Episodes, a.EpisodeCount)
+		date := a.StartDate != "" && c.anime.Details.Date == a.StartDate
 		if best < 0 || gap < bestGap || gap == bestGap && date && !bestDate {
 			best, bestGap, bestDate = i, gap, date
 		}
@@ -113,9 +118,9 @@ func pickMALLink(a *sources.AniDBAnime, cands []sources.MALAnime) (int, bool) {
 	return best, best >= 0
 }
 
-func episodeGap(a, b int) int {
-	if a <= 0 || b <= 0 {
+func episodeGap(mal, anidb int) int {
+	if mal <= 0 || anidb <= 0 {
 		return math.MaxInt
 	}
-	return max(a-b, b-a)
+	return max(mal-anidb, anidb-mal)
 }
