@@ -29,12 +29,12 @@
 
 | Source | Setting | Where to get it | Needed for |
 |---|---|---|---|
-| **AniDB** | `ANIDB_CLIENT` | [anidb.net](https://anidb.net) → *Settings → Client → Add client*, protocol **HTTP** | `/anidb`; details and episode titles in every mode |
+| **AniDB** | `ANIDB_CLIENT` | [anidb.net](https://anidb.net) → *Settings → Client → Add client*, protocol **HTTP** | `/anidb`, and details and episode titles in every mode |
 | **TheTVDB** | `TVDB_API_KEY` (v4) and maybe `TVDB_PIN`, or a legacy `TVDB_LEGACY_API_KEY` | [thetvdb.com](https://thetvdb.com/api-information) | `/tvdb` |
 | **TheMovieDb** | `TMDB_API_KEY` | [themoviedb.org](https://www.themoviedb.org/settings/api) | optional: more details and art |
 | **MyAnimeList** | `MAL_CLIENT_ID` | [myanimelist.net/apiconfig](https://myanimelist.net/apiconfig) | optional: more details |
 | **Anime News Network** | – | no key | – |
-| **Plex** | `PLEX_TOKEN` | [your account's token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/) | optional: [Plex's own metadata](GUIDE.md#-plex-as-a-source); readable opening and ending titles with `PLEX_URL` |
+| **Plex** | `PLEX_TOKEN` | [your account's token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/) | optional: [Plex's own metadata](GUIDE.md#-plex-as-a-source), and readable opening and ending titles with `PLEX_URL` |
 
 Each key's details: [SETTINGS.md](SETTINGS.md#-accounts--keys).
 
@@ -95,7 +95,7 @@ of `docker run`, or in **Repository** in Unraid's container settings.
 | **`:latest`** | the newest stable release |
 | `:1.2.3`, `:1.2` | to stay on one version |
 | `:1.2.3-beta.1` | to test a pre-release |
-| `:dev` | to try fixes early; may break |
+| `:dev` | to try fixes early. It may break |
 
 ### Check that it's up
 
@@ -150,8 +150,9 @@ In Plex Web, open **Settings → Metadata Agents**.
 > [!WARNING]
 > **Changing an existing library's agent makes Plex re-match every show.** Back up the Plex database first.
 
-1. **Titles and artwork:** set them in `kizuna.env` ([choices](SETTINGS.md)) and restart Kizuna *now*. Later
-   changes mean refreshing every show.
+1. **Pick your title languages and sources now:** set `TITLE_LANGS`, `EPISODE_LANGS` and the
+   [source lists](SETTINGS.md#-sources-per-field), such as `POSTER_SOURCES`, in `kizuna.env`, then restart Kizuna.
+   A change after the first scan shows only after **Refresh All Metadata**.
 2. In **Manage Library → Edit → Advanced**, set:
 
    | Field | Value |
@@ -161,7 +162,8 @@ In Plex Web, open **Settings → Metadata Agents**.
 
 3. Save, then run **Scan Library Files** and **Refresh All Metadata**.
 
-A large library takes **several days** to fill in its AniDB details ([AniDB's limits](GUIDE.md#-anidb-fair-use)).
+[AniDB's details come in over time](GUIDE.md#-anidb-fair-use). Kizuna never refreshes Plex itself, so run
+**Refresh All Metadata** again later to see them.
 
 ---
 
@@ -179,8 +181,10 @@ Start with Kizuna's [log](GUIDE.md#-logs).
 | `ANIDB_CLIENTVER is not a whole number` | Set your AniDB client's registered version, such as `1` |
 | `can't read the settings file` | Let Kizuna's user read `kizuna.env`, or fix the file `KIZUNA_CONFIG` names |
 
-`can't write the log file`: Kizuna runs, but the data folder isn't writable. Fix its owner as in [step 2](#-2-run-kizuna) and
-restart. Until then, read its messages with `docker logs kizuna`.
+`can't write the log file`: Kizuna runs, but the data folder isn't writable. Fix its owner now, as in
+[step 2](#-2-run-kizuna), and restart. Until then, Kizuna saves nothing it downloads, so details come in more slowly. After a restart it also
+forgets how much it asked AniDB, which can break AniDB's limits and get your IP banned. Meanwhile, read its messages
+with `docker logs kizuna`.
 
 ### Plex can't reach Kizuna
 

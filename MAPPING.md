@@ -41,18 +41,19 @@ list is wrong, write your own correction in **`anime-list-custom.xml`** in the d
 | Attribute | Meaning |
 |---|---|
 | `anidbid` | the AniDB entry, from its page: `anidb.net/anime/1234` |
-| `tvdbid` | the TVDB series id. `movie`, `OVA`, `unknown` or left out: no TVDB series |
+| `tvdbid` | the TVDB series id. Anything else, such as `movie`, `OVA` or `unknown`, or left out: no TVDB series |
 | `defaulttvdbseason` | the entry's TVDB season: `a` is absolute order, `0` specials. **Always set it when `tvdbid` is a number.** Left out, it counts as `0`: the entry becomes specials only, [its own show](GUIDE.md#-movies-and-specials) |
 | `episodeoffset` | AniDB episode *N* is TVDB episode *N* + offset in that season. Default `0`. Episodes landing at 0 or below get no pair |
 | `tmdbtv` · `tmdbid` · `imdbid` | TheMovieDb TV show (one number) · TheMovieDb movie · IMDb id, `tt…` |
 | `malid` · `annid` · `anilistid` · `kitsuid` | MyAnimeList · Anime News Network · AniList · Kitsu id. Left out, `0` or not a number: the Fribb list's |
-| `tmdbseason` · `tmdboffset` | the same as `defaulttvdbseason` · `episodeoffset`, for the `tmdbtv` show. Without `tmdbseason`, `tmdboffset` is ignored, TheMovieDb follows TheTVDB's numbering, and the entry never [starts](#-how-episodes-are-paired) the TheMovieDb show |
+| `tmdbseason` · `tmdboffset` | the same as `defaulttvdbseason` · `episodeoffset`, for the `tmdbtv` show. Without `tmdbseason`, `tmdboffset` is ignored, TheMovieDb pairs at TheTVDB's season and number in `/anidb` and by absolute number in `/tvdb`, and the entry never [starts](#-how-episodes-are-paired) the TheMovieDb show |
 
 To turn your corrections off, delete the file or leave only `<anime-list/>` in it.
 
 > [!WARNING]
-> **An entry replaces that AniDB id's whole entry from both lists**, except the ids in the `malid` row. With the
-> same `anidbid` twice in the file, the later entry wins.
+> **An entry replaces that AniDB id's whole entry from both lists**, except the `malid`, `annid`, `anilistid` and
+> `kitsuid` ids. One you leave out keeps the Fribb list's value, so a `[mal-…]` style folder tag still matches. With
+> the same `anidbid` twice in the file, the later entry wins.
 
 ## 📖 Reading `<mapping-list>`
 
@@ -67,7 +68,7 @@ A `<mapping>` pairs specific episodes differently from `episodeoffset`:
 |---|---|
 | `anidbseason` | `1`: regular episodes. `0` or left out: specials, numbered `S1` 1, credits `C1` 101, trailers `T1` 201, parodies `P1` 301, other `O1` 401. Endings keep their C number here, though Plex shows them from 151 |
 | `tvdbseason` | the TVDB season the episodes land in: `0` specials, `a` absolute order |
-| `tmdbseason` | the same for the `tmdbtv` show. A `<mapping>` moves only the episodes of the sites it names. With neither, it is ignored |
+| `tmdbseason` | the same for the `tmdbtv` show. A `<mapping>` moves only the episodes of the sites it names. A `<mapping>` with neither `tvdbseason` nor `tmdbseason` is ignored |
 
 | Written | Means |
 |---|---|
@@ -89,7 +90,7 @@ flowchart TD
     G -- yes --> R2["✅ episode + offset"]
     G -- no --> O{"inside an<br/>open range?"}
     O -- yes --> R2
-    O -- no --> D["✅ defaulttvdbseason<br/>+ episodeoffset<br/><i>regular episodes; specials:<br/>see pairing rule 3</i>"]
+    O -- no --> D["✅ defaulttvdbseason<br/>+ episodeoffset<br/><i>regular episodes.<br/>Specials: see pairing rule 3</i>"]
 ```
 
 **One episode in two `<mapping>`s of an entry:** a real episode beats "none", so `;1-0;` under `tvdbseason="0"`
@@ -260,15 +261,16 @@ TheTVDB splits AniDB's 24 episodes into S01E01–12 and S02E01–12:
 
 ## ✅ Checking a correction
 
-1. **Restart Kizuna**: `docker restart kizuna`.
+1. **Restart Kizuna**, such as with `docker restart kizuna`, or wait up to a day. Kizuna also reads the file once a
+   day.
 2. In Plex, run **Refresh Metadata** on the show.
 3. With [`LOG_LEVEL=debug`](SETTINGS.md#-logging), find the show's lines:
 
 | Log line | Tells you |
 |---|---|
-| `anime-list-custom.xml ignored` | the file has an XML error. The last good entries stay until a restart, then none until you fix it |
+| `anime-list-custom.xml ignored` | the file has an XML error. Kizuna keeps the entries it read last until it restarts, then uses none until you fix the file |
 | `anime-list-custom.xml unreadable` | Kizuna can't open the file, such as for its permissions. As above |
-| `anime-list-custom.xml is empty` | the file was empty when read. Earlier entries stay until a restart. Save it again, or [turn your corrections off](#-the-file) |
+| `anime-list-custom.xml is empty` | the file was empty when Kizuna read it. Kizuna keeps the entries it read last until it restarts. Save the file again, or [turn your corrections off](#-the-file) |
 | `skipped entries without a usable anidbid … first="anime 3: anidbid=12a"` | those entries are skipped. `anime 3` is the third `<anime>`: give it an AniDB number |
 | `episode pairing … exceptions=18 … paired_tvdb=26` | `/anidb` only: AniDB episodes the entry's exceptions cover, and episodes paired with TheTVDB |
 | `episode titles: source used … anidb=24 tvdb=0` | both modes: where each episode title came from |
@@ -328,5 +330,5 @@ Numbers after `tvdb` are TheTVDB's, in `/anidb` too, and after `imdb` IMDb's. Th
 [match report](GUIDE.md#-match-reports) shows both, as in `7.5: in order (IMDb S1E7)`.
 
 > [!IMPORTANT]
-> After an edit, restart Kizuna or wait a day, then run **Refresh Metadata** on the show in Plex. Kizuna skips a line
+> After an edit, restart Kizuna or wait up to a day, then run **Refresh Metadata** on the show in Plex. Kizuna skips a line
 > it can't read and logs `IMDb corrections: line skipped` with the reason.

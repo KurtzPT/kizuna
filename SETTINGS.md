@@ -34,11 +34,10 @@ Settings go in `kizuna.env` in the data folder ([SETUP step 2](SETUP.md#-2-run-k
 > - **`PLEX_TOKEN` gives full access to your Plex server.** [Keep the settings file private](SETUP.md#changing-settings).
 > - **In Docker, leave `PORT`, `LISTEN` and `DATA_DIR` alone.** Change the host side of the port mapping and volume.
 > - **`ALLOW_FROM=any` lets every address use Kizuna,** which has no login.
-> - **The legacy TheTVDB key gives less** ([footnotes](#which-source-answers)), and TheTVDB may switch it off.
 
 ### 🔑 Accounts & keys
 
-[SETUP step 1](SETUP.md#-1-get-your-keys) says where to get each key. An empty key turns its source off.
+[SETUP step 1](SETUP.md#-1-get-your-keys) says where to get each key. An empty key turns its source off, and any [mode](README.md#%EF%B8%8F-modes) that needs it.
 
 | Variable | Default | What it does |
 |---|---|---|
@@ -56,7 +55,7 @@ Settings go in `kizuna.env` in the data folder ([SETUP step 2](SETUP.md#-2-run-k
 | Variable | Default | What it does |
 |---|---|---|
 | `MIN_SCORE` | `80` | Lowest title-search score for a match, 0–100. Plex's **Fix Match** list ignores it |
-| `AUTO_DEFAULT` | `anidb` | `anidb` or `tvdb`: the mode `/auto` uses for a show with neither tag, or the other if that one isn't set up |
+| `AUTO_DEFAULT` | `anidb` | `anidb` or `tvdb`: the mode `/auto` uses for a show with neither tag, or the other if that one is off |
 | `TITLE_LANGS` | `main,x-jat,en` | Show title language order: `main` (AniDB's main title), then AniDB codes such as `x-jat` (romaji), `en`, `ja` |
 | `TITLE_OFFICIAL_ONLY` | `false` | `true`: only AniDB's main and official titles, never synonyms |
 | `ORIGINAL_TITLE_LANGS` | `ja` | Language order for Plex's **Original Title**, left empty when it equals the title. `none` turns it off |
@@ -66,7 +65,6 @@ Settings go in `kizuna.env` in the data folder ([SETUP step 2](SETUP.md#-2-run-k
 
 Each list names the sources to ask, in order: `anidb`, `tvdb`, `tmdb`, `mal`, `plex`, `ann`, as the field allows.
 The first with a value wins. `none` turns the field off. A source listed nowhere gives nothing, even with its key set.
-By default `plex` only fills what the others but `ann` leave empty.
 
 | Variable | Default | What it does |
 |---|---|---|
@@ -99,10 +97,8 @@ By default `plex` only fills what the others but `ann` leave empty.
   none: [correct that](MAPPING.md#-imdb-episode-scores).
 - **A show added before the first download ends** gets its IMDb score when you refresh it.
 - **Plex's library lists** show no score for Kizuna's shows. The details page does.
-
-> [!TIP]
-> Keep `tvdb` first in `EPISODE_CREW_SOURCES`, as by default, or a long show's episodes get IMDb scores slowly the
-> first time.
+- **A long show's first scan** can leave some episodes without an IMDb score for a few minutes.
+  [Episode directors and writers](#episode-directors-and-writers) says why.
 
 Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 
@@ -114,7 +110,7 @@ Information courtesy of IMDb (https://www.imdb.com). Used with permission.
 | Variable | Default | What it does |
 |---|---|---|
 | `PLEX_URL` | – | Plex's address as Kizuna reaches it, `http://` or `https://`, nothing after the port: `http://192.168.1.10:32400`, or `http://plex:32400` on a shared Docker network |
-| `PLEX_TLS_NAME` | – | The name to check Plex's certificate against, such as `plex.example.com` or `192-168-1-10.<hash>.plex.direct`, when an `https://` `PLEX_URL`'s host, such as an IP, isn't in it. Needed when Plex's **Secure connections** is **Required**. One name: no `https://`, port, IP address or `*`. Needs `PLEX_URL` |
+| `PLEX_TLS_NAME` | – | Lets Kizuna set the opening and ending titles when Plex's certificate doesn't name the host of an `https://` `PLEX_URL`, as with an IP. Needed for that when Plex's **Secure connections** is **Required**. One host name from the certificate, such as `plex.example.com` or `192-168-1-10.<hash>.plex.direct`, with no `https://`, port, IP address or `*`. Needs `PLEX_URL` |
 | `PLEX_TOKEN` | – | See [Accounts & keys](#-accounts--keys) |
 
 > [!TIP]
@@ -184,11 +180,11 @@ or Tailscale network.
 | Audience score, show and episodes, plus [IMDb's](#imdb-scores) | | | ✅ | | | |
 
 <sub>⭐ first by default &nbsp;·&nbsp; ✅ can be used &nbsp;·&nbsp; with a legacy TheTVDB key: ¹ none, ² US rating
-only, ³ backgrounds only, no logos; no season summaries or season backgrounds, and episodes get the series'
-runtime</sub>
+only, ³ backgrounds only, no logos. A legacy key also gives no season summaries or season backgrounds, and
+episodes get the series' runtime</sub>
 
 > [!NOTE]
-> **A list with no source set up leaves its field empty.** If you set that list, Kizuna warns at startup. `none`
+> **A list whose sources are all off leaves its field empty.** If you set that list, Kizuna warns at startup. `none`
 > keeps it empty without a warning.
 
 ### Later entries in `/anidb`
@@ -209,12 +205,13 @@ it. Later entries take the next source.
 Directors, writers and producers each come from the first source in `EPISODE_CREW_SOURCES` that has them. At
 most 5 producers per episode.
 
-**Photos** come from the first listed source with one, from any episode of the series, and stay on every show.
-[`CREW_PHOTOS_FROM_PLEX=true`](#-sources-per-field) puts Plex's first.
+**Photos** come from the first listed source with one, from any episode of the series. Once a person has a photo,
+they keep that photo on every show. [`CREW_PHOTOS_FROM_PLEX=true`](#-sources-per-field) puts Plex's first.
 
-> [!TIP]
-> With a v4 TheTVDB key, a long show's first scan may leave some episodes without them: refresh it a few minutes
-> later. A list without `tvdb` avoids that wait.
+> [!NOTE]
+> With a v4 TheTVDB key, episode crew from TheTVDB and [IMDb episode scores](#imdb-scores) need TheTVDB's details
+> of each episode. A long show's first scan can leave some episodes without their crew or IMDb score. Refresh the
+> show a few minutes later. Taking `tvdb` out of `EPISODE_CREW_SOURCES` doesn't avoid that while IMDb scores are on.
 
 ### Image languages
 

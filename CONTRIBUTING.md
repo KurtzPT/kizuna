@@ -82,12 +82,13 @@ docker build -t kizuna .
 | 💾 | **Files are written through `fetch.WriteFile` / `fetch.Rename`**, as the `internal/lint` failure names | a crash or a reader mid-write leaves half a file |
 | ✍️ | **A file users edit is named `<name>.env`, `<name>.conf` or `<name>-custom.<ext>`, and its parser runs through `handedit.Check`** in a test, as the `internal/lint` failure names | editors add a byte order mark or CRLF, and one huge number once hung the daily load |
 | 🎛️ | **Tests set every setting they read** (`t.Setenv`), or clear them all in `TestMain`: a machine's settings must not change a result | the suite passes on every machine, and CI runs it again with every setting at an odd value |
-| 📏 | **Go files stay under 1,000 lines.** The `internal/lint` failure says what to move out | a short file is quicker to read and review |
+| 📏 | **Non-test Go files stay at or under 1,000 lines.** The `internal/lint` failure says what to move out | a short file is quicker to read and review |
 | 📖 | **Docs and code change together.** Update the doc that describes what you change ([where](#%EF%B8%8F-code-map)) | the docs are the only manual |
 | 🔢 | **Leave the Go version alone.** Upgrades to `go.mod` and the `Dockerfile` are automated | keeps your pull request to one change |
 
 `internal/mapping/docs_examples_test.go` holds a copy of each `anime-list-custom.xml` example in
-[MAPPING.md](MAPPING.md). If you change one, change the other.
+[MAPPING.md](MAPPING.md), and `internal/imdb/fixes_test.go` a copy of its `imdb-custom.conf` example. If you change
+one, change the other.
 
 **Style:** `gofmt`, small packages under `internal/`, comments that say *why*. Docs follow the existing files: short
 sentences, tables over long paragraphs, examples with real anime.
@@ -182,8 +183,8 @@ compose.yml, unraid/kizuna.xml  the Docker Compose and Unraid templates SETUP.md
 |---|---|
 | a setting | `internal/config`, then [`.env.sample`](.env.sample) (a test checks that it lists every setting) and [SETTINGS.md](SETTINGS.md) |
 | a matching or metadata rule | `internal/provider`, then [README.md](README.md) (the summary), [GUIDE.md](GUIDE.md) (matching in detail, what a user sees), [MAPPING.md](MAPPING.md#-how-episodes-are-paired) (pairing) or [SETTINGS.md](SETTINGS.md) (what a user sets) |
-| a metadata source | `internal/sources`, then the per-field source order in `internal/provider/fields.go` (a score source: `internal/provider/scores.go`; IMDb's episodes: `internal/imdb` and `internal/provider/imdb_match.go`) |
+| a metadata source | `internal/sources`, then the per-field source order in `internal/provider/fields.go` (a score source: `internal/provider/scores.go`, and IMDb's episodes: `internal/imdb` and `internal/provider/imdb_match.go`) |
 | a change to when AniDB is called | `internal/sources/anidb_fairuse.go`, then the action that stands for that code in `model/AniDBCalls.tla` (`bash scripts/model.sh`), then `go test ./model -run TestCovered -update` |
 | an id prefix like `[anidb-…]` | `internal/provider/match.go` |
-| something to the match reports | what is recorded: `internal/provider/report.go` (the source of an episode's values is noted where they are set, an image's in `art.go`, a show item value's at the end of the build); the page: `internal/report/page.html`, one file with its styles and script, tested by `scripts/report-page_test.js` |
+| something to the match reports | what is recorded: `internal/provider/report.go` (the source of an episode's values is noted where they are set, an image's in `art.go`, a show item value's at the end of the build). The page: `internal/report/page.html`, one file with its styles and script, tested by `scripts/report-page_test.js` |
 | a migration rule | `scripts/kizuna-migrate.sh`, then [MIGRATION.md](MIGRATION.md) |

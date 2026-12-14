@@ -62,14 +62,14 @@ may talk to it, and what it exposes:
 | **Secrets hidden** | API keys, the AniDB client name and Plex tokens never appear in answers or logs | built in |
 | **Locked-down container** | non-root user, read-only filesystem, no Linux capabilities, no privilege gain, no shell in the image | `compose.yml`, Unraid template, `Dockerfile` |
 | **AniDB fair use** | a burst of requests breaking AniDB's limits and getting your IP banned | built in, [fixed](GUIDE.md#-anidb-fair-use) |
-| **Checked code** | GitHub Actions pinned to exact commits; CodeQL and `govulncheck` on every change, `govulncheck` weekly on the published images; Dependabot updates | `.github/workflows` |
+| **Checked code** | GitHub Actions pinned to exact commits. CodeQL and `govulncheck` on every change, and `govulncheck` weekly on the published images. Dependabot updates | `.github/workflows` |
 | **Signed images** | a tampered or look-alike image: every published image has a signed build provenance attestation | `docker.yml` |
 
 **Behind a reverse proxy**, every request comes from the proxy's address, so `ALLOW_FROM` can't tell clients
 apart. The host name check still refuses a public domain you haven't listed.
 
 > [!WARNING]
-> These checks reduce the risk; they don't make Kizuna safe on the internet. Keep port `32600` on your local
+> These checks reduce the risk. They don't make Kizuna safe on the internet. Keep port `32600` on your local
 > network: **never** forward it or put it behind a public reverse proxy.
 
 ## 🔒 Your data
@@ -81,7 +81,7 @@ Kizuna connects only to these:
 
 | Where | Why | What it sends |
 |---|---|---|
-| AniDB, TheTVDB, TheMovieDb, MyAnimeList, Anime News Network | to look up the shows in your library | the show's id or title, and that service's own key or client name, never another's |
+| AniDB, TheTVDB, TheMovieDb, MyAnimeList, Anime News Network | to look up the shows in your library | the show's id, and that service's own key or client name, never another's |
 | Your Plex server (`PLEX_URL`), only if you set it | to name openings and endings | your `PLEX_TOKEN`, only to that server |
 | Plex's metadata service, `metadata.provider.plex.tv`, only if you set `PLEX_TOKEN` | the `plex` source: to look up the shows in your library | the show's TheTVDB, TheMovieDb or IMDb id, and your `PLEX_TOKEN`, only to that service |
 | IMDb's dataset files, `datasets.imdbws.com`, unless `SCORE_SOURCES` leaves out `imdb` | to show IMDb's audience scores | nothing: public files, no key |

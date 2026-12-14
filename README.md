@@ -76,11 +76,13 @@ Kizuna [finds the show](#-how-a-show-is-found) and describes it.
 
 Each mode has its own provider URL. A library uses one.
 
-| Mode | A show in Plex is… | Files look like | Pick it when |
-|---|---|---|---|
-| **`/anidb`** | one **AniDB entry** | `Show - 01.mkv` … `Show - 148.mkv` | every season or sequel is its own folder |
-| **`/tvdb`** | one **TVDB series** | `Show - S02E26.mkv` | one folder per series, with seasons |
-| **`/auto`** | either, **per folder** | both, side by side | your library mixes the two |
+| Mode | A show in Plex is… | Files look like | Pick it when | On with |
+|---|---|---|---|---|
+| **`/anidb`** | one **AniDB entry** | `Show - 01.mkv` … `Show - 148.mkv` | every season or sequel is its own folder | `ANIDB_CLIENT` |
+| **`/tvdb`** | one **TVDB series** | `Show - S02E26.mkv` | one folder per series, with seasons | a TheTVDB key |
+| **`/auto`** | either, **per folder** | both, side by side | your library mixes the two | either |
+
+A mode is **on** when the [key](SETUP.md#-1-get-your-keys) in its last column is set, and **off** without it.
 
 *Attack on Titan* in `/anidb` and `/tvdb`:
 
@@ -134,7 +136,7 @@ flowchart LR
 - **Movies** are one episode, `S01E01`, with the movie's title and summary.
 - **Episode thumbnails**, and the summaries, dates, and runtimes AniDB lacks, come from TheTVDB, then Plex.
   [`EPISODE_FILL_SOURCES`](SETTINGS.md#-sources-per-field) changes that order.
-- **While AniDB is paused** or at its daily limit, episodes show as *Episode N* until a later refresh.
+- **While [AniDB is paused](GUIDE.md#-anidb-fair-use)** or at its daily limit, episodes show as *Episode N* until a later refresh.
 
 ### `/tvdb`: one TVDB series per show
 
@@ -163,20 +165,22 @@ flowchart TD
     D["📁 show folder"] --> Q{"id tag, or<br/>existing GUID?"}
     Q -- "[anidb-8550]<br/>[anidb2-…]" --> AN["/anidb rules"]
     Q -- "[tvdb-267440]<br/>[tvdb3-…]" --> TV["/tvdb rules"]
-    Q -- "other id,<br/>or none" --> DEF["AUTO_DEFAULT<br/>anidb by default"]
+    Q -- "other id,<br/>or none" --> DEF["the default mode"]
 ```
 
 ```text
 📁 Anime
  ├─ 📁 Hunter x Hunter (2011) [anidb-8550]     ← /anidb: Hunter x Hunter - 148.mkv
  ├─ 📁 Attack on Titan [tvdb-267440]           ← /tvdb:  Attack on Titan - S02E26.mkv
- └─ 📁 Cowboy Bebop                            ← AUTO_DEFAULT
+ └─ 📁 Cowboy Bebop                            ← the default mode
 ```
 
-[`AUTO_DEFAULT`](SETTINGS.md#-matching--titles) sets the rules for a folder with no AniDB or TVDB tag.
+A folder with no AniDB or TVDB tag gets the default mode, `/anidb` unless you set
+[`AUTO_DEFAULT`](SETTINGS.md#-matching--titles).
 
 > [!NOTE]
-> With only `/anidb` or `/tvdb` set up, every show gets its rules, and a show tagged for the other mode gets no match.
+> With only one of `/anidb` and `/tvdb` on, `/auto` gives every show that mode's rules, except a show tagged for the
+> other mode, which gets no match.
 
 ## 🔍 How a show is found
 
@@ -192,8 +196,7 @@ The first piece of evidence that names a show wins:
 - **Ids from other sites** lead to an AniDB entry through the [id mapping](#-id-mapping).
 
 > [!TIP]
-> **Tag your show folders**, with **one id tag per show**: two different tags give no match. The same tag in
-> folder and file name is fine.
+> **Tag your show folders**, one id tag per show. A tag picks the show before the GUID or a title search.
 
 More in [matching in detail](GUIDE.md#-matching-in-detail).
 
@@ -226,15 +229,15 @@ To fix a wrong mapping or IMDb episode score, see [MAPPING.md](MAPPING.md).
 ### 🏷️ Episode titles and pairing
 
 Episode titles come from AniDB, TheTVDB, TheMovieDb, or Plex, in the [order](SETTINGS.md#-sources-per-field) and
-[language](SETTINGS.md#-matching--titles) you set. Kizuna **pairs** each episode with the same one on the other
-site through the [id mapping](#-id-mapping). Wrong title or thumbnail? [Fix the mapping](MAPPING.md#-how-episodes-are-paired).
+[language](SETTINGS.md#-matching--titles) you set. Kizuna [**pairs**](MAPPING.md#-how-episodes-are-paired) each episode with the same one
+on the other site through the [id mapping](#-id-mapping). Wrong title or thumbnail? [Fix the mapping](MAPPING.md).
 
 <a name="-anidb-fair-use"></a>
 
 ### 🤝 Fair use
 
-Kizuna always keeps to each source's usage rules. AniDB's are the strictest: a large library takes several days
-to fill in. See [AniDB fair use](GUIDE.md#-anidb-fair-use).
+Kizuna always keeps to each source's usage rules. AniDB's are the strictest, so a large library
+[fills in slowly](GUIDE.md#-anidb-fair-use).
 
 ---
 
