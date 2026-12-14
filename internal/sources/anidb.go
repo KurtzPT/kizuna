@@ -30,20 +30,21 @@ var errAniDBNotSetUp = fmt.Errorf("%w: not set up", errAniDBUnavailable)
 
 // AniDBAnime is the parsed AniDB entry, reduced to what the provider uses.
 type AniDBAnime struct {
-	AID         int
-	Type        string // "TV Series", "Movie", "OVA"...
-	Restricted  bool
-	StartDate   string
-	EndDate     string
-	Titles      []anidb.Title
-	Description string
-	Picture     string // full URL
-	Genres      []string
-	Creators    []AniDBCreator
-	Characters  []AniDBCharacter
-	MALIDs      []int
-	ANNIDs      []int          // Anime News Network
-	Episodes    []AniDBEpisode // sorted by Season, Index
+	AID          int
+	Type         string // "TV Series", "Movie", "OVA"...
+	EpisodeCount int    // regular episodes AniDB expects (0 = unknown), aired or not
+	Restricted   bool
+	StartDate    string
+	EndDate      string
+	Titles       []anidb.Title
+	Description  string
+	Picture      string // full URL
+	Genres       []string
+	Creators     []AniDBCreator
+	Characters   []AniDBCharacter
+	MALIDs       []int
+	ANNIDs       []int          // Anime News Network
+	Episodes     []AniDBEpisode // sorted by Season, Index
 }
 
 type AniDBCreator struct{ Role, Name string }

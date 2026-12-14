@@ -15,8 +15,8 @@ import (
 // entry's end date, /tvdb's by TheTVDB's episode list. Cached 10 days ago, an
 // entry costs a finished show nothing; an airing show asks ANN again (its
 // week is over) and keeps MyAnimeList's (30 days). 31 days old, a finished
-// show keeps both (MyAnimeList's entry 5 and ANN's 7 have a stagger of
-// almost 8 days) and an airing one asks both. 41 days old, both are asked in
+// show keeps both (MyAnimeList's entry 5 has a stagger of 9 days, ANN's 7
+// almost 8) and an airing one asks both. 41 days old, both are asked in
 // every case.
 func TestMALANNEntriesTakeTheBuildsPhase(t *testing.T) {
 	defaultLists(t)

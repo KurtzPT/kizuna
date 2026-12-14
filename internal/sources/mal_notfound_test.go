@@ -31,7 +31,7 @@ func TestMALNotFound(t *testing.T) {
 	if c := n.count(fmt.Sprintf(malURL, 1)); c != 2 {
 		t.Errorf("id 1 asked %d times, want 2: a 404 is neither cached nor a rejected key", c)
 	}
-	if _, _, ok := f.Cached("mal/v2-1-full.json"); ok {
+	if _, _, ok := f.Cached("mal/v3-1.json"); ok {
 		t.Error("the 404 was cached")
 	}
 	if a, err := m.Anime(ctx, 2, Airing); err != nil || a.Synopsis != "Found." {

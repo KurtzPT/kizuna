@@ -50,6 +50,7 @@ type anidbXML struct {
 	ID          int           `xml:"id,attr"`
 	Restricted  bool          `xml:"restricted,attr"`
 	Type        string        `xml:"type"`
+	EpCount     int           `xml:"episodecount"`
 	StartDate   string        `xml:"startdate"`
 	EndDate     string        `xml:"enddate"`
 	Titles      []anidb.Title `xml:"titles>title"`
@@ -92,7 +93,7 @@ func parseAniDB(data []byte) (*AniDBAnime, error) {
 	if err := xml.Unmarshal(data, &x); err != nil {
 		return nil, err
 	}
-	a := &AniDBAnime{AID: x.ID, Type: x.Type, Restricted: x.Restricted, StartDate: x.StartDate, EndDate: x.EndDate,
+	a := &AniDBAnime{AID: x.ID, Type: x.Type, EpisodeCount: x.EpCount, Restricted: x.Restricted, StartDate: x.StartDate, EndDate: x.EndDate,
 		Titles: x.Titles, Description: anidb.CleanSummary(x.Description)}
 	if x.Picture != "" {
 		a.Picture = anidbPicture + x.Picture

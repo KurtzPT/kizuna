@@ -2,12 +2,14 @@ package provider
 
 import (
 	"context"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
 	"kizuna/internal/fetch"
 	"kizuna/internal/mapping"
+	"kizuna/internal/report"
 	"kizuna/internal/sources"
 )
 
@@ -87,6 +89,119 @@ func TestSetAniDBLinksPreferMapping(t *testing.T) {
 			p, _ := linkedProvider(t, []int{3791, 857}, []int{2}, mapping.Entry{MAL: 857, ANN: 1}, "client")
 			if s := buildLinked(t, p); s.Summary != c.want {
 				t.Errorf("summary %q, want %q", s.Summary, c.want)
+			}
+		})
+	}
+}
+
+func TestPickMALLink(t *testing.T) {
+	tv := func(eps int, date string) sources.MALAnime {
+		return sources.MALAnime{MediaType: "tv", Episodes: eps, Details: sources.Details{Date: date}}
+	}
+	of := func(typ string) sources.MALAnime { return sources.MALAnime{MediaType: typ} }
+	series := &sources.AniDBAnime{Type: "TV Series", EpisodeCount: 26, StartDate: "2006-04-05"}
+	for _, c := range []struct {
+		name  string
+		a     *sources.AniDBAnime
+		cands []sources.MALAnime
+		want  int
+		fit   bool
+	}{
+		{"the type fits", series, []sources.MALAnime{of("special"), of("ova"), tv(0, "")}, 2, true},
+		{"the nearest episode count", series, []sources.MALAnime{tv(13, ""), tv(25, ""), tv(52, "")}, 1, true},
+		{"an unknown count is the farthest", series, []sources.MALAnime{tv(0, "2006-04-05"), tv(80, "")}, 1, true},
+		{"then the start date", series, []sources.MALAnime{tv(26, "2007-01-01"), tv(26, "2006-04-05")}, 1, true},
+		{"then AniDB's order", series, []sources.MALAnime{of("special"), tv(26, "2006-04-05"), tv(26, "2006-04-05")}, 1, true},
+		{"none fits: the first", series, []sources.MALAnime{of("special"), of("movie")}, 0, false},
+		{"an AniDB type without a MAL one", &sources.AniDBAnime{Type: "Other"}, []sources.MALAnime{tv(1, ""), of("")}, 0, false},
+		{"TV Special takes special", &sources.AniDBAnime{Type: "TV Special"}, []sources.MALAnime{tv(1, ""), of("special")}, 1, true},
+		{"TV Special takes tv_special", &sources.AniDBAnime{Type: "TV Special"}, []sources.MALAnime{of("ova"), of("tv_special")}, 1, true},
+		{"Web takes ona", &sources.AniDBAnime{Type: "Web"}, []sources.MALAnime{tv(1, ""), of("ona")}, 1, true},
+	} {
+		if got, fit := pickMALLink(c.a, c.cands); got != c.want || fit != c.fit {
+			t.Errorf("%s: picked %d (fits %v), want %d (%v)", c.name, got, fit, c.want, c.fit)
+		}
+	}
+}
+
+// With no mapping id and several AniDB links, each link is asked once and
+// the one whose type fits gives MAL's data. A call that fails gives AniDB's
+// first link and an incomplete build (rebuilt soon); no client id, AniDB's
+// first link and no call; one link, that link alone.
+func TestSetAniDBMALLookup(t *testing.T) {
+	t.Setenv("SUMMARY_SOURCES", "mal")
+	links := []int{3791, 857, 900}
+	asked := func(net *fakeNet) (n int) {
+		for _, id := range links {
+			n += net.count(malPath + strconv.Itoa(id))
+		}
+		return n
+	}
+	t.Run("several links", func(t *testing.T) {
+		p, net := linkedProvider(t, links, nil, mapping.Entry{}, "client")
+		s := buildLinked(t, p)
+		if s.Summary != "MAL series." || !s.Complete {
+			t.Errorf("summary %q complete %v, want 857's, complete", s.Summary, s.Complete)
+		}
+		for _, id := range links {
+			if c := net.count(malPath + strconv.Itoa(id)); c != 1 {
+				t.Errorf("MAL %d asked %d times, want 1", id, c)
+			}
+		}
+	})
+	t.Run("a call fails", func(t *testing.T) {
+		p, net := linkedProvider(t, links, nil, mapping.Entry{}, "client")
+		net.drop = func(path string, _ map[string][]string) bool { return path == malPath+"900" }
+		s := buildLinked(t, p)
+		if s.Summary != "MAL special." || s.Complete {
+			t.Errorf("summary %q complete %v, want AniDB's first link's, incomplete", s.Summary, s.Complete)
+		}
+	})
+	t.Run("no client id", func(t *testing.T) {
+		p, net := linkedProvider(t, links, nil, mapping.Entry{}, "")
+		buildLinked(t, p)
+		if n := asked(net); n != 0 {
+			t.Errorf("MAL asked %d times, want none", n)
+		}
+	})
+	t.Run("one link", func(t *testing.T) {
+		p, net := linkedProvider(t, []int{857}, nil, mapping.Entry{}, "client")
+		if s := buildLinked(t, p); s.Summary != "MAL series." {
+			t.Errorf("summary %q, want 857's", s.Summary)
+		}
+		if n := asked(net); n != 1 {
+			t.Errorf("MAL asked %d times, want 1", n)
+		}
+	})
+}
+
+// The match report's trace says which MyAnimeList entry was used and how
+// it was picked.
+func TestReportMALPick(t *testing.T) {
+	t.Setenv("SUMMARY_SOURCES", "mal")
+	for _, c := range []struct {
+		name  string
+		entry mapping.Entry
+		want  string
+	}{
+		{"lookup", mapping.Entry{}, "857: type match among 3"},
+		{"mapping", mapping.Entry{MAL: 900}, "900: mapping"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			p, _ := linkedProvider(t, []int{3791, 857, 900}, nil, c.entry, "client")
+			store, dir, serve := reportsOn(t, p)
+			serve("GET", "/anidb/library/metadata/anidb-100", "")
+			store.Flush()
+			var doc report.ShowDoc
+			readJSON(t, filepath.Join(dir, "data", "anidb-100.json"), &doc)
+			var notes []string
+			for _, sp := range doc.Builds[0].Trace {
+				if sp.Label == "MyAnimeList entry" {
+					notes = append(notes, sp.Note)
+				}
+			}
+			if len(notes) != 1 || notes[0] != c.want {
+				t.Errorf("MyAnimeList entry rows %q, want one: %q", notes, c.want)
 			}
 		})
 	}

@@ -53,6 +53,11 @@ type MALAnime struct {
 	Synopsis string
 	Poster   string
 	Details  Details // genres, studio, content rating, start date (no people in the API)
+	// MediaType is MyAnimeList's type (tv, ova, movie, special, tv_special,
+	// ona, music...), Episodes its episode count (0 = unknown): what tells
+	// the entries an AniDB entry links to apart.
+	MediaType string
+	Episodes  int
 }
 
 // malRatings maps MAL's rating codes to the usual (US) labels.
@@ -75,12 +80,14 @@ func (m *MAL) Anime(ctx context.Context, id int, ph Phase) (MALAnime, error) {
 		Studios []struct {
 			Name string `json:"name"`
 		} `json:"studios"`
-		Start  string `json:"start_date"`
-		Rating string `json:"rating"`
+		Start     string `json:"start_date"`
+		Rating    string `json:"rating"`
+		MediaType string `json:"media_type"`
+		Episodes  int    `json:"num_episodes"`
 	}
-	key := fmt.Sprintf("mal/v2-%d-full.json", id)
+	key := fmt.Sprintf("mal/v3-%d.json", id)
 	err := m.keys.getJSON(ctx, m.f, fetch.Request{
-		URL:     fmt.Sprintf("%s/anime/%d?fields=synopsis,main_picture,genres,studios,start_date,rating", malAPI, id),
+		URL:     fmt.Sprintf("%s/anime/%d?fields=synopsis,main_picture,genres,studios,start_date,rating,media_type,num_episodes", malAPI, id),
 		Key:     key,
 		TTL:     ph.Life(malTTL, key),
 		Headers: map[string]string{"X-MAL-CLIENT-ID": m.clientID},
@@ -104,5 +111,5 @@ func (m *MAL) Anime(ctx context.Context, id int, ph Phase) (MALAnime, error) {
 	if len(r.Studios) > 0 {
 		d.Studio = r.Studios[0].Name
 	}
-	return MALAnime{Synopsis: syn, Poster: poster, Details: d}, nil
+	return MALAnime{Synopsis: syn, Poster: poster, Details: d, MediaType: r.MediaType, Episodes: r.Episodes}, nil
 }
