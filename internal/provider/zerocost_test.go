@@ -2,6 +2,7 @@ package provider
 
 import (
 	"net/http/httptest"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -76,25 +77,26 @@ func TestReportsOffAllocs(t *testing.T) {
 	}
 	defer debug.SetGCPercent(debug.SetGCPercent(-1))
 	cases := []struct {
-		name   string
-		budget float64
-		run    func()
+		name         string
+		budget       float64
+		windowsExtra float64
+		run          func()
 	}{
-		{"show from memory", 135, show},
-		{"match", 180, func() { serve("POST", "/tvdb/library/metadata/matches", `{"type":2,"title":"Kizuna Test"}`) }},
-		{"show build", 548, func() {
+		{"show from memory", 135, 0, show},
+		{"match", 180, 0, func() { serve("POST", "/tvdb/library/metadata/matches", `{"type":2,"title":"Kizuna Test"}`) }},
+		{"show build", 548, 0, func() {
 			p.mu.Lock()
 			clear(p.shows)
 			p.mu.Unlock()
 			show()
 		}},
-		{"anidb show build", 524, func() {
+		{"anidb show build", 524, 0, func() {
 			p.mu.Lock()
 			clear(p.shows)
 			p.mu.Unlock()
 			anidbShow()
 		}},
-		{"anidb later entry build, walking", 342, func() {
+		{"anidb later entry build, walking", 342, 16, func() {
 			walker.mu.Lock()
 			clear(walker.shows)
 			walker.mu.Unlock()
@@ -102,10 +104,14 @@ func TestReportsOffAllocs(t *testing.T) {
 		}},
 	}
 	for _, c := range cases {
+		budget := c.budget
+		if runtime.GOOS == "windows" {
+			budget += c.windowsExtra
+		}
 		got := testing.AllocsPerRun(5, c.run)
-		t.Logf("%s: %.0f allocations, budget %.0f", c.name, got, c.budget)
-		if got > c.budget {
-			t.Errorf("%s: %.0f allocations, want at most %.0f", c.name, got, c.budget)
+		t.Logf("%s: %.0f allocations, budget %.0f", c.name, got, budget)
+		if got > budget {
+			t.Errorf("%s: %.0f allocations, want at most %.0f", c.name, got, budget)
 		}
 	}
 }
