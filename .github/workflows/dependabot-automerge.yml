@@ -10,7 +10,8 @@
 # merge this job starts ci and codeql on dev itself. ci publishes :dev with the
 # update once its checks pass when the update changes the image (a new
 # distroless digest, say), like after any other push; not for an Actions or CI
-# tools update.
+# tools update. Such a merge doesn't delete the pull request's branch either
+# ("Automatically delete head branches" skips it), so this job deletes it.
 # Needs: Settings -> General -> "Allow auto-merge".
 name: dependabot-automerge
 
@@ -35,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: write      # merge
+      contents: write      # merge, delete the branch
       pull-requests: write # turn on auto-merge
       actions: write       # start ci and codeql on dev after the merge
     env:
@@ -105,6 +106,7 @@ jobs:
         if: steps.check.outputs.merge == 'true'
         env:
           ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           settled=false
           while :; do
@@ -161,3 +163,14 @@ jobs:
           esac
           gh workflow run ci.yml --ref dev -f publish="$publish"
           gh workflow run codeql.yml --ref dev
+          # GitHub answers 422 "Reference does not exist" when Dependabot
+          # deleted the branch first
+          if ! out=$(gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$HEAD_REF" 2>&1); then
+            case $out in
+              *"gh: Reference does not exist (HTTP 422)"*) echo "$HEAD_REF: already deleted" ;;
+              *)
+                printf '%s\n' "$out" >&2
+                exit 1
+                ;;
+            esac
+          fi
