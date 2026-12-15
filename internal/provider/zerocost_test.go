@@ -2,6 +2,7 @@ package provider
 
 import (
 	"net/http/httptest"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -24,6 +25,8 @@ import (
 // Take the highest count of a few hundred runs of the whole package (-count;
 // -v prints each), and of CI's allocation budget step, which runs it so:
 // after the package's other tests this test counts one more than alone.
+// The Windows budgets are retaken on a Windows machine: the highest of a few
+// runs of go test -count=1 -v ./internal/provider.
 func TestReportsOffAllocs(t *testing.T) {
 	defaultLists(t)
 	if raceEnabled {
@@ -76,25 +79,26 @@ func TestReportsOffAllocs(t *testing.T) {
 	}
 	defer debug.SetGCPercent(debug.SetGCPercent(-1))
 	cases := []struct {
-		name   string
-		budget float64
-		run    func()
+		name          string
+		budget        float64
+		windowsBudget float64
+		run           func()
 	}{
-		{"show from memory", 135, show},
-		{"match", 180, func() { serve("POST", "/tvdb/library/metadata/matches", `{"type":2,"title":"Kizuna Test"}`) }},
-		{"show build", 548, func() {
+		{"show from memory", 135, 0, show},
+		{"match", 180, 0, func() { serve("POST", "/tvdb/library/metadata/matches", `{"type":2,"title":"Kizuna Test"}`) }},
+		{"show build", 548, 0, func() {
 			p.mu.Lock()
 			clear(p.shows)
 			p.mu.Unlock()
 			show()
 		}},
-		{"anidb show build", 524, func() {
+		{"anidb show build", 524, 0, func() {
 			p.mu.Lock()
 			clear(p.shows)
 			p.mu.Unlock()
 			anidbShow()
 		}},
-		{"anidb later entry build, walking", 342, func() {
+		{"anidb later entry build, walking", 342, 357, func() {
 			walker.mu.Lock()
 			clear(walker.shows)
 			walker.mu.Unlock()
@@ -102,10 +106,14 @@ func TestReportsOffAllocs(t *testing.T) {
 		}},
 	}
 	for _, c := range cases {
+		budget := c.budget
+		if runtime.GOOS == "windows" && c.windowsBudget != 0 {
+			budget = c.windowsBudget
+		}
 		got := testing.AllocsPerRun(5, c.run)
-		t.Logf("%s: %.0f allocations, budget %.0f", c.name, got, c.budget)
-		if got > c.budget {
-			t.Errorf("%s: %.0f allocations, want at most %.0f", c.name, got, c.budget)
+		t.Logf("%s: %.0f allocations, budget %.0f", c.name, got, budget)
+		if got > budget {
+			t.Errorf("%s: %.0f allocations, want at most %.0f", c.name, got, budget)
 		}
 	}
 }
